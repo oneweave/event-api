@@ -90,7 +90,7 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 					{
 						Name:     "optional-cache",
 						Version:  strPtr("v1"),
-						Required: false,
+						Required: boolPtr(false),
 					},
 				}
 				return manifest
@@ -160,7 +160,7 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 		{
 			Name:     "api-gateway",
 			Version:  strPtr("v1"),
-			Required: true,
+			Required: boolPtr(true),
 		},
 	}
 	manifest.Spec.Permissions.DataAccess.Owns = []string{"releases"}
@@ -266,7 +266,7 @@ func TestExtPluginManifestValidation_Invalid(t *testing.T) {
 				manifest.Spec.Dependencies.Services = []PluginManifestDependency{
 					{
 						Name:     "",
-						Required: false,
+						Required: boolPtr(false),
 					},
 				}
 				return manifest
@@ -314,7 +314,7 @@ func TestExtPluginManifestToInternal_PlatformProfileDefault(t *testing.T) {
 	ext.Metadata.Name = "test-plugin"
 	ext.Metadata.Version = "1.0.0"
 
-	internal, err := ext.toInternal()
+	internal, err := ext.ToInternal()
 	assert.NoError(err)
 	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 }
@@ -342,8 +342,49 @@ func TestExtPluginManifestToInternal_PlatformProfileOverride(t *testing.T) {
 	err := json.Unmarshal([]byte(rawJSON), &ext)
 	assert.NoError(err)
 
-	internal, err := ext.toInternal()
+	internal, err := ext.ToInternal()
 	assert.NoError(err)
 	// Must be forced to unprivileged profile regardless of input JSON
 	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
+}
+
+func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
+	assert := a.New(t)
+
+	t.Run("default constructor sets required to true", func(t *testing.T) {
+		dep := NewPluginManifestDependency()
+		dep.Name = "billing-service"
+		assert.NotNil(dep.Required)
+		assert.True(*dep.Required)
+		assert.NoError(ValidateStruct(&dep))
+	})
+
+	t.Run("optional dependency with required=false validates cleanly", func(t *testing.T) {
+		dep := PluginManifestDependency{
+			Name:     "analytics-service",
+			Version:  strPtr("v1"),
+			Required: boolPtr(false),
+		}
+		assert.NoError(ValidateStruct(&dep))
+	})
+
+	t.Run("dependency with nil required fails validation", func(t *testing.T) {
+		dep := PluginManifestDependency{
+			Name:     "analytics-service",
+			Version:  strPtr("v1"),
+			Required: nil,
+		}
+		assert.Error(ValidateStruct(&dep))
+	})
+}
+
+func TestPluginManifestPermissions_LegacyAliasAccepted(t *testing.T) {
+	assert := a.New(t)
+
+	perms := NewPluginManifestPermissions()
+	perms.PlatformProfile = PlatformProfileTenantUnprivilegedLegacy
+	assert.NoError(ValidateStruct(&perms))
+
+	perms.PlatformProfile = PlatformProfileTenantUnprivileged
+	assert.NoError(ValidateStruct(&perms))
 }

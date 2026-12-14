@@ -1,4 +1,4 @@
-# AI Agent Instructions for async-client
+# AI Agent Instructions for event-api
 
 ## Repository overview
 - Go-based event model library for OneWeave async event contract handling.
@@ -9,30 +9,34 @@
 ## Working shape
 - `lib/envelope.go` defines the shared CloudEvent envelope and validation helpers.
 - `lib/validator.go` provides `ValidateStruct` and `ParseAndValidate` for all event payloads.
-- Domain packages under `lib/{build,release,broker,controller}` own their event data and CloudEvent wrappers.
+- Domain packages under `lib/{broker,build,controller,registry,release,tenant}` own their event data and CloudEvent wrappers.
 - Constructors named `New...` should return fully initialized zero-value-safe structs, including nested defaults.
 - Event wrapper structs embed `lib.Envelope` and keep a matching `Type` field with an exact `eq=` validator.
 
 ## Manifest Synchronization and Conversion
 - **Manifest Dual-Model**: The codebase splits manifest representation into:
-  - `ExtPluginManifest` (in [v1alpha_ext_manifest.go](file:///d:/oneweave-async-client/lib/v1alpha_ext_manifest.go)): The external representation of the user-written YAML file (`weave.yaml`), using pointer fields to allow optional configurations.
-  - `PluginManifest` (in [v1alphamanifest.go](file:///d:/oneweave-async-client/lib/v1alphamanifest.go)): The internal system representation, using concrete fields, default-populated structures, and strict validation.
+  - `ExtPluginManifest` (in [lib/v1alpha_ext_manifest.go](lib/v1alpha_ext_manifest.go)): The external representation of the user-written YAML file (`weave.yaml`), using pointer fields to allow optional configurations.
+  - `PluginManifest` (in [lib/v1alphamanifest.go](lib/v1alphamanifest.go)): The internal system representation, using concrete fields, default-populated structures, and strict validation.
 - **Fields Alignment Rule**: Every field added or modified in the external manifest (`ExtPluginManifestSpec`) MUST also be updated in the internal manifest (`PluginManifestSpec`) and vice-versa, unless the field is an internal/system-only property (e.g. `ImagePullTarget`) that is strictly populated post-build.
 - **Initialization and Conversion**:
   - Always use `NewExtPluginManifest()` to initialize the external model with default structures before unmarshalling JSON/YAML onto it.
   - Conversion from external to internal is handled via JSON round-trip (`ToInternal()`), which automatically dereferences pointers and merges user configuration on top of internal model defaults.
-  - Slices/arrays omitted in the user's YAML must be normalized to empty slices (e.g. `[]string{}`) instead of `nil` in the internal representation.
+  - Slices/arrays omitted or explicitly `null` in the user's YAML must be normalized to empty slices (e.g. `[]string{}`) instead of `nil` in the internal representation.
 
 ## Important files
 - `asyncapi.yaml` — AsyncAPI contract definitions for messages and schemas.
-- `lib/release.go` — core schema structs and builder/release payload models.
-- `lib/event.go` — shared `BaseEvent` CloudEvent envelope definition.
-- `lib/build_events.go` — build-related CloudEvent types.
-- `lib/release_events.go` — release-related CloudEvent types.
+- `lib/models.go` — shared release source/target, image target, and failure payload models.
+- `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition.
+- `lib/validator.go` — `ValidateStruct` and `ParseAndValidate` helpers.
+- `lib/v1alphamanifest.go` — internal `PluginManifest` schema and defaults.
+- `lib/v1alpha_ext_manifest.go` — external `ExtPluginManifest` schema and `ToInternal()` conversion.
+- `lib/v1alpha_manifest_converter.go` — `ParseAndConvertManifest` strict YAML/JSON parser and validator.
+- `lib/v1alpha_workspace_manifest.go` — `WorkspaceManifest` schema and defaults.
+- `lib/{broker,build,controller,registry,release,tenant}/` — domain CloudEvent wrappers and payload structs.
 - `LICENSE` — repository license text.
 
 ## Language and tooling
-- Go 1.25
+- Go 1.26
 - Use `gofmt -w` on Go files before committing.
 - Validation command: `go test ./...`
 - Prefer narrow validation on touched packages first, then run the full test suite when changes span multiple event types.
@@ -44,7 +48,7 @@
 - Go validation tags must reflect the API document, including `required`, `pattern`, and `format` checks where specified.
 - All optional fields mapped from AsyncAPI to Go structs must use pointer fields.
 - Constructor functions must set default struct values according to `asyncapi.yaml` defaults.
-- Event structs should embed `BaseEvent` and still define their own `Type` field for exact equality validation.
+- Event structs should embed `lib.Envelope` and still define their own `Type` field for exact equality validation.
 - Keep AsyncAPI schema and Go model validation aligned; `asyncapi.yaml` is always the leading source of truth.
 - Keep package names and event type constants aligned with schema names, and prefer small, schema-driven edits over broad refactors.
 

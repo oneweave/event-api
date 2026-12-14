@@ -14,13 +14,12 @@ const (
 // - add the fields also to the InternalManifest v1alphamanifest.go
 
 type ExtPluginManifestSpec struct {
-	Compatibility   *PluginManifestCompatibility `json:"compatibility,omitempty" bson:"compatibility,omitempty"`
-	Interfaces      *PluginManifestInterfaces    `json:"interfaces,omitempty" bson:"interfaces,omitempty"`
-	Dependencies    *PluginManifestDependencies  `json:"dependencies,omitempty" bson:"dependencies,omitempty"`
-	Permissions     *PluginManifestPermissions   `json:"permissions,omitempty" bson:"permissions,omitempty"`
-	Configuration   *PluginManifestConfiguration `json:"configuration,omitempty" bson:"configuration,omitempty"`
-	ImagePullTarget *ReleaseImagePullTarget      `json:"imagePullTarget,omitempty" bson:"image_pull_target,omitempty"`
-	Observability   *PluginManifestObservability `json:"observability,omitempty" bson:"observability,omitempty"`
+	Compatibility *PluginManifestCompatibility `json:"compatibility,omitempty" bson:"compatibility,omitempty"`
+	Interfaces    *PluginManifestInterfaces    `json:"interfaces,omitempty" bson:"interfaces,omitempty"`
+	Dependencies  *PluginManifestDependencies  `json:"dependencies,omitempty" bson:"dependencies,omitempty"`
+	Permissions   *PluginManifestPermissions   `json:"permissions,omitempty" bson:"permissions,omitempty"`
+	Configuration *PluginManifestConfiguration `json:"configuration,omitempty" bson:"configuration,omitempty"`
+	Observability *PluginManifestObservability `json:"observability,omitempty" bson:"observability,omitempty"`
 }
 
 func NewExtPluginManifestSpec() ExtPluginManifestSpec {
@@ -63,7 +62,7 @@ func NewExtPluginManifest() ExtPluginManifest {
 // ToInternal converts the external ExtPluginManifest to the internal PluginManifest.
 // It uses a JSON round-trip marshalling trick to automatically map matching fields
 // and merge them over the internal model's default values (such as pre-initialized slices and configuration defaults).
-func (ext *ExtPluginManifest) toInternal() (PluginManifest, error) {
+func (ext *ExtPluginManifest) ToInternal() (PluginManifest, error) {
 	internal := NewPluginManifest()
 
 	// Marshal external manifest to JSON
@@ -83,5 +82,58 @@ func (ext *ExtPluginManifest) toInternal() (PluginManifest, error) {
 	// External user manifests are strictly forced to unprivileged tenant service profile
 	internal.Spec.Permissions.PlatformProfile = PlatformProfileTenantUnprivileged
 
+	normalizePluginManifest(&internal)
+
 	return internal, nil
+}
+
+func normalizePluginManifest(manifest *PluginManifest) {
+	if manifest.Spec.Interfaces.REST.Public == nil {
+		manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
+	}
+	if manifest.Spec.Interfaces.REST.Internal == nil {
+		manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
+	}
+	if manifest.Spec.Interfaces.Events.Publishes == nil {
+		manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
+	}
+	for i := range manifest.Spec.Interfaces.Events.Publishes {
+		if manifest.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities == nil {
+			manifest.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities = []string{}
+		}
+	}
+	if manifest.Spec.Interfaces.Events.Consumes == nil {
+		manifest.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+	}
+	for i := range manifest.Spec.Interfaces.Events.Consumes {
+		if manifest.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities == nil {
+			manifest.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities = []string{}
+		}
+	}
+	if manifest.Spec.Dependencies.Services == nil {
+		manifest.Spec.Dependencies.Services = []PluginManifestDependency{}
+	}
+	for i := range manifest.Spec.Dependencies.Services {
+		if manifest.Spec.Dependencies.Services[i].Required == nil {
+			required := true
+			manifest.Spec.Dependencies.Services[i].Required = &required
+		}
+	}
+	if manifest.Spec.Permissions.DataAccess.Owns == nil {
+		manifest.Spec.Permissions.DataAccess.Owns = []string{}
+	}
+	if manifest.Spec.Permissions.DataAccess.DependsOn == nil {
+		manifest.Spec.Permissions.DataAccess.DependsOn = []string{}
+	}
+	if manifest.Spec.Configuration.EnvironmentVariables == nil {
+		manifest.Spec.Configuration.EnvironmentVariables = []PluginManifestEnvironmentVariable{}
+	}
+	if manifest.Spec.Configuration.EnvironmentVariablesFromSecrets == nil {
+		manifest.Spec.Configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{}
+	}
+	for i := range manifest.Spec.Configuration.EnvironmentVariablesFromSecrets {
+		if manifest.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version == "" {
+			manifest.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version = "latest"
+		}
+	}
 }

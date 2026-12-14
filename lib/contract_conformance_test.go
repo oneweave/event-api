@@ -23,14 +23,14 @@ import (
 	"github.com/oneweave/event-api/lib/tenant"
 )
 
-type asyncAPIDoc struct {
+type ccAsyncAPIDoc struct {
 	Components struct {
-		Messages map[string]asyncAPIMessage `yaml:"messages"`
-		Schemas  map[string]*asyncAPISchema `yaml:"schemas"`
+		Messages map[string]ccAsyncAPIMessage `yaml:"messages"`
+		Schemas  map[string]*ccAsyncAPISchema `yaml:"schemas"`
 	} `yaml:"components"`
 }
 
-type asyncAPIMessage struct {
+type ccAsyncAPIMessage struct {
 	Name    string `yaml:"name"`
 	Title   string `yaml:"title"`
 	Payload struct {
@@ -38,19 +38,19 @@ type asyncAPIMessage struct {
 	} `yaml:"payload"`
 }
 
-type asyncAPISchema struct {
-	Ref        string                     `yaml:"$ref"`
-	Type       string                     `yaml:"type"`
-	Required   []string                   `yaml:"required"`
-	Properties map[string]*asyncAPISchema `yaml:"properties"`
-	Enum       []string                   `yaml:"enum"`
-	Nullable   bool                       `yaml:"nullable"`
-	Format     string                     `yaml:"format"`
-	Pattern    string                     `yaml:"pattern"`
-	Items      *asyncAPISchema            `yaml:"items"`
+type ccAsyncAPISchema struct {
+	Ref        string                       `yaml:"$ref"`
+	Type       string                       `yaml:"type"`
+	Required   []string                     `yaml:"required"`
+	Properties map[string]*ccAsyncAPISchema `yaml:"properties"`
+	Enum       []string                     `yaml:"enum"`
+	Nullable   bool                         `yaml:"nullable"`
+	Format     string                       `yaml:"format"`
+	Pattern    string                       `yaml:"pattern"`
+	Items      *ccAsyncAPISchema            `yaml:"items"`
 }
 
-type goFieldInfo struct {
+type ccGoFieldInfo struct {
 	structFieldName string
 	jsonName        string
 	omitempty       bool
@@ -73,55 +73,6 @@ type schemaDivergence struct {
 // knownDivergences documents intentional or downstream-coupled Go-to-AsyncAPI
 // differences so that any new, undocumented drift fails CI immediately.
 var knownDivergences = map[string]schemaDivergence{
-	"ReleaseSource": {
-		MissingInGo: map[string]string{
-			"sourceRevisionRef": "Go uses SourceRevisionRev (json:sourceRevisionRev); consumed by oneweave/core/services/artifact-builder/app/consumers/build_requested_v1.go:L73",
-		},
-		ExtraInGo: map[string]string{
-			"sourceRevisionRev": "Legacy field name retained for oneweave/core compatibility (AsyncAPI defines sourceRevisionRef)",
-		},
-	},
-	"ArtifactBuildBaseData": {
-		MissingInGo: map[string]string{
-			"releaseId":  "ArtifactBuildBaseData currently carries only buildId in Go; tracked for coordinated oneweave/core migration",
-			"sourceInfo": "BuildSourceInfo is not yet modeled in lib/build; tracked for coordinated oneweave/core migration",
-		},
-	},
-	"ArtifactBuildRequestedData": {
-		MissingInGo: map[string]string{
-			"buildId":    "ArtifactBuildRequestedData omits buildId in Go; tracked for coordinated oneweave/core migration",
-			"releaseId":  "ArtifactBuildRequestedData omits releaseId in Go; tracked for coordinated oneweave/core migration",
-			"sourceInfo": "ArtifactBuildRequestedData omits sourceInfo in Go; tracked for coordinated oneweave/core migration",
-		},
-	},
-	"ArtifactBuildStartedData": {
-		MissingInGo: map[string]string{
-			"releaseId":  "Inherited from ArtifactBuildBaseData divergence",
-			"sourceInfo": "Inherited from ArtifactBuildBaseData divergence",
-		},
-		ExtraInGo: map[string]string{
-			"releaseSource": "Go ArtifactBuildStartedData carries releaseSource for artifact-builder consumers",
-			"releaseTarget": "Go ArtifactBuildStartedData carries releaseTarget for artifact-builder consumers",
-			"manifest":      "Go ArtifactBuildStartedData carries manifest for artifact-builder consumers",
-		},
-	},
-	"ArtifactBuildSucceededData": {
-		MissingInGo: map[string]string{
-			"releaseId":        "Inherited from ArtifactBuildBaseData divergence",
-			"sourceInfo":       "Inherited from ArtifactBuildBaseData divergence",
-			"imagePullTargets": "Go ArtifactBuildSucceededData carries releaseSource/releaseTarget instead of imagePullTargets",
-		},
-		ExtraInGo: map[string]string{
-			"releaseSource": "Go ArtifactBuildSucceededData carries releaseSource for downstream consumers",
-			"releaseTarget": "Go ArtifactBuildSucceededData carries releaseTarget for downstream consumers",
-		},
-	},
-	"ArtifactBuildFailedData": {
-		MissingInGo: map[string]string{
-			"releaseId":  "Inherited from ArtifactBuildBaseData divergence",
-			"sourceInfo": "Inherited from ArtifactBuildBaseData divergence",
-		},
-	},
 	"TenantBaseData": {
 		ExtraInGo: map[string]string{
 			"status": "Go TenantBaseData includes TenantStatus wrapper consumed by oneweave/core/services/tenant-management",
@@ -164,14 +115,14 @@ var knownDivergences = map[string]schemaDivergence{
 	},
 }
 
-func loadAsyncAPIDoc(t *testing.T) *asyncAPIDoc {
+func ccLoadAsyncAPIDoc(t *testing.T) *ccAsyncAPIDoc {
 	t.Helper()
 
 	specPath := filepath.Join("..", "asyncapi.yaml")
 	raw, err := os.ReadFile(specPath)
 	require.NoError(t, err, "read asyncapi.yaml")
 
-	var doc asyncAPIDoc
+	var doc ccAsyncAPIDoc
 	err = yaml.Unmarshal(raw, &doc)
 	require.NoError(t, err, "unmarshal asyncapi.yaml")
 	require.NotEmpty(t, doc.Components.Schemas, "asyncapi.yaml should contain component schemas")
@@ -180,7 +131,7 @@ func loadAsyncAPIDoc(t *testing.T) *asyncAPIDoc {
 	return &doc
 }
 
-func resolveSchema(t *testing.T, doc *asyncAPIDoc, s *asyncAPISchema) *asyncAPISchema {
+func ccResolveSchema(t *testing.T, doc *ccAsyncAPIDoc, s *ccAsyncAPISchema) *ccAsyncAPISchema {
 	t.Helper()
 	visited := map[string]bool{}
 	cur := s
@@ -196,13 +147,13 @@ func resolveSchema(t *testing.T, doc *asyncAPIDoc, s *asyncAPISchema) *asyncAPIS
 	return cur
 }
 
-func collectGoStructFields(t reflect.Type) map[string]goFieldInfo {
-	fields := make(map[string]goFieldInfo)
+func collectGoStructFields(t reflect.Type) map[string]ccGoFieldInfo {
+	fields := make(map[string]ccGoFieldInfo)
 	collectGoStructFieldsInto(t, fields)
 	return fields
 }
 
-func collectGoStructFieldsInto(t reflect.Type, out map[string]goFieldInfo) {
+func collectGoStructFieldsInto(t reflect.Type, out map[string]ccGoFieldInfo) {
 	if t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
@@ -248,7 +199,7 @@ func collectGoStructFieldsInto(t reflect.Type, out map[string]goFieldInfo) {
 			jsonName = f.Name
 		}
 
-		out[jsonName] = goFieldInfo{
+		out[jsonName] = ccGoFieldInfo{
 			structFieldName: f.Name,
 			jsonName:        jsonName,
 			omitempty:       omitempty,
@@ -276,7 +227,7 @@ func topLevelValidateRules(tag string) []string {
 	return rules
 }
 
-func hasRequiredValidation(field goFieldInfo) bool {
+func hasRequiredValidation(field ccGoFieldInfo) bool {
 	for _, r := range topLevelValidateRules(field.validateTag) {
 		switch {
 		case r == "required", r == "notnil":
@@ -288,7 +239,7 @@ func hasRequiredValidation(field goFieldInfo) bool {
 	return false
 }
 
-func hasExplicitRequiredTag(field goFieldInfo) bool {
+func hasExplicitRequiredTag(field ccGoFieldInfo) bool {
 	for _, r := range topLevelValidateRules(field.validateTag) {
 		if r == "required" {
 			return true
@@ -474,7 +425,7 @@ func payloadRegistrations() []schemaRegistration {
 }
 
 func TestAsyncAPIContractConformance(t *testing.T) {
-	doc := loadAsyncAPIDoc(t)
+	doc := ccLoadAsyncAPIDoc(t)
 
 	// 1. Ensure every message defined in asyncapi.yaml is registered in cloudEventRegistrations.
 	t.Run("AllAsyncAPIMessagesRegistered", func(t *testing.T) {
@@ -502,7 +453,7 @@ func TestAsyncAPIContractConformance(t *testing.T) {
 		t.Run(testName, func(t *testing.T) {
 			rawSchema, ok := doc.Components.Schemas[reg.schemaName]
 			require.True(t, ok, "schema %s missing from asyncapi.yaml", reg.schemaName)
-			schema := resolveSchema(t, doc, rawSchema)
+			schema := ccResolveSchema(t, doc, rawSchema)
 			require.NotNil(t, schema)
 
 			goFields := collectGoStructFields(reg.goType)
@@ -515,7 +466,7 @@ func TestAsyncAPIContractConformance(t *testing.T) {
 
 			// Check every AsyncAPI property exists in Go and matches required/optional/enum rules.
 			for propName, propSchema := range schema.Properties {
-				resolvedProp := resolveSchema(t, doc, propSchema)
+				resolvedProp := ccResolveSchema(t, doc, propSchema)
 
 				if reason, ignored := div.MissingInGo[propName]; ignored {
 					_, exists := goFields[propName]
@@ -531,10 +482,10 @@ func TestAsyncAPIContractConformance(t *testing.T) {
 				isRequired := requiredSet[propName]
 
 				// CloudEvent Envelope-level known exceptions:
-				// - dataschema is optional in lib.Envelope (`omitempty,uri`)
+				// - correlationid/causationid are optional strings with omitempty,eventid in lib.Envelope
 				// - LivenessRequestedCloudEvent.Data is an empty struct (cannot use validate:"required" with WithRequiredStructEnabled)
 				isCloudEventOptionalityException := reg.expectedEventType != "" &&
-					(propName == "dataschema" || (propName == "data" && goField.goType.Kind() == reflect.Struct && goField.goType.NumField() == 0))
+					(propName == "correlationid" || propName == "causationid" || (propName == "data" && goField.goType.Kind() == reflect.Struct && goField.goType.NumField() == 0))
 
 				if _, optIgnored := div.OptionalityExceptions[propName]; !optIgnored && !isCloudEventOptionalityException {
 					if isRequired {
@@ -610,8 +561,9 @@ func makeValidEnvelope(t *testing.T, subjectPrefix string) lib.Envelope {
 	require.NoError(t, err)
 
 	env := lib.NewEnvelope()
-	env.Source = "/oneweave/contract-test"
+	env.Source = "https://oneweave.io/contract-test"
 	env.Subject = subjectID
+	env.Dataschema = "https://oneweave.io/schemas/contract-test.v1"
 	env.CorrelationID = corrID
 	env.CausationID = causID
 	return env
@@ -746,6 +698,8 @@ func TestDomainCloudEventRoundTripAndValidation(t *testing.T) {
 	t.Run("ArtifactBuildRequestedCloudEvent", func(t *testing.T) {
 		evt := build.NewArtifactBuildRequestedCloudEvent()
 		evt.Envelope = makeValidEnvelope(t, build.Prefix)
+		evt.Data.BuildID = mustEventID(t, build.Prefix)
+		evt.Data.ReleaseID = mustEventID(t, release.Prefix)
 		evt.Data.ReleaseSource = makeValidReleaseSource()
 		evt.Data.ReleaseTarget = makeValidReleaseTarget()
 		verifyCloudEventRoundTrip(t, evt.Envelope, evt.Type, evt, evt.Data)
@@ -755,9 +709,7 @@ func TestDomainCloudEventRoundTripAndValidation(t *testing.T) {
 		evt := build.NewArtifactBuildStartedCloudEvent()
 		evt.Envelope = makeValidEnvelope(t, build.Prefix)
 		evt.Data.BuildID = mustEventID(t, build.Prefix)
-		evt.Data.ReleaseSource = makeValidReleaseSource()
-		evt.Data.ReleaseTarget = makeValidReleaseTarget()
-		evt.Data.Manifest = makeValidPluginManifest()
+		evt.Data.ReleaseID = mustEventID(t, release.Prefix)
 		verifyCloudEventRoundTrip(t, evt.Envelope, evt.Type, evt, evt.Data)
 	})
 
@@ -765,8 +717,13 @@ func TestDomainCloudEventRoundTripAndValidation(t *testing.T) {
 		evt := build.NewArtifactBuildSucceededCloudEvent()
 		evt.Envelope = makeValidEnvelope(t, build.Prefix)
 		evt.Data.BuildID = mustEventID(t, build.Prefix)
-		evt.Data.ReleaseSource = makeValidReleaseSource()
-		evt.Data.ReleaseTarget = makeValidReleaseTarget()
+		evt.Data.ReleaseID = mustEventID(t, release.Prefix)
+		pullTarget := lib.NewReleaseSourceImagePullTarget()
+		pullTarget.Name = "sample-service"
+		pullTarget.BaseURL = "registry.example.com/"
+		pullTarget.Namespace = "oneweave/"
+		pullTarget.Tags = []string{"1.0.0"}
+		evt.Data.ImagePullTargets = []lib.ReleaseImagePullTarget{pullTarget}
 		evt.Data.Manifest = makeValidPluginManifest()
 		verifyCloudEventRoundTrip(t, evt.Envelope, evt.Type, evt, evt.Data)
 	})
@@ -775,6 +732,7 @@ func TestDomainCloudEventRoundTripAndValidation(t *testing.T) {
 		evt := build.NewArtifactBuildFailedCloudEvent()
 		evt.Envelope = makeValidEnvelope(t, build.Prefix)
 		evt.Data.BuildID = mustEventID(t, build.Prefix)
+		evt.Data.ReleaseID = mustEventID(t, release.Prefix)
 		evt.Data.FailureCode = "BUILD_ERROR"
 		verifyCloudEventRoundTrip(t, evt.Envelope, evt.Type, evt, evt.Data)
 	})

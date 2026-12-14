@@ -3,38 +3,73 @@ package lib
 import (
 	"fmt"
 	"log"
+	"reflect"
 	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 )
 
 func NewCloudEventFromEnvelope(envelope *Envelope, eventType, eventSource, dataschema string, payload interface{}) (*cloudevents.Event, error) {
+	if envelope == nil {
+		return nil, fmt.Errorf("envelope is required to build a cloud event")
+	}
+
+	env := *envelope
+	if eventSource != "" {
+		env.Source = eventSource
+	}
+	if dataschema != "" {
+		env.Dataschema = dataschema
+	}
+
+	if err := ValidateStruct(&env); err != nil {
+		log.Printf("failed to validate envelope type=%s id=%s: %v", eventType, env.ID, err)
+		return nil, fmt.Errorf("validate %s envelope: %w", eventType, err)
+	}
+
+	if payload != nil {
+		v := reflect.ValueOf(payload)
+		if v.Kind() == reflect.Pointer {
+			v = v.Elem()
+		}
+		if v.IsValid() && v.Kind() == reflect.Struct {
+			if err := ValidateStruct(payload); err != nil {
+				log.Printf("failed to validate payload type=%s id=%s: %v", eventType, env.ID, err)
+				return nil, fmt.Errorf("validate %s payload: %w", eventType, err)
+			}
+		}
+	}
+
 	event := cloudevents.NewEvent()
-	event.SetID(envelope.ID)
-	event.SetSource(eventSource)
-	event.SetSpecVersion(envelope.SpecVersion)
+	event.SetID(env.ID)
+	event.SetSource(env.Source)
+	event.SetSpecVersion(env.SpecVersion)
 	event.SetType(eventType)
-	event.SetSubject(envelope.Subject)
-	if envelope.Time != "" {
-		eventTime, err := time.Parse(time.RFC3339, envelope.Time)
+	event.SetSubject(env.Subject)
+	if env.Time != "" {
+		eventTime, err := time.Parse(time.RFC3339, env.Time)
 		if err != nil {
-			log.Printf("failed to parse event time type=%s id=%s time=%s: %v", eventType, envelope.ID, envelope.Time, err)
+			log.Printf("failed to parse event time type=%s id=%s time=%s: %v", eventType, env.ID, env.Time, err)
 			return nil, fmt.Errorf("parse %s event time: %w", eventType, err)
 		}
 		event.SetTime(eventTime.UTC())
 	}
-	event.SetDataContentType(envelope.DataContentType)
-	if dataschema != "" {
-		event.SetDataSchema(dataschema)
+	event.SetDataContentType(env.DataContentType)
+	if env.Dataschema != "" {
+		event.SetDataSchema(env.Dataschema)
 	}
-	event.SetExtension(CorrelationIdExtensionKey, envelope.CorrelationID)
-	event.SetExtension(CausationIdExtensionKey, envelope.CausationID)
-	if err := event.SetData(envelope.DataContentType, payload); err != nil {
-		log.Printf("failed to set event data type=%s id=%s: %v", eventType, envelope.ID, err)
+	if env.CorrelationID != "" {
+		event.SetExtension(CorrelationIdExtensionKey, env.CorrelationID)
+	}
+	if env.CausationID != "" {
+		event.SetExtension(CausationIdExtensionKey, env.CausationID)
+	}
+	if err := event.SetData(env.DataContentType, payload); err != nil {
+		log.Printf("failed to set event data type=%s id=%s: %v", eventType, env.ID, err)
 		return nil, fmt.Errorf("set %s data: %w", eventType, err)
 	}
 	if err := event.Validate(); err != nil {
-		log.Printf("failed to validate event type=%s id=%s: %v", eventType, envelope.ID, err)
+		log.Printf("failed to validate event type=%s id=%s: %v", eventType, env.ID, err)
 		return nil, fmt.Errorf("validate %s event: %w", eventType, err)
 	}
 	return &event, nil
@@ -90,12 +125,19 @@ func (b CloudEventBuilder) Build() (*cloudevents.Event, error) {
 	if b.data == nil {
 		return nil, fmt.Errorf("event data is required to build a cloud event")
 	}
-	if b.eventSource == "" {
+	env := *b.envelope
+	if b.eventSource != "" {
+		env.Source = b.eventSource
+	}
+	if env.Source == "" {
 		return nil, fmt.Errorf("event source is required to build a cloud event")
 	}
 	if b.eventSubject != "" {
-		b.envelope.Subject = b.eventSubject
+		env.Subject = b.eventSubject
+	}
+	if b.dataschema != "" {
+		env.Dataschema = b.dataschema
 	}
 
-	return NewCloudEventFromEnvelope(b.envelope, b.eventType, b.eventSource, b.dataschema, b.data)
+	return NewCloudEventFromEnvelope(&env, b.eventType, env.Source, env.Dataschema, b.data)
 }

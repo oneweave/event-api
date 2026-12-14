@@ -1,20 +1,34 @@
-package broker
+package broker_test
 
 import (
+	"encoding/json"
 	"testing"
 
+	"github.com/oneweave/event-api/lib"
+	"github.com/oneweave/event-api/lib/broker"
 	eventid "github.com/oneweave/event-id"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/oneweave/event-api/lib"
 )
 
-const testSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+const validSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+func validManifest() lib.PluginManifest {
+	m := lib.NewPluginManifest()
+	m.Metadata.Namespace = "core"
+	m.Metadata.Name = "example"
+	m.Metadata.Version = "1.0.0"
+	m.Spec.ImagePullTarget.Name = "example-image"
+	m.Spec.ImagePullTarget.BaseURL = "gcr.io/"
+	m.Spec.ImagePullTarget.Namespace = "oneweave/"
+	m.Spec.ImagePullTarget.Tags = []string{"v1.0.0"}
+	m.Spec.Observability.CorrelationIdHeader = "X-Correlation-ID"
+	return m
+}
 
 func newValidEnvelope(t *testing.T) lib.Envelope {
 	t.Helper()
-	subjectID, err := eventid.New(Prefix)
+	subjectID, err := eventid.New(broker.Prefix)
 	require.NoError(t, err)
 	corrID, err := eventid.New(lib.Prefix)
 	require.NoError(t, err)
@@ -22,67 +36,138 @@ func newValidEnvelope(t *testing.T) lib.Envelope {
 	require.NoError(t, err)
 
 	env := lib.NewEnvelope()
-	env.Source = "/oneweave/service-broker"
+	env.Source = "https://oneweave.io/service-broker"
 	env.Subject = subjectID
+	env.Dataschema = "https://oneweave.io/schemas/broker.update.v1"
 	env.CorrelationID = corrID
 	env.CausationID = causID
 	return env
 }
 
-func newValidBaseData(t *testing.T) BrokerUpdateBaseData {
+func newValidBaseData(t *testing.T) broker.BrokerUpdateBaseData {
 	t.Helper()
-	brokerID, err := eventid.New(Prefix)
+	brokerID, err := eventid.New(broker.Prefix)
 	require.NoError(t, err)
 	serviceID, err := eventid.New("svc")
 	require.NoError(t, err)
 
-	data := NewBrokerUpdateBaseData()
+	data := broker.NewBrokerUpdateBaseData()
 	data.BrokerID = brokerID
 	data.ServiceID = serviceID
-	data.ServiceVersionHash = testSHA256
+	data.ServiceVersionHash = validSHA256
 	return data
 }
 
-func newValidManifest() lib.PluginManifest {
-	m := lib.NewPluginManifest()
-	m.Metadata.Namespace = "core"
-	m.Metadata.Name = "broker-test"
-	m.Metadata.Version = "1.0.0"
-	m.Spec.ImagePullTarget.Name = "broker-test"
-	m.Spec.ImagePullTarget.BaseURL = "registry.example.com/"
-	m.Spec.ImagePullTarget.Namespace = "oneweave/"
-	m.Spec.ImagePullTarget.Tags = []string{"1.0.0"}
-	m.Spec.Observability.Logs = "json"
-	return m
+func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
+	a := assert.New(t)
+
+	brokerID, err := eventid.New(broker.Prefix)
+	require.NoError(t, err)
+	serviceID, err := eventid.New("svc")
+	require.NoError(t, err)
+	requestID, err := eventid.New("req")
+	require.NoError(t, err)
+
+	t.Run("BrokerUpdateRequestedCloudEvent valid and invalid", func(t *testing.T) {
+		ev := broker.NewBrokerUpdateRequestedCloudEvent()
+		ev.Source = "https://oneweave.io/service-broker"
+		ev.Subject = brokerID
+		ev.Dataschema = "https://oneweave.io/schemas/broker.update.requested.v1"
+		ev.Data.BrokerID = brokerID
+		ev.Data.ServiceID = serviceID
+		ev.Data.ServiceVersionHash = validSHA256
+		ev.Data.Manifest = validManifest()
+
+		a.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.ServiceVersionHash = "not-a-sha256"
+		a.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("BrokerUpdateSucceededCloudEvent valid", func(t *testing.T) {
+		ev := broker.NewBrokerUpdateSucceededCloudEvent()
+		ev.Source = "https://oneweave.io/service-broker"
+		ev.Subject = brokerID
+		ev.Dataschema = "https://oneweave.io/schemas/broker.update.succeeded.v1"
+		ev.Data.BrokerID = brokerID
+		ev.Data.ServiceID = serviceID
+		ev.Data.ServiceVersionHash = validSHA256
+
+		// Optional manifest defaults to nil and passes validation.
+		a.NoError(lib.ValidateStruct(&ev))
+
+		m := validManifest()
+		ev.Data.Manifest = &m
+		a.NoError(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("BrokerUpdateFailedCloudEvent valid and missing failureCode", func(t *testing.T) {
+		ev := broker.NewBrokerUpdateFailedCloudEvent()
+		ev.Source = "https://oneweave.io/service-broker"
+		ev.Subject = brokerID
+		ev.Dataschema = "https://oneweave.io/schemas/broker.update.failed.v1"
+		ev.Data.BrokerID = brokerID
+		ev.Data.ServiceID = serviceID
+		ev.Data.ServiceVersionHash = validSHA256
+		ev.Data.FailureCode = "DEPLOY_ERR"
+
+		a.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.FailureCode = ""
+		a.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("BrokerUpdateRejectedCloudEvent valid JSON roundtrip", func(t *testing.T) {
+		ev := broker.NewBrokerUpdateRejectedCloudEvent()
+		ev.Source = "https://oneweave.io/service-broker"
+		ev.Subject = brokerID
+		ev.Dataschema = "https://oneweave.io/schemas/broker.update.rejected.v1"
+		ev.Data.RequestID = requestID
+		reason := "invalid manifest"
+		ev.Data.RejectionReason = &reason
+		ev.Data.Payload.BrokerID = brokerID
+		ev.Data.Payload.ServiceID = serviceID
+		ev.Data.Payload.ServiceVersionHash = validSHA256
+
+		a.NoError(lib.ValidateStruct(&ev))
+
+		raw, err := json.Marshal(ev)
+		require.NoError(t, err)
+		var decoded broker.BrokerUpdateRejectedCloudEvent
+		require.NoError(t, json.Unmarshal(raw, &decoded))
+		a.NoError(lib.ValidateStruct(&decoded))
+	})
+
+	t.Run("ServiceBroker liveness events", func(t *testing.T) {
+		req := broker.NewServiceBrokerLivenessRequestedCloudEvent()
+		req.Source = "https://oneweave.io/monitor"
+		req.Subject = "service-broker"
+		req.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.requested"
+		a.NoError(lib.ValidateStruct(&req))
+
+		passed := broker.NewServiceBrokerLivenessPassedCloudEvent()
+		passed.Source = "https://oneweave.io/service-broker"
+		passed.Subject = "service-broker"
+		passed.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.passed"
+		a.NoError(lib.ValidateStruct(&passed))
+
+		failed := broker.NewServiceBrokerLivenessFailedCloudEvent("timeout")
+		failed.Source = "https://oneweave.io/service-broker"
+		failed.Subject = "service-broker"
+		failed.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.failed"
+		a.NoError(lib.ValidateStruct(&failed))
+	})
 }
 
 func TestBrokerUpdateSucceededCloudEvent(t *testing.T) {
 	t.Run("constructor leaves optional Manifest nil", func(t *testing.T) {
-		evt := NewBrokerUpdateSucceededCloudEvent()
-		assert.Equal(t, BrokerUpdateSucceededV1Type, evt.Type)
+		evt := broker.NewBrokerUpdateSucceededCloudEvent()
+		assert.Equal(t, broker.BrokerUpdateSucceededV1Type, evt.Type)
 		assert.Nil(t, evt.Data.Manifest)
 	})
 
-	t.Run("valid without Manifest", func(t *testing.T) {
-		evt := NewBrokerUpdateSucceededCloudEvent()
-		evt.Envelope = newValidEnvelope(t)
-		evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-
-		assert.NoError(t, lib.ValidateStruct(&evt))
-	})
-
-	t.Run("valid with valid Manifest", func(t *testing.T) {
-		evt := NewBrokerUpdateSucceededCloudEvent()
-		evt.Envelope = newValidEnvelope(t)
-		evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-		m := newValidManifest()
-		evt.Data.Manifest = &m
-
-		assert.NoError(t, lib.ValidateStruct(&evt))
-	})
-
 	t.Run("invalid with incomplete non-nil Manifest", func(t *testing.T) {
-		evt := NewBrokerUpdateSucceededCloudEvent()
+		evt := broker.NewBrokerUpdateSucceededCloudEvent()
 		evt.Envelope = newValidEnvelope(t)
 		evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
 		invalidManifest := lib.NewPluginManifest()
@@ -99,78 +184,21 @@ func TestBrokerUpdateValidation(t *testing.T) {
 		expectErr bool
 	}{
 		{
-			name: "valid requested event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateRequestedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-				evt.Data.Manifest = newValidManifest()
-				return &evt
-			},
-			expectErr: false,
-		},
-		{
-			name: "requested event fails with invalid sha256",
-			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateRequestedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-				evt.Data.ServiceVersionHash = "not-a-sha256"
-				evt.Data.Manifest = newValidManifest()
-				return &evt
-			},
-			expectErr: true,
-		},
-		{
 			name: "requested event fails with invalid brokerId",
 			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateRequestedCloudEvent()
+				evt := broker.NewBrokerUpdateRequestedCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
 				evt.Data.BrokerID = "bad-id"
-				evt.Data.Manifest = newValidManifest()
+				evt.Data.Manifest = validManifest()
 				return &evt
 			},
 			expectErr: true,
-		},
-		{
-			name: "valid failed event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateFailedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-				evt.Data.FailureCode = "ERR_SYNC"
-				return &evt
-			},
-			expectErr: false,
-		},
-		{
-			name: "failed event fails without failureCode",
-			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateFailedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
-				return &evt
-			},
-			expectErr: true,
-		},
-		{
-			name: "valid rejected event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateRejectedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				reqID, err := eventid.New("req")
-				require.NoError(t, err)
-				evt.Data.RequestID = reqID
-				evt.Data.Payload = newValidBaseData(t)
-				return &evt
-			},
-			expectErr: false,
 		},
 		{
 			name: "rejected event fails with invalid requestId",
 			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateRejectedCloudEvent()
+				evt := broker.NewBrokerUpdateRejectedCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				evt.Data.RequestID = "invalid"
 				evt.Data.Payload = newValidBaseData(t)
@@ -181,7 +209,7 @@ func TestBrokerUpdateValidation(t *testing.T) {
 		{
 			name: "wrong event type rejected",
 			buildEvt: func(t *testing.T) any {
-				evt := NewBrokerUpdateSucceededCloudEvent()
+				evt := broker.NewBrokerUpdateSucceededCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				evt.Type = "broker.update.wrong.v1"
 				evt.Data.BrokerUpdateBaseData = newValidBaseData(t)
@@ -204,27 +232,20 @@ func TestBrokerUpdateValidation(t *testing.T) {
 }
 
 func TestServiceBrokerLivenessEvents(t *testing.T) {
-	t.Run("liveness requested valid", func(t *testing.T) {
-		evt := NewServiceBrokerLivenessRequestedCloudEvent()
+	t.Run("liveness passed rejects wrong status", func(t *testing.T) {
+		evt := broker.NewServiceBrokerLivenessPassedCloudEvent()
 		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceBrokerLivenessRequestedType, evt.Type)
-		assert.NoError(t, lib.ValidateStruct(&evt))
-	})
-
-	t.Run("liveness passed valid and rejects wrong status", func(t *testing.T) {
-		evt := NewServiceBrokerLivenessPassedCloudEvent()
-		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceBrokerLivenessPassedType, evt.Type)
+		assert.Equal(t, broker.ServiceBrokerLivenessPassedType, evt.Type)
 		assert.NoError(t, lib.ValidateStruct(&evt))
 
 		evt.Data.Status = "unhealthy"
 		assert.Error(t, lib.ValidateStruct(&evt))
 	})
 
-	t.Run("liveness failed valid and rejects empty error", func(t *testing.T) {
-		evt := NewServiceBrokerLivenessFailedCloudEvent("broker unavailable")
+	t.Run("liveness failed rejects empty error", func(t *testing.T) {
+		evt := broker.NewServiceBrokerLivenessFailedCloudEvent("broker unavailable")
 		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceBrokerLivenessFailedType, evt.Type)
+		assert.Equal(t, broker.ServiceBrokerLivenessFailedType, evt.Type)
 		assert.NoError(t, lib.ValidateStruct(&evt))
 
 		evt.Data.Error = ""

@@ -58,7 +58,7 @@ func NewPluginManifestEventDescriptor() PluginManifestEventDescriptor {
 type PluginManifestDependency struct {
 	Name     string  `json:"name" bson:"name" validate:"required"`
 	Version  *string `json:"version,omitempty" bson:"version,omitempty"`
-	Required bool    `json:"required" bson:"required" validate:"required"`
+	Required bool    `json:"required" bson:"required"`
 }
 
 func NewPluginManifestDependency() PluginManifestDependency {

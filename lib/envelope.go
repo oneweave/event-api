@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"fmt"
 	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
@@ -17,16 +18,16 @@ const (
 
 type Envelope struct {
 	SpecVersion     string `json:"specversion" bson:"spec_version" validate:"required,eq=1.0"`
-	ID              string `json:"id" bson:"id" validate:"required,eventid"`
+	ID              string `json:"id" bson:"id" validate:"required,eventid=evt"`
 	Source          string `json:"source" bson:"source" validate:"required"`
-	Subject         string `json:"subject" bson:"subject" validate:"required,eventid"`
+	Subject         string `json:"subject" bson:"subject" validate:"required"`
 	Time            string `json:"time" bson:"time" validate:"required,datetime=2006-01-02T15:04:05Z07:00"`
 	DataContentType string `json:"datacontenttype" bson:"data_content_type" validate:"required,eq=application/json"`
-	Dataschema      string `json:"dataschema" bson:"data_schema" validate:"omitempty,uri"`
+	Dataschema      string `json:"dataschema" bson:"data_schema" validate:"required,uri"`
 	// correlation for cross-service tracing, reuse correlationid from cloudevents extensions
-	CorrelationID string `json:"correlationid" bson:"correlation_id" validate:"required,eventid"`
+	CorrelationID string `json:"correlationid,omitempty" bson:"correlation_id,omitempty" validate:"omitempty,eventid"`
 	// causation for event sourcing and debugging, use event ID as causation ID for traceability
-	CausationID string `json:"causationid" bson:"causation_id" validate:"required,eventid"`
+	CausationID string `json:"causationid,omitempty" bson:"causation_id,omitempty" validate:"omitempty,eventid"`
 }
 
 func NewEnvelope() Envelope {
@@ -47,10 +48,11 @@ func NewEnvelope() Envelope {
 // that is causally related to an existing event
 func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 	extensions := event.Extensions()
-	correlationID := extensions[CorrelationIdExtensionKey]
 
 	envelope := NewEnvelope()
-	envelope.CorrelationID = correlationID.(string)
+	if correlationID, ok := extensions[CorrelationIdExtensionKey].(string); ok {
+		envelope.CorrelationID = correlationID
+	}
 	envelope.CausationID = event.ID()
 	// we expect type to be set by the sender
 	return envelope
@@ -63,10 +65,43 @@ func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	envelope := NewEnvelope()
 	envelope.CorrelationID = fromEnvelope.CorrelationID
-	envelope.CausationID = fromEnvelope.CausationID
+	envelope.CausationID = fromEnvelope.ID
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject
 	// we expect type to be set by the sender
 	return envelope
+}
+
+// envelopeFromCloudEvent extracts the CloudEvent envelope attributes into an Envelope struct for validation.
+func envelopeFromCloudEvent(event cloudevents.Event) (Envelope, error) {
+	envelope := Envelope{
+		SpecVersion:     event.SpecVersion(),
+		ID:              event.ID(),
+		Source:          event.Source(),
+		Subject:         event.Subject(),
+		DataContentType: event.DataContentType(),
+		Dataschema:      event.DataSchema(),
+	}
+	if !event.Time().IsZero() {
+		envelope.Time = event.Time().UTC().Format(time.RFC3339)
+	}
+
+	extensions := event.Extensions()
+	if rawCorr, exists := extensions[CorrelationIdExtensionKey]; exists && rawCorr != nil {
+		corrID, ok := rawCorr.(string)
+		if !ok {
+			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", CorrelationIdExtensionKey, rawCorr)
+		}
+		envelope.CorrelationID = corrID
+	}
+	if rawCaus, exists := extensions[CausationIdExtensionKey]; exists && rawCaus != nil {
+		causID, ok := rawCaus.(string)
+		if !ok {
+			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", CausationIdExtensionKey, rawCaus)
+		}
+		envelope.CausationID = causID
+	}
+
+	return envelope, nil
 }

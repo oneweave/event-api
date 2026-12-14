@@ -1,18 +1,31 @@
-package controller
+package controller_test
 
 import (
 	"testing"
 
+	"github.com/oneweave/event-api/lib"
+	"github.com/oneweave/event-api/lib/controller"
 	eventid "github.com/oneweave/event-id"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-
-	"github.com/oneweave/event-api/lib"
 )
+
+func validManifest() lib.PluginManifest {
+	m := lib.NewPluginManifest()
+	m.Metadata.Namespace = "core"
+	m.Metadata.Name = "example"
+	m.Metadata.Version = "1.0.0"
+	m.Spec.ImagePullTarget.Name = "example-image"
+	m.Spec.ImagePullTarget.BaseURL = "gcr.io/"
+	m.Spec.ImagePullTarget.Namespace = "oneweave/"
+	m.Spec.ImagePullTarget.Tags = []string{"v1.0.0"}
+	m.Spec.Observability.CorrelationIdHeader = "X-Correlation-ID"
+	return m
+}
 
 func newValidEnvelope(t *testing.T) lib.Envelope {
 	t.Helper()
-	subjectID, err := eventid.New(Prefix)
+	subjectID, err := eventid.New(controller.Prefix)
 	require.NoError(t, err)
 	corrID, err := eventid.New(lib.Prefix)
 	require.NoError(t, err)
@@ -20,24 +33,93 @@ func newValidEnvelope(t *testing.T) lib.Envelope {
 	require.NoError(t, err)
 
 	env := lib.NewEnvelope()
-	env.Source = "/oneweave/service-controller"
+	env.Source = "https://oneweave.io/service-controller"
 	env.Subject = subjectID
+	env.Dataschema = "https://oneweave.io/schemas/controller.update.v1"
 	env.CorrelationID = corrID
 	env.CausationID = causID
 	return env
 }
 
-func newValidManifest() lib.PluginManifest {
-	m := lib.NewPluginManifest()
-	m.Metadata.Namespace = "core"
-	m.Metadata.Name = "controller-test"
-	m.Metadata.Version = "1.0.0"
-	m.Spec.ImagePullTarget.Name = "controller-test"
-	m.Spec.ImagePullTarget.BaseURL = "registry.example.com/"
-	m.Spec.ImagePullTarget.Namespace = "oneweave/"
-	m.Spec.ImagePullTarget.Tags = []string{"1.0.0"}
-	m.Spec.Observability.Logs = "json"
-	return m
+func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
+	a := assert.New(t)
+
+	ctlID, err := eventid.New(controller.Prefix)
+	require.NoError(t, err)
+
+	t.Run("ControllerUpdateRequestedCloudEvent", func(t *testing.T) {
+		ev := controller.NewControllerUpdateRequestedCloudEvent()
+		ev.Source = "https://oneweave.io/service-broker"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+		ev.Data.Manifest = validManifest()
+
+		a.NoError(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ControllerUpdateSucceededCloudEvent initializes nested Data defaults", func(t *testing.T) {
+		ev := controller.NewControllerUpdateSucceededCloudEvent()
+		a.Equal("oneweave/v1alpha", ev.Data.Manifest.APIVersion, "Data.Manifest must be initialized via NewPluginManifest")
+		a.NotNil(ev.Data.Tags)
+		a.NotNil(ev.Data.Uris)
+
+		ev.Source = "https://oneweave.io/service-controller"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+		ev.Data.Tags = []string{"v1"}
+		ev.Data.MainUri = "https://example.oneweave.io"
+		ev.Data.Uris = []string{"https://example.oneweave.io"}
+		ev.Data.Manifest = validManifest()
+
+		a.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.MainUri = "ftp://invalid-scheme.example.com"
+		a.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ControllerUpdateFailedCloudEvent", func(t *testing.T) {
+		ev := controller.NewControllerUpdateFailedCloudEvent()
+		ev.Source = "https://oneweave.io/service-controller"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+		ev.Data.ControllerUpdateID = ctlID
+		ev.Data.FailureCode = "ROLLOUT_FAILED"
+
+		a.NoError(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ControllerUpdateRejectedCloudEvent initializes Data via helper", func(t *testing.T) {
+		ev := controller.NewControllerUpdateRejectedCloudEvent()
+		ev.Source = "https://oneweave.io/service-controller"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+		ev.Data.ControllerUpdateID = ctlID
+
+		a.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.ControllerUpdateID = "invalid"
+		a.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ServiceController liveness events", func(t *testing.T) {
+		req := controller.NewServiceControllerLivenessRequestedCloudEvent()
+		req.Source = "https://oneweave.io/monitor"
+		req.Subject = "service-controller"
+		req.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.requested"
+		a.NoError(lib.ValidateStruct(&req))
+
+		passed := controller.NewServiceControllerLivenessPassedCloudEvent()
+		passed.Source = "https://oneweave.io/service-controller"
+		passed.Subject = "service-controller"
+		passed.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.passed"
+		a.NoError(lib.ValidateStruct(&passed))
+
+		failed := controller.NewServiceControllerLivenessFailedCloudEvent("unhealthy")
+		failed.Source = "https://oneweave.io/service-controller"
+		failed.Subject = "service-controller"
+		failed.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.failed"
+		a.NoError(lib.ValidateStruct(&failed))
+	})
 }
 
 func TestControllerUpdateSucceededURLValidation(t *testing.T) {
@@ -93,12 +175,12 @@ func TestControllerUpdateSucceededURLValidation(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			evt := NewControllerUpdateSucceededCloudEvent()
+			evt := controller.NewControllerUpdateSucceededCloudEvent()
 			evt.Envelope = newValidEnvelope(t)
 			evt.Data.Tags = []string{"v1"}
 			evt.Data.MainUri = tt.mainURI
 			evt.Data.Uris = tt.uris
-			evt.Data.Manifest = newValidManifest()
+			evt.Data.Manifest = validManifest()
 
 			err := lib.ValidateStruct(&evt)
 			if tt.expectErr {
@@ -117,32 +199,9 @@ func TestControllerUpdateEventsValidation(t *testing.T) {
 		expectErr bool
 	}{
 		{
-			name: "valid requested event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateRequestedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				evt.Data.Manifest = newValidManifest()
-				return &evt
-			},
-			expectErr: false,
-		},
-		{
-			name: "valid failed event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateFailedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				ctlID, err := eventid.New(Prefix)
-				require.NoError(t, err)
-				evt.Data.ControllerUpdateID = ctlID
-				evt.Data.FailureCode = "ROLLOUT_FAILED"
-				return &evt
-			},
-			expectErr: false,
-		},
-		{
 			name: "failed event rejects invalid controllerUpdateId",
 			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateFailedCloudEvent()
+				evt := controller.NewControllerUpdateFailedCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				evt.Data.ControllerUpdateID = "invalid"
 				evt.Data.FailureCode = "ROLLOUT_FAILED"
@@ -151,21 +210,9 @@ func TestControllerUpdateEventsValidation(t *testing.T) {
 			expectErr: true,
 		},
 		{
-			name: "valid rejected event",
-			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateRejectedCloudEvent()
-				evt.Envelope = newValidEnvelope(t)
-				ctlID, err := eventid.New(Prefix)
-				require.NoError(t, err)
-				evt.Data.ControllerUpdateID = ctlID
-				return &evt
-			},
-			expectErr: false,
-		},
-		{
 			name: "rejected event fails without controllerUpdateId",
 			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateRejectedCloudEvent()
+				evt := controller.NewControllerUpdateRejectedCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				return &evt
 			},
@@ -174,10 +221,10 @@ func TestControllerUpdateEventsValidation(t *testing.T) {
 		{
 			name: "wrong event type rejected",
 			buildEvt: func(t *testing.T) any {
-				evt := NewControllerUpdateRejectedCloudEvent()
+				evt := controller.NewControllerUpdateRejectedCloudEvent()
 				evt.Envelope = newValidEnvelope(t)
 				evt.Type = "controller.update.wrong.v1"
-				ctlID, err := eventid.New(Prefix)
+				ctlID, err := eventid.New(controller.Prefix)
 				require.NoError(t, err)
 				evt.Data.ControllerUpdateID = ctlID
 				return &evt
@@ -199,27 +246,20 @@ func TestControllerUpdateEventsValidation(t *testing.T) {
 }
 
 func TestServiceControllerLivenessEvents(t *testing.T) {
-	t.Run("liveness requested valid", func(t *testing.T) {
-		evt := NewServiceControllerLivenessRequestedCloudEvent()
+	t.Run("liveness passed rejects wrong status", func(t *testing.T) {
+		evt := controller.NewServiceControllerLivenessPassedCloudEvent()
 		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceControllerLivenessRequestedType, evt.Type)
-		assert.NoError(t, lib.ValidateStruct(&evt))
-	})
-
-	t.Run("liveness passed valid and rejects wrong status", func(t *testing.T) {
-		evt := NewServiceControllerLivenessPassedCloudEvent()
-		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceControllerLivenessPassedType, evt.Type)
+		assert.Equal(t, controller.ServiceControllerLivenessPassedType, evt.Type)
 		assert.NoError(t, lib.ValidateStruct(&evt))
 
 		evt.Data.Status = "down"
 		assert.Error(t, lib.ValidateStruct(&evt))
 	})
 
-	t.Run("liveness failed valid and rejects empty error", func(t *testing.T) {
-		evt := NewServiceControllerLivenessFailedCloudEvent("cluster unreachable")
+	t.Run("liveness failed rejects empty error", func(t *testing.T) {
+		evt := controller.NewServiceControllerLivenessFailedCloudEvent("cluster unreachable")
 		evt.Envelope = newValidEnvelope(t)
-		assert.Equal(t, ServiceControllerLivenessFailedType, evt.Type)
+		assert.Equal(t, controller.ServiceControllerLivenessFailedType, evt.Type)
 		assert.NoError(t, lib.ValidateStruct(&evt))
 
 		evt.Data.Error = ""

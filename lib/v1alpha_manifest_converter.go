@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 
@@ -24,7 +25,9 @@ func ParseAndConvertManifest(data []byte) (PluginManifest, error) {
 
 	// 3. Unmarshal JSON into the pre-initialized external manifest
 	ext := NewExtPluginManifest()
-	if err := json.Unmarshal(jsonData, &ext); err != nil {
+	decoder := json.NewDecoder(bytes.NewReader(jsonData))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&ext); err != nil {
 		return PluginManifest{}, fmt.Errorf("failed to decode json into external manifest: %w", err)
 	}
 

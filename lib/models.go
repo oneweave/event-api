@@ -130,9 +130,9 @@ func NewReleaseSourceImagePullTargetFromPushTarget(pushTarget ReleaseImagePushTa
 type ArtifactSource struct {
 	Repository ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
 	// only one of workspaceManifestFilePath or manifestFilePath should be set, if both are set, workspaceManifestFilePath will be used
-	WorkspaceManifestFilePath *string `json:"workspaceManifestFilePath,omitempty" bson:"workspace_manifest_file_path,omitempty" validate:"omitempty"`
+	WorkspaceManifestFilePath *string `json:"workspaceManifestFilePath,omitempty" bson:"workspace_manifest_file_path,omitempty" validate:"omitnil,safe_relpath"`
 	WorkspaceItemName         *string `json:"workspaceItemName,omitempty" bson:"workspace_item_name,omitempty" validate:"omitempty"`
-	ManifestFilePath          *string `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitempty"`
+	ManifestFilePath          *string `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitnil,safe_relpath"`
 }
 
 func NewArtifactSource() ArtifactSource {
@@ -148,11 +148,11 @@ func NewArtifactSource() ArtifactSource {
 // ReleaseSource matches the releaseSource payload shape from artifact.release.requested.v1.
 type ReleaseSource struct {
 	Repository        ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
-	SourceRevisionRef *string                 `json:"sourceRevisionRef,omitempty" bson:"source_revision_ref,omitempty" validate:"omitempty"`
-	SourceRevision    string                  `json:"sourceRevision" bson:"source_revision" validate:"required"`
-	ManifestFilePath  *string                 `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitempty"`
-	DockerContextPath *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitempty"`
-	DockerfilePath    *string                 `json:"dockerfilePath,omitempty" bson:"dockerfile_path,omitempty" validate:"omitempty"`
+	SourceRevisionRef *string                 `json:"sourceRevisionRef,omitempty" bson:"source_revision_ref,omitempty" validate:"omitempty,safe_gitref"`
+	SourceRevision    string                  `json:"sourceRevision" bson:"source_revision" validate:"required,safe_gitref"`
+	ManifestFilePath  *string                 `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitnil,safe_relpath"`
+	DockerContextPath *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitnil,safe_relpath"`
+	DockerfilePath    *string                 `json:"dockerfilePath,omitempty" bson:"dockerfile_path,omitempty" validate:"omitnil,safe_relpath"`
 	BuildArgs         []ReleaseSourceBuildArg `json:"buildArgs,omitempty" bson:"build_args,omitempty" validate:"omitempty,dive"`
 }
 

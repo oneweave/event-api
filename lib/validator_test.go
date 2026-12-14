@@ -3,6 +3,7 @@ package lib
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	eventid "github.com/oneweave/event-id"
@@ -58,17 +59,25 @@ func TestParseAndValidate(t *testing.T) {
 	validID, err := eventid.New("evt")
 	assert.NoError(err)
 
-	t.Run("successful parse and validate", func(t *testing.T) {
+	newValidEvent := func(payload any) cloudevents.Event {
+		event := cloudevents.NewEvent()
+		event.SetID(validID)
+		event.SetSource("test-source")
+		event.SetSubject("org/service/item-1")
+		event.SetType("test.event.v1")
+		event.SetTime(time.Now().UTC())
+		event.SetDataSchema("https://oneweave.io/schemas/test.event.v1")
+		err := event.SetData(cloudevents.ApplicationJSON, payload)
+		assert.NoError(err)
+		return event
+	}
+
+	t.Run("successful parse and validate with non-eventid subject", func(t *testing.T) {
 		payload := TestStruct{
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		err := event.SetData(cloudevents.ApplicationJSON, payload)
-		assert.NoError(err)
+		event := newValidEvent(payload)
 
 		s, err := ParseAndValidate[TestStruct](event)
 		assert.NoError(err)
@@ -76,12 +85,62 @@ func TestParseAndValidate(t *testing.T) {
 		assert.Equal("hello@oneweave.io", s.Email)
 	})
 
+	t.Run("rejects empty dataschema", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetDataSchema("")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("rejects invalid envelope attributes", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetID("invalid-event-id")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("rejects invalid correlationid extension", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetExtension(CorrelationIdExtensionKey, "not-an-eventid")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("accepts GO_VERSION build argument and preserves sourceRevisionRef", func(t *testing.T) {
+		val := "1.26"
+		src := NewReleaseSource()
+		src.Repository.URL = "https://github.com/oneweave/example.git"
+		src.SourceRevisionRef = "refs/heads/main"
+		src.SourceRevision = "abc1234"
+		src.BuildArgs = []ReleaseSourceBuildArg{
+			{Name: "GO_VERSION", Value: &val},
+		}
+		event := newValidEvent(src)
+
+		decoded, err := ParseAndValidate[ReleaseSource](event)
+		assert.NoError(err)
+		assert.Equal("refs/heads/main", decoded.SourceRevisionRef)
+		assert.Len(decoded.BuildArgs, 1)
+		assert.Equal("GO_VERSION", decoded.BuildArgs[0].Name)
+	})
+
 	t.Run("unmarshal failure", func(t *testing.T) {
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		_ = event.SetData(cloudevents.ApplicationJSON, "just a string")
+		event := newValidEvent("just a string")
 
 		_, err := ParseAndValidate[TestStruct](event)
 		assert.Error(err)
@@ -92,11 +151,7 @@ func TestParseAndValidate(t *testing.T) {
 			ID:    "invalid_id",
 			Email: "not-an-email",
 		}
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		_ = event.SetData(cloudevents.ApplicationJSON, payload)
+		event := newValidEvent(payload)
 
 		_, err = ParseAndValidate[TestStruct](event)
 		assert.Error(err)

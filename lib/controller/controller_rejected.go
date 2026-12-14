@@ -9,6 +9,12 @@ type ControllerUpdateRejectedData struct {
 	ControllerUpdateID       string `json:"controllerUpdateId" bson:"controller_update_id" validate:"required,eventid"`
 }
 
+func NewControllerUpdateRejectedData() ControllerUpdateRejectedData {
+	return ControllerUpdateRejectedData{
+		ControllerUpdateBaseData: ControllerUpdateBaseData{},
+	}
+}
+
 type ControllerUpdateRejectedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
 	Type         string                       `json:"type" bson:"type" validate:"required,eq=controller.update.rejected.v1"`
@@ -19,6 +25,6 @@ func NewControllerUpdateRejectedCloudEvent() ControllerUpdateRejectedCloudEvent 
 	return ControllerUpdateRejectedCloudEvent{
 		Envelope: lib.NewEnvelope(),
 		Type:     ControllerUpdateRejectedV1Type,
-		Data:     ControllerUpdateRejectedData{},
+		Data:     NewControllerUpdateRejectedData(),
 	}
 }

@@ -7,16 +7,14 @@ import (
 // ArtifactBuildSucceededData matches the ArtifactBuildSucceededData schema.
 type ArtifactBuildSucceededData struct {
 	ArtifactBuildBaseData `json:",inline" yaml:",inline"`
-	ReleaseSource         lib.ReleaseSource  `json:"releaseSource" bson:"release_source" validate:"required"`
-	ReleaseTarget         lib.ReleaseTarget  `json:"releaseTarget" bson:"release_target" validate:"required"`
-	Manifest              lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+	ImagePullTargets      []lib.ReleaseImagePullTarget `json:"imagePullTargets" bson:"image_pull_targets" validate:"required,dive"`
+	Manifest              lib.PluginManifest           `json:"manifest" bson:"manifest" validate:"required"`
 }
 
 func NewArtifactBuildSucceededData() ArtifactBuildSucceededData {
 	return ArtifactBuildSucceededData{
 		ArtifactBuildBaseData: NewArtifactBuildBaseData(),
-		ReleaseSource:         lib.NewReleaseSource(),
-		ReleaseTarget:         lib.NewReleaseTarget(),
+		ImagePullTargets:      []lib.ReleaseImagePullTarget{},
 		Manifest:              lib.NewPluginManifest(),
 	}
 }

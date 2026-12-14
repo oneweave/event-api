@@ -13,6 +13,15 @@ type ControllerUpdateSucceededData struct {
 	Manifest lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
 }
 
+func NewControllerUpdateSucceededData() ControllerUpdateSucceededData {
+	return ControllerUpdateSucceededData{
+		ControllerUpdateBaseData: ControllerUpdateBaseData{},
+		Tags:                     []string{},
+		Uris:                     []string{},
+		Manifest:                 lib.NewPluginManifest(),
+	}
+}
+
 type ControllerUpdateSucceededCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
 	Type         string                        `json:"type" bson:"type" validate:"required,eq=controller.update.succeeded.v1"`
@@ -23,6 +32,6 @@ func NewControllerUpdateSucceededCloudEvent() ControllerUpdateSucceededCloudEven
 	return ControllerUpdateSucceededCloudEvent{
 		Envelope: lib.NewEnvelope(),
 		Type:     ControllerUpdateSucceededV1Type,
-		Data:     ControllerUpdateSucceededData{},
+		Data:     NewControllerUpdateSucceededData(),
 	}
 }

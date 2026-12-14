@@ -17,7 +17,7 @@ func NewReleaseSourceRepository() ReleaseSourceRepository {
 
 // ReleaseSourceBuildArg matches one build argument item in ReleaseSource.
 type ReleaseSourceBuildArg struct {
-	Name  string  `json:"name" bson:"name" validate:"required,alphanum"`
+	Name  string  `json:"name" bson:"name" validate:"required"`
 	Value *string `json:"value,omitempty" bson:"value,omitempty"`
 }
 
@@ -40,7 +40,7 @@ type ImageTarget struct {
 	Protocol      *string  `json:"protocol,omitempty" bson:"protocol,omitempty" validate:"required,oneof=oci https"`
 	BaseURL       string   `json:"baseUrl" bson:"base_url" validate:"required,endswith=/"`
 	Namespace     string   `json:"namespace" bson:"namespace" validate:"required,endswith=/"`
-	Tags          []string `json:"tags" bson:"tags" validate:"min=1,dive,required"`
+	Tags          []string `json:"tags" bson:"tags" validate:"required,min=1,dive,required"`
 	CredentialRef *string  `json:"credentialRef,omitempty" bson:"credential_ref,omitempty"`
 }
 
@@ -113,7 +113,7 @@ func NewArtifactSource() ArtifactSource {
 // ReleaseSource matches the releaseSource payload shape from artifact.release.requested.v1.
 type ReleaseSource struct {
 	Repository        ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
-	SourceRevisionRev string                  `json:"sourceRevisionRev" bson:"source_revision_rev"`
+	SourceRevisionRef string                  `json:"sourceRevisionRef,omitempty" bson:"source_revision_ref,omitempty"`
 	SourceRevision    string                  `json:"sourceRevision" bson:"source_revision" validate:"required"`
 	ManifestFilePath  *string                 `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitempty"`
 	DockerContextPath *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitempty"`

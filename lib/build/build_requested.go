@@ -6,14 +6,16 @@ import (
 
 // ArtifactBuildRequestedData matches the ArtifactBuildRequestedData schema.
 type ArtifactBuildRequestedData struct {
-	ReleaseSource lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
-	ReleaseTarget lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
+	ArtifactBuildBaseData `json:",inline" yaml:",inline"`
+	ReleaseSource         lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
+	ReleaseTarget         lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
 }
 
 func NewArtifactBuildRequestedData() ArtifactBuildRequestedData {
 	return ArtifactBuildRequestedData{
-		ReleaseSource: lib.NewReleaseSource(),
-		ReleaseTarget: lib.NewReleaseTarget(),
+		ArtifactBuildBaseData: NewArtifactBuildBaseData(),
+		ReleaseSource:         lib.NewReleaseSource(),
+		ReleaseTarget:         lib.NewReleaseTarget(),
 	}
 }
 

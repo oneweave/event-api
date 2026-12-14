@@ -310,8 +310,6 @@ components:
         - time
         - datacontenttype
         - dataschema
-        - correlationid
-        - causationid
         - data
       properties: &CloudEventProperties
         id:
@@ -334,6 +332,7 @@ components:
           enum: [application/json]
         dataschema:
           type: string
+          format: uri
         correlationid:
           $ref: "#/components/schemas/EventID"
         causationid:
@@ -731,10 +730,13 @@ components:
           enum: [oci, https]
         baseUrl:
           type: string
+          pattern: "/$"
         namespace:
           type: string
+          pattern: "/$"
         tags:
           type: array
+          minItems: 1
           items:
             type: string
         credentialRef:
@@ -846,6 +848,7 @@ components:
           $ref: "#/components/schemas/EventID"
         serviceVersionHash:
           type: string
+          pattern: "^[a-fA-F0-9]{64}$"
 
     BrokerUpdateRequestedData:
       type: object
@@ -861,6 +864,7 @@ components:
           $ref: "#/components/schemas/EventID"
         serviceVersionHash:
           type: string
+          pattern: "^[a-fA-F0-9]{64}$"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
@@ -877,6 +881,7 @@ components:
           $ref: "#/components/schemas/EventID"
         serviceVersionHash:
           type: string
+          pattern: "^[a-fA-F0-9]{64}$"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
@@ -894,6 +899,7 @@ components:
           $ref: "#/components/schemas/EventID"
         serviceVersionHash:
           type: string
+          pattern: "^[a-fA-F0-9]{64}$"
         failureCode:
           type: string
         failureMessage:
@@ -943,10 +949,14 @@ components:
             type: string
         mainUri:
           type: string
+          format: uri
+          pattern: "^https?://"
         uris:
           type: array
           items:
             type: string
+            format: uri
+            pattern: "^https?://"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
@@ -1128,6 +1138,7 @@ components:
       type: object
       required:
         - name
+        - required
       properties:
         name:
           type: string
@@ -1136,7 +1147,6 @@ components:
           nullable: true
         required:
           type: boolean
-          nullable: true
 
     PluginManifestPermissions:
       type: object
@@ -1155,6 +1165,9 @@ components:
 
     PluginManifestPermissionDataAccess:
       type: object
+      required:
+        - owns
+        - dependsOn
       properties:
         owns:
           type: array
@@ -1171,6 +1184,8 @@ components:
         - health
         - replicas
         - resources
+        - environmentVariables
+        - environmentVariablesFromSecrets
       properties:
         health:
           $ref: "#/components/schemas/PluginManifestHealthProbes"
@@ -1286,14 +1301,28 @@ components:
           type: string
           format: email
 
+    TenantStatus:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: string
+          enum:
+            - active
+            - retired
+
     TenantBaseData:
       type: object
       required:
         - tenantId
+        - status
         - name
       properties:
         tenantId:
           $ref: "#/components/schemas/EventID"
+        status:
+          $ref: "#/components/schemas/TenantStatus"
         name:
           type: string
 
@@ -1301,10 +1330,13 @@ components:
       type: object
       required:
         - tenantId
+        - status
         - name
       properties:
         tenantId:
           $ref: "#/components/schemas/EventID"
+        status:
+          $ref: "#/components/schemas/TenantStatus"
         name:
           type: string
 

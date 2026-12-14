@@ -39,35 +39,23 @@ func ValidateStruct(s any) error {
 	return defaultValidator.Struct(s)
 }
 
-// ParseAndValidate decodes a cloudevents.Event into the target event type and runs validation.
+// ParseAndValidate decodes a cloudevents.Event into the target event type and validates both the envelope and payload.
 func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 	var incomingData T
 	if err := event.Validate(); err != nil {
-		return incomingData, fmt.Errorf("validate cloud event envelope: %w", err)
+		log.Printf("failed to validate cloud event source=%s id=%s: %v", event.Source(), event.ID(), err)
+		return incomingData, fmt.Errorf("validate %s event: %w", event.Type(), err)
 	}
-	if event.SpecVersion() != EnvelopeSpecVersion {
-		return incomingData, fmt.Errorf("unsupported cloud event specversion %q: expected %q", event.SpecVersion(), EnvelopeSpecVersion)
-	}
-	if _, err := eventid.Decode(event.ID(), Prefix); err != nil {
-		return incomingData, fmt.Errorf("invalid cloud event id %q: %w", event.ID(), err)
-	}
-	extensions := event.Extensions()
-	for _, key := range []string{CorrelationIdExtensionKey, CausationIdExtensionKey} {
-		val, ok := extensions[key]
-		if !ok {
-			continue
-		}
-		strVal, ok := val.(string)
-		if !ok {
-			return incomingData, fmt.Errorf("invalid %s extension: expected string", key)
-		}
-		if _, err := eventid.Decode(strVal, ""); err != nil {
-			return incomingData, fmt.Errorf("invalid %s extension: %w", key, err)
-		}
-	}
-
-	err := event.DataAs(&incomingData)
+	envelope, err := envelopeFromCloudEvent(event)
 	if err != nil {
+		log.Printf("failed to extract envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
+		return incomingData, fmt.Errorf("extract %s envelope: %w", event.Type(), err)
+	}
+	if err := ValidateStruct(&envelope); err != nil {
+		log.Printf("failed to validate envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
+		return incomingData, fmt.Errorf("validate %s envelope: %w", event.Type(), err)
+	}
+	err = event.DataAs(&incomingData)
 		log.Printf("failed to decode event source=%s id=%s: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("decode %s payload: %w", event.Type(), err)
 	}

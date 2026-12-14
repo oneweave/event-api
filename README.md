@@ -20,13 +20,16 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
 
 - `asyncapi.yaml` — Leading source of truth AsyncAPI contract.
 - `lib/`
-  - `envelope.go` — CloudEvent envelope definition (`BaseEvent`).
-  - `validator.go` — Core validation registration and helpers.
-  - `models.go` — Common schemas (e.g. release source, platform specs).
-  - `build/` — Build lifecycle event payloads and types.
-  - `release/` — Release lifecycle event payloads and types.
-  - `broker/` — Broker update event payloads and types.
-  - `controller/` — Controller update event payloads and types.
+  - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality helpers.
+  - `validator.go` — Core validation registration and `ParseAndValidate` (validates both envelope and payload).
+  - `cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with envelope and payload validation.
+  - `models.go` — Common schemas (e.g. release source, target, image targets).
+  - `build/` — Build lifecycle and liveness event payloads and types.
+  - `release/` — Release lifecycle and liveness event payloads and types.
+  - `broker/` — Broker update and liveness event payloads and types.
+  - `controller/` — Controller update and liveness event payloads and types.
+  - `registry/` — Service registry liveness event payloads and types.
+  - `tenant/` — Tenant lifecycle and liveness event payloads and types.
 
 ## Installation
 
@@ -37,7 +40,7 @@ import "github.com/oneweave/event-api/lib"
 ## Usage
 
 ### 1. Parsing and Validating an Event
-Consumers can easily deserialize and run structural validation against incoming CloudEvents using `ParseAndValidate`:
+Consumers can deserialize and validate both the CloudEvent envelope and payload struct using `ParseAndValidate`:
 
 ```go
 package main
@@ -51,14 +54,15 @@ import (
 )
 
 func handleEvent(event cloudevents.Event) {
-	// Automatically decodes event payload and runs validation against structural tags
+	// Validates the CloudEvent envelope (including dataschema URI and required attributes),
+	// decodes the payload, and validates structural tags.
 	data, err := lib.ParseAndValidate[build.ArtifactBuildRequestedData](event)
 	if err != nil {
-		fmt.Printf("invalid build requested payload: %v\n", err)
+		fmt.Printf("invalid build requested event: %v\n", err)
 		return
 	}
 
-	fmt.Printf("Valid build ID received: %s\n", data.BuildID)
+	fmt.Printf("Valid build ID received: %s (release: %s)\n", data.BuildID, data.ReleaseID)
 }
 ```
 
@@ -78,7 +82,7 @@ import (
 func main() {
 	payload := release.ArtifactReleaseBaseData{
 		ReleaseID:  "rel_06bgm7733st2576nx5jht4ecjw",
-		ArtifactID: "art_invalid_format", // will fail validation
+		ArtifactID: "art_invalid_format", // will fail eventid validation
 	}
 
 	err := lib.ValidateStruct(payload)
@@ -90,8 +94,14 @@ func main() {
 
 ## Running Tests
 
-Verify models and validation tags are fully correct:
+Verify models, validation tags, and AsyncAPI schema parity:
 
 ```bash
-go test ./...
+go test ./lib/... -count=1
+```
+
+Lint the AsyncAPI contract with Spectral:
+
+```bash
+npx --yes @stoplight/spectral-cli lint --ruleset .spectral.yaml asyncapi.yaml
 ```

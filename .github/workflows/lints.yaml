@@ -4,6 +4,7 @@ name: lints
 # This GitHub action runs linting for each pull request and push.
 on:
   push:
+  pull_request:
 
 # Testing only needs permissions to read the repository contents.
 permissions:
@@ -26,3 +27,15 @@ jobs:
         uses: golangci/golangci-lint-action@v9
         with:
           version: latest
+
+  spectral:
+    name: AsyncAPI Spectral Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Lint AsyncAPI contract with Spectral
+        run: npx --yes @stoplight/spectral-cli lint --ruleset .spectral.yaml asyncapi.yaml

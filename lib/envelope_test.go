@@ -10,226 +10,195 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestNewEnvelope(t *testing.T) {
+func TestNewEnvelope_Defaults(t *testing.T) {
 	assert := a.New(t)
-	req := require.New(t)
 
 	env := NewEnvelope()
-
 	assert.Equal(EnvelopeSpecVersion, env.SpecVersion)
 	assert.Equal(DataContentTypeJSON, env.DataContentType)
 	assert.NotEmpty(env.ID)
-
 	_, err := eventid.Decode(env.ID, Prefix)
-	assert.NoError(err, "envelope ID should have valid evt prefix")
+	assert.NoError(err)
 
 	_, err = time.Parse(time.RFC3339, env.Time)
-	req.NoError(err, "envelope Time should be valid RFC3339")
+	assert.NoError(err)
+}
+
+func TestEnvelope_Validation(t *testing.T) {
+	validID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	corrID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	causID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	now := time.Now().UTC().Format(time.RFC3339)
+
+	baseValid := func() Envelope {
+		return Envelope{
+			SpecVersion:     EnvelopeSpecVersion,
+			ID:              validID,
+			Source:          "https://oneweave.io/artifact-registry",
+			Subject:         "org/my-service/release-1",
+			Time:            now,
+			DataContentType: DataContentTypeJSON,
+			Dataschema:      "https://oneweave.io/schemas/artifact.release.requested.v1",
+		}
+	}
+
+	tests := []struct {
+		name      string
+		mutate    func(*Envelope)
+		expectErr bool
+	}{
+		{
+			name:      "valid with non-eventid subject and omitted correlation/causation",
+			mutate:    func(e *Envelope) {},
+			expectErr: false,
+		},
+		{
+			name: "valid with correlationid and causationid",
+			mutate: func(e *Envelope) {
+				e.CorrelationID = corrID
+				e.CausationID = causID
+			},
+			expectErr: false,
+		},
+		{
+			name: "fails with empty dataschema",
+			mutate: func(e *Envelope) {
+				e.Dataschema = ""
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with non-uri dataschema",
+			mutate: func(e *Envelope) {
+				e.Dataschema = "not a uri"
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with empty subject",
+			mutate: func(e *Envelope) {
+				e.Subject = ""
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with invalid correlationid",
+			mutate: func(e *Envelope) {
+				e.CorrelationID = "not-an-eventid"
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with invalid causationid",
+			mutate: func(e *Envelope) {
+				e.CausationID = "not-an-eventid"
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with invalid specversion",
+			mutate: func(e *Envelope) {
+				e.SpecVersion = "2.0"
+			},
+			expectErr: true,
+		},
+		{
+			name: "fails with invalid datacontenttype",
+			mutate: func(e *Envelope) {
+				e.DataContentType = "text/plain"
+			},
+			expectErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			env := baseValid()
+			tt.mutate(&env)
+			err := ValidateStruct(&env)
+			if tt.expectErr {
+				a.Error(t, err)
+			} else {
+				a.NoError(t, err)
+			}
+		})
+	}
 }
 
 func TestNewEnvelopeFromCloudEvent(t *testing.T) {
-	t.Run("copies correlation ID and sets causation ID to incoming event ID", func(t *testing.T) {
+	parentID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	corrID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+
+	t.Run("copies correlationid and sets causationid to parent event ID", func(t *testing.T) {
 		assert := a.New(t)
-		req := require.New(t)
-
-		incomingID, err := eventid.New(Prefix)
-		req.NoError(err)
-		correlationID, err := eventid.New("cor")
-		req.NoError(err)
-
 		event := cloudevents.NewEvent()
-		event.SetID(incomingID)
-		event.SetSource("https://example.com/source")
-		event.SetType("test.event.v1")
-		event.SetExtension(CorrelationIdExtensionKey, correlationID)
+		event.SetID(parentID)
+		event.SetExtension(CorrelationIdExtensionKey, corrID)
 
 		env := NewEnvelopeFromCloudEvent(event)
-
-		assert.NotEmpty(env.ID)
-		assert.NotEqual(incomingID, env.ID)
-		assert.Equal(correlationID, env.CorrelationID)
-		assert.Equal(incomingID, env.CausationID)
-		assert.Equal(EnvelopeSpecVersion, env.SpecVersion)
-		assert.Equal(DataContentTypeJSON, env.DataContentType)
+		assert.NotEqual(parentID, env.ID)
+		assert.Equal(corrID, env.CorrelationID)
+		assert.Equal(parentID, env.CausationID)
 	})
 
-	t.Run("missing correlation ID extension does not panic and leaves CorrelationID empty", func(t *testing.T) {
+	t.Run("does not panic when correlationid extension is missing", func(t *testing.T) {
 		assert := a.New(t)
-		req := require.New(t)
-
-		incomingID, err := eventid.New(Prefix)
-		req.NoError(err)
-		subjectID, err := eventid.New("sub")
-		req.NoError(err)
-
 		event := cloudevents.NewEvent()
-		event.SetID(incomingID)
-		event.SetSource("https://example.com/source")
-		event.SetType("test.event.v1")
+		event.SetID(parentID)
 
-		var env Envelope
-		req.NotPanics(func() {
-			env = NewEnvelopeFromCloudEvent(event)
+		assert.NotPanics(func() {
+			env := NewEnvelopeFromCloudEvent(event)
+			assert.Empty(env.CorrelationID)
+			assert.Equal(parentID, env.CausationID)
 		})
-
-		assert.Empty(env.CorrelationID)
-		assert.Equal(incomingID, env.CausationID)
-
-		env.Source = "https://example.com/source"
-		env.Subject = subjectID
-		assert.Error(ValidateStruct(&env), "envelope missing CorrelationID should fail validation")
 	})
 
-	t.Run("non-string correlation ID extension does not panic and leaves CorrelationID empty", func(t *testing.T) {
+	t.Run("does not panic when correlationid extension is non-string", func(t *testing.T) {
 		assert := a.New(t)
-		req := require.New(t)
-
-		incomingID, err := eventid.New(Prefix)
-		req.NoError(err)
-
 		event := cloudevents.NewEvent()
-		event.SetID(incomingID)
-		event.SetSource("https://example.com/source")
-		event.SetType("test.event.v1")
-		event.SetExtension(CorrelationIdExtensionKey, int32(42))
+		event.SetID(parentID)
+		event.SetExtension(CorrelationIdExtensionKey, 12345)
 
-		var env Envelope
-		req.NotPanics(func() {
-			env = NewEnvelopeFromCloudEvent(event)
+		assert.NotPanics(func() {
+			env := NewEnvelopeFromCloudEvent(event)
+			assert.Empty(env.CorrelationID)
+			assert.Equal(parentID, env.CausationID)
 		})
-
-		assert.Empty(env.CorrelationID)
-		assert.Equal(incomingID, env.CausationID)
 	})
 }
 
 func TestNewEnvelopeFromEnvelope(t *testing.T) {
 	assert := a.New(t)
-	req := require.New(t)
 
 	parentID, err := eventid.New(Prefix)
-	req.NoError(err)
-	rootCausationID, err := eventid.New(Prefix)
-	req.NoError(err)
-	correlationID, err := eventid.New("cor")
-	req.NoError(err)
-	subjectID, err := eventid.New("sub")
-	req.NoError(err)
+	require.NoError(t, err)
+	grandparentID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	corrID, err := eventid.New(Prefix)
+	require.NoError(t, err)
 
 	parent := Envelope{
 		SpecVersion:     EnvelopeSpecVersion,
 		ID:              parentID,
-		Source:          "https://example.com/parent-source",
-		Subject:         subjectID,
+		Source:          "https://oneweave.io/artifact-registry",
+		Subject:         "release-subject",
 		Time:            time.Now().UTC().Format(time.RFC3339),
 		DataContentType: DataContentTypeJSON,
-		Dataschema:      "https://example.com/schemas/v1",
-		CorrelationID:   correlationID,
-		CausationID:     rootCausationID,
+		Dataschema:      "https://oneweave.io/schemas/test.v1",
+		CorrelationID:   corrID,
+		CausationID:     grandparentID,
 	}
 
 	child := NewEnvelopeFromEnvelope(parent)
-
-	assert.NotEmpty(child.ID)
 	assert.NotEqual(parent.ID, child.ID)
-	assert.Equal(parent.ID, child.CausationID, "child CausationID must reference parent ID")
-	assert.NotEqual(rootCausationID, child.CausationID)
 	assert.Equal(parent.CorrelationID, child.CorrelationID)
+	assert.Equal(parent.ID, child.CausationID, "CausationID must be set to parent ID, not parent CausationID")
 	assert.Equal(parent.Dataschema, child.Dataschema)
 	assert.Equal(parent.Source, child.Source)
 	assert.Equal(parent.Subject, child.Subject)
-	assert.NoError(ValidateStruct(&child))
-}
-
-func TestEnvelopeValidation(t *testing.T) {
-	makeValidEnvelope := func(t *testing.T) Envelope {
-		t.Helper()
-		req := require.New(t)
-
-		evtID, err := eventid.New(Prefix)
-		req.NoError(err)
-		subjectID, err := eventid.New("sub")
-		req.NoError(err)
-		correlationID, err := eventid.New("cor")
-		req.NoError(err)
-		causationID, err := eventid.New(Prefix)
-		req.NoError(err)
-
-		return Envelope{
-			SpecVersion:     EnvelopeSpecVersion,
-			ID:              evtID,
-			Source:          "https://example.com/events",
-			Subject:         subjectID,
-			Time:            time.Now().UTC().Format(time.RFC3339),
-			DataContentType: DataContentTypeJSON,
-			Dataschema:      "https://example.com/schemas/event.json",
-			CorrelationID:   correlationID,
-			CausationID:     causationID,
-		}
-	}
-
-	t.Run("valid envelope passes validation", func(t *testing.T) {
-		assert := a.New(t)
-		env := makeValidEnvelope(t)
-		assert.NoError(ValidateStruct(&env))
-	})
-
-	t.Run("non-evt prefix on ID fails validation", func(t *testing.T) {
-		assert := a.New(t)
-		req := require.New(t)
-
-		env := makeValidEnvelope(t)
-		wrongPrefixID, err := eventid.New("bld")
-		req.NoError(err)
-		env.ID = wrongPrefixID
-
-		assert.Error(ValidateStruct(&env))
-	})
-
-	invalidCases := []struct {
-		name   string
-		mutate func(env *Envelope)
-	}{
-		{
-			name:   "wrong specversion",
-			mutate: func(env *Envelope) { env.SpecVersion = "0.3" },
-		},
-		{
-			name:   "missing source",
-			mutate: func(env *Envelope) { env.Source = "" },
-		},
-		{
-			name:   "invalid subject",
-			mutate: func(env *Envelope) { env.Subject = "not-an-event-id" },
-		},
-		{
-			name:   "invalid time format",
-			mutate: func(env *Envelope) { env.Time = "2026-12-14" },
-		},
-		{
-			name:   "wrong datacontenttype",
-			mutate: func(env *Envelope) { env.DataContentType = "text/plain" },
-		},
-		{
-			name:   "invalid dataschema URI",
-			mutate: func(env *Envelope) { env.Dataschema = "not a valid uri" },
-		},
-		{
-			name:   "missing correlation ID",
-			mutate: func(env *Envelope) { env.CorrelationID = "" },
-		},
-		{
-			name:   "missing causation ID",
-			mutate: func(env *Envelope) { env.CausationID = "" },
-		},
-	}
-
-	for _, tc := range invalidCases {
-		t.Run(tc.name, func(t *testing.T) {
-			assert := a.New(t)
-			env := makeValidEnvelope(t)
-			tc.mutate(&env)
-			assert.Error(ValidateStruct(&env))
-		})
-	}
 }

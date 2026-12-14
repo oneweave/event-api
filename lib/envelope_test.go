@@ -134,27 +134,46 @@ func TestNewEnvelopeFromCloudEvent(t *testing.T) {
 	corrID, err := eventid.New(Prefix)
 	require.NoError(t, err)
 
-	t.Run("copies correlationid and sets causationid to parent event ID", func(t *testing.T) {
+	t.Run("copies correlationid, subject, and sets causationid to parent event ID", func(t *testing.T) {
 		assert := a.New(t)
 		event := cloudevents.NewEvent()
 		event.SetID(parentID)
+		event.SetSubject("rel_01j9example")
 		event.SetExtension(CorrelationIdExtensionKey, corrID)
 
 		env := NewEnvelopeFromCloudEvent(event)
 		assert.NotEqual(parentID, env.ID)
 		assert.Equal(corrID, env.CorrelationID)
 		assert.Equal(parentID, env.CausationID)
+		assert.Equal("rel_01j9example", env.Subject)
 	})
 
 	t.Run("does not panic when correlationid extension is missing", func(t *testing.T) {
 		assert := a.New(t)
 		event := cloudevents.NewEvent()
 		event.SetID(parentID)
+		event.SetSubject("org/service/release-1")
 
 		assert.NotPanics(func() {
 			env := NewEnvelopeFromCloudEvent(event)
 			assert.Empty(env.CorrelationID)
 			assert.Equal(parentID, env.CausationID)
+			assert.Equal("org/service/release-1", env.Subject)
+		})
+	})
+
+	t.Run("does not panic when correlationid extension is nil", func(t *testing.T) {
+		assert := a.New(t)
+		event := cloudevents.NewEvent()
+		event.SetID(parentID)
+		event.SetSubject("org/service/release-nil")
+		event.SetExtension(CorrelationIdExtensionKey, nil)
+
+		assert.NotPanics(func() {
+			env := NewEnvelopeFromCloudEvent(event)
+			assert.Empty(env.CorrelationID)
+			assert.Equal(parentID, env.CausationID)
+			assert.Equal("org/service/release-nil", env.Subject)
 		})
 	})
 
@@ -201,4 +220,41 @@ func TestNewEnvelopeFromEnvelope(t *testing.T) {
 	assert.Equal(parent.Dataschema, child.Dataschema)
 	assert.Equal(parent.Source, child.Source)
 	assert.Equal(parent.Subject, child.Subject)
+}
+
+func TestCloneSiblingEnvelope(t *testing.T) {
+	assert := a.New(t)
+
+	incomingID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	templateID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+	corrID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+
+	template := Envelope{
+		SpecVersion:     EnvelopeSpecVersion,
+		ID:              templateID,
+		Source:          "oneweave://europe-west3.artifact-registry",
+		Subject:         "rel_123",
+		Time:            time.Now().UTC().Format(time.RFC3339),
+		DataContentType: DataContentTypeJSON,
+		Dataschema:      "uri://oneweave/schemas/events/artifact.release.validated.v1",
+		CorrelationID:   corrID,
+		CausationID:     incomingID,
+	}
+
+	siblingA := CloneSiblingEnvelope(template)
+	siblingB := CloneSiblingEnvelope(template)
+
+	assert.NotEqual(template.ID, siblingA.ID)
+	assert.NotEqual(template.ID, siblingB.ID)
+	assert.NotEqual(siblingA.ID, siblingB.ID)
+	assert.Equal(corrID, siblingA.CorrelationID)
+	assert.Equal(corrID, siblingB.CorrelationID)
+	assert.Equal(incomingID, siblingA.CausationID, "sibling must preserve original CausationID")
+	assert.Equal(incomingID, siblingB.CausationID, "sibling must preserve original CausationID")
+	assert.Equal(template.Dataschema, siblingA.Dataschema)
+	assert.Equal(template.Source, siblingA.Source)
+	assert.Equal(template.Subject, siblingA.Subject)
 }

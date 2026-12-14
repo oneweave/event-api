@@ -319,6 +319,96 @@ func TestParseAndValidate(t *testing.T) {
 		_, err := ParseAndValidate[TestStruct](event)
 		assert.Error(err)
 	})
+
+	t.Run("rejects each missing required CloudEvent envelope attribute", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+
+		cases := []struct {
+			name   string
+			mutate func(*cloudevents.Event)
+		}{
+			{
+				name: "missing specversion",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSpecVersion("")
+				},
+			},
+			{
+				name: "missing id",
+				mutate: func(e *cloudevents.Event) {
+					e.SetID("")
+				},
+			},
+			{
+				name: "missing source",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSource("")
+				},
+			},
+			{
+				name: "missing subject",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSubject("")
+				},
+			},
+			{
+				name: "missing time",
+				mutate: func(e *cloudevents.Event) {
+					e.SetTime(time.Time{})
+				},
+			},
+			{
+				name: "missing datacontenttype",
+				mutate: func(e *cloudevents.Event) {
+					e.SetDataContentType("")
+				},
+			},
+			{
+				name: "missing dataschema",
+				mutate: func(e *cloudevents.Event) {
+					e.SetDataSchema("")
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				event := newValidEvent(payload)
+				tc.mutate(&event)
+				_, err := ParseAndValidate[TestStruct](event)
+				a.Error(t, err)
+			})
+		}
+	})
+
+	t.Run("warning mode allows missing dataschema but still rejects invalid dataschema and other missing fields", func(t *testing.T) {
+		t.Setenv(WarnMissingDataschemaEnvVar, "true")
+
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+
+		missingSchemaEvent := newValidEvent(payload)
+		missingSchemaEvent.SetDataSchema("")
+		decoded, err := ParseAndValidate[TestStruct](missingSchemaEvent)
+		require.NoError(t, err)
+		a.Equal(t, validID, decoded.ID)
+
+		invalidSchemaEvent := newValidEvent(payload)
+		invalidSchemaEvent.SetDataSchema("not a valid uri")
+		_, err = ParseAndValidate[TestStruct](invalidSchemaEvent)
+		a.Error(t, err)
+
+		missingSubjectEvent := newValidEvent(payload)
+		missingSubjectEvent.SetDataSchema("")
+		missingSubjectEvent.SetSubject("")
+		_, err = ParseAndValidate[TestStruct](missingSubjectEvent)
+		a.Error(t, err)
+	})
 }
 
 func TestPluginManifestValidation_EmptyArrays(t *testing.T) {

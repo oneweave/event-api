@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.0.0](https://github.com/oneweave/event-api/compare/v1.25.0...v2.0.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* port PR #36 validation fixes and align SourceRevisionRef pointer
+* align Go models and envelope with AsyncAPI contract and parity tests
+
+### Features
+
+* align Go models and envelope with AsyncAPI contract and parity tests ([bb97c50](https://github.com/oneweave/event-api/commit/bb97c50ce10e82fb187da9f6e6bde5891e22bf53))
+* harden dual-model manifest pipeline, fix BSON inline, and align AsyncAPI ([e546487](https://github.com/oneweave/event-api/commit/e5464873921e5afaab9c1679019898af8a7c5578))
+* port PR [#36](https://github.com/oneweave/event-api/issues/36) validation fixes and align SourceRevisionRef pointer ([8955d86](https://github.com/oneweave/event-api/commit/8955d860c1062b30021258bb4dc4cfd8e0b77461))
+
+
+### Bug Fixes
+
+* **lib:** fix validation bugs, envelope constructors, and add negative tests ([c23327b](https://github.com/oneweave/event-api/commit/c23327b298bb9c03f5553a97cc90432c1dbd72e9))
+
 ## [1.25.0](https://github.com/oneweave/event-api/compare/v1.24.0...v1.25.0) (2026-07-25)
 
 

@@ -8,8 +8,8 @@ type ControllerUpdateSucceededData struct {
 	ControllerUpdateBaseData `json:",inline" yaml:",inline"`
 
 	Tags     []string           `json:"tags" bson:"tags" validate:"required,dive,required"`
-	MainUri  string             `json:"mainUri" bson:"main_uri" validate:"required,url,startswith=http|startswith=https"`
-	Uris     []string           `json:"uris" bson:"uris" validate:"required,dive,url,startswith=http|startswith=https"`
+	MainUri  string             `json:"mainUri" bson:"main_uri" validate:"required,http_url"`
+	Uris     []string           `json:"uris" bson:"uris" validate:"required,dive,http_url"`
 	Manifest lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
 }
 

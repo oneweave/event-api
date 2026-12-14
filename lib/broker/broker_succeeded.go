@@ -6,7 +6,13 @@ import (
 
 type BrokerUpdateSucceededData struct {
 	BrokerUpdateBaseData `json:",inline" yaml:",inline"`
-	Manifest             lib.PluginManifest `json:"manifest" bson:"manifest,omitempty" validate:"omitempty"`
+	Manifest             *lib.PluginManifest `json:"manifest,omitempty" bson:"manifest,omitempty" validate:"omitempty"`
+}
+
+func NewBrokerUpdateSucceededData() BrokerUpdateSucceededData {
+	return BrokerUpdateSucceededData{
+		BrokerUpdateBaseData: NewBrokerUpdateBaseData(),
+	}
 }
 
 type BrokerUpdateSucceededCloudEvent struct {
@@ -19,9 +25,6 @@ func NewBrokerUpdateSucceededCloudEvent() BrokerUpdateSucceededCloudEvent {
 	return BrokerUpdateSucceededCloudEvent{
 		Envelope: lib.NewEnvelope(),
 		Type:     BrokerUpdateSucceededV1Type,
-		Data: BrokerUpdateSucceededData{
-			BrokerUpdateBaseData: NewBrokerUpdateBaseData(),
-			Manifest:             lib.NewPluginManifest(),
-		},
+		Data:     NewBrokerUpdateSucceededData(),
 	}
 }

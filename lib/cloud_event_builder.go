@@ -90,12 +90,18 @@ func (b CloudEventBuilder) Build() (*cloudevents.Event, error) {
 	if b.data == nil {
 		return nil, fmt.Errorf("event data is required to build a cloud event")
 	}
-	if b.eventSource == "" {
+	eventSource := b.eventSource
+	if eventSource == "" {
+		eventSource = b.envelope.Source
+	}
+	if eventSource == "" {
 		return nil, fmt.Errorf("event source is required to build a cloud event")
 	}
+
+	envelope := *b.envelope
 	if b.eventSubject != "" {
-		b.envelope.Subject = b.eventSubject
+		envelope.Subject = b.eventSubject
 	}
 
-	return NewCloudEventFromEnvelope(b.envelope, b.eventType, b.eventSource, b.dataschema, b.data)
+	return NewCloudEventFromEnvelope(&envelope, b.eventType, eventSource, b.dataschema, b.data)
 }

@@ -7,6 +7,7 @@ import (
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	eventid "github.com/oneweave/event-id"
 	a "github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestNewCloudEventFromEnvelope_Success(t *testing.T) {
@@ -91,13 +92,12 @@ func TestCloudEventBuilder_Build_UsesEnvelopeSourceWhenUnset(t *testing.T) {
 	}
 
 	builder := NewCloudEventBuilder(&envelope).
-		WithEventSource(envelope.Source).
 		WithEventType("builder.event.v1").
 		WithPayload(map[string]string{"status": "ok"})
 
 	event, err := builder.Build()
-	assert.NoError(err)
-	assert.NotNil(event)
+	require.NoError(t, err)
+	require.NotNil(t, event)
 	assert.Equal("https://example.com/default-source", event.Source())
 }
 
@@ -126,7 +126,123 @@ func TestCloudEventBuilder_WithEventSource_OverridesSource(t *testing.T) {
 		WithPayload(map[string]string{"status": "ok"})
 
 	event, err := builder.Build()
-	assert.NoError(err)
-	assert.NotNil(event)
+	require.NoError(t, err)
+	require.NotNil(t, event)
 	assert.Equal("https://example.com/override-source", event.Source())
+}
+
+func TestCloudEventBuilder_WithSubject_DoesNotMutateEnvelope(t *testing.T) {
+	assert := a.New(t)
+	req := require.New(t)
+
+	validID, err := eventid.New("evt")
+	req.NoError(err)
+
+	envelope := Envelope{
+		SpecVersion:     EnvelopeSpecVersion,
+		ID:              validID,
+		Source:          "https://example.com/default-source",
+		Subject:         "original-subject",
+		Time:            time.Now().UTC().Format(time.RFC3339),
+		DataContentType: cloudevents.ApplicationJSON,
+		CorrelationID:   validID,
+		CausationID:     validID,
+	}
+
+	event, err := NewCloudEventBuilder(&envelope).
+		WithEventType("builder.event.v1").
+		WithSubject("override-subject").
+		WithPayload(map[string]string{"status": "ok"}).
+		Build()
+
+	req.NoError(err)
+	req.NotNil(event)
+	assert.Equal("override-subject", event.Subject())
+	assert.Equal("original-subject", envelope.Subject, "Build must not mutate the caller's envelope")
+}
+
+func TestCloudEventBuilder_WithDataSchema(t *testing.T) {
+	assert := a.New(t)
+	req := require.New(t)
+
+	validID, err := eventid.New("evt")
+	req.NoError(err)
+
+	envelope := Envelope{
+		SpecVersion:     EnvelopeSpecVersion,
+		ID:              validID,
+		Source:          "https://example.com/default-source",
+		Subject:         "builder-subject",
+		Time:            time.Now().UTC().Format(time.RFC3339),
+		DataContentType: cloudevents.ApplicationJSON,
+		CorrelationID:   validID,
+		CausationID:     validID,
+	}
+
+	dataSchema := "https://example.com/schemas/builder.v1.json"
+	event, err := NewCloudEventBuilder(&envelope).
+		WithEventType("builder.event.v1").
+		WithDataSchema(dataSchema).
+		WithPayload(map[string]string{"status": "ok"}).
+		Build()
+
+	req.NoError(err)
+	req.NotNil(event)
+	assert.Equal(dataSchema, event.DataSchema())
+}
+
+func TestCloudEventBuilder_Build_MissingRequiredFields(t *testing.T) {
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	baseEnvelope := func() *Envelope {
+		return &Envelope{
+			SpecVersion:     EnvelopeSpecVersion,
+			ID:              validID,
+			Source:          "https://example.com/default-source",
+			Subject:         "builder-subject",
+			Time:            time.Now().UTC().Format(time.RFC3339),
+			DataContentType: cloudevents.ApplicationJSON,
+			CorrelationID:   validID,
+			CausationID:     validID,
+		}
+	}
+
+	t.Run("nil envelope", func(t *testing.T) {
+		assert := a.New(t)
+		_, err := NewCloudEventBuilder(nil).
+			WithEventType("builder.event.v1").
+			WithEventSource("https://example.com/source").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+		assert.Error(err)
+	})
+
+	t.Run("missing event type", func(t *testing.T) {
+		assert := a.New(t)
+		_, err := NewCloudEventBuilder(baseEnvelope()).
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+		assert.Error(err)
+	})
+
+	t.Run("missing payload", func(t *testing.T) {
+		assert := a.New(t)
+		_, err := NewCloudEventBuilder(baseEnvelope()).
+			WithEventType("builder.event.v1").
+			Build()
+		assert.Error(err)
+	})
+
+	t.Run("missing event source on both builder and envelope", func(t *testing.T) {
+		assert := a.New(t)
+		env := baseEnvelope()
+		env.Source = ""
+
+		_, err := NewCloudEventBuilder(env).
+			WithEventType("builder.event.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+		assert.Error(err)
+	})
 }

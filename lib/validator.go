@@ -19,7 +19,7 @@ func init() {
 
 // ValidateEventID validates that a string is a valid event-id.
 func ValidateEventID(fl validator.FieldLevel) bool {
-	_, err := eventid.Decode(fl.Field().String(), "")
+	_, err := eventid.Decode(fl.Field().String(), fl.Param())
 	return err == nil
 }
 
@@ -42,6 +42,30 @@ func ValidateStruct(s any) error {
 // ParseAndValidate decodes a cloudevents.Event into the target event type and runs validation.
 func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 	var incomingData T
+	if err := event.Validate(); err != nil {
+		return incomingData, fmt.Errorf("validate cloud event envelope: %w", err)
+	}
+	if event.SpecVersion() != EnvelopeSpecVersion {
+		return incomingData, fmt.Errorf("unsupported cloud event specversion %q: expected %q", event.SpecVersion(), EnvelopeSpecVersion)
+	}
+	if _, err := eventid.Decode(event.ID(), Prefix); err != nil {
+		return incomingData, fmt.Errorf("invalid cloud event id %q: %w", event.ID(), err)
+	}
+	extensions := event.Extensions()
+	for _, key := range []string{CorrelationIdExtensionKey, CausationIdExtensionKey} {
+		val, ok := extensions[key]
+		if !ok {
+			continue
+		}
+		strVal, ok := val.(string)
+		if !ok {
+			return incomingData, fmt.Errorf("invalid %s extension: expected string", key)
+		}
+		if _, err := eventid.Decode(strVal, ""); err != nil {
+			return incomingData, fmt.Errorf("invalid %s extension: %w", key, err)
+		}
+	}
+
 	err := event.DataAs(&incomingData)
 	if err != nil {
 		log.Printf("failed to decode event source=%s id=%s: %v", event.Source(), event.ID(), err)

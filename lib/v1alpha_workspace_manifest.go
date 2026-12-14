@@ -19,7 +19,7 @@ func NewWorkspaceService() WorkspaceService {
 }
 
 type WorkspaceManifestSpec struct {
-	Services []WorkspaceService `json:"services" bson:"services" validate:"required"`
+	Services []WorkspaceService `json:"services" bson:"services" validate:"required,dive"`
 }
 
 type WorkspaceManifest struct {

@@ -3,7 +3,9 @@ package build_test
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
+	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/oneweave/event-api/lib"
 	"github.com/oneweave/event-api/lib/build"
 	eventid "github.com/oneweave/event-id"
@@ -156,5 +158,87 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		failed.Subject = "artifact-builder"
 		failed.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.failed"
 		assert.NoError(lib.ValidateStruct(&failed))
+	})
+}
+
+func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
+	evtID, err := eventid.New("evt")
+	require.NoError(t, err)
+	buildID, err := eventid.New(build.Prefix)
+	require.NoError(t, err)
+	releaseID, err := eventid.New("rel")
+	require.NoError(t, err)
+
+	makeEvent := func(t *testing.T, data build.ArtifactBuildRequestedData) cloudevents.Event {
+		t.Helper()
+		ev := cloudevents.NewEvent()
+		ev.SetID(evtID)
+		ev.SetSource("https://oneweave.io/artifact-registry")
+		ev.SetSubject(releaseID)
+		ev.SetType(build.ArtifactBuildRequestedV1Type)
+		ev.SetTime(time.Now().UTC())
+		ev.SetDataSchema("https://oneweave.io/schemas/artifact.build.requested.v1")
+		require.NoError(t, ev.SetData(cloudevents.ApplicationJSON, data))
+		return ev
+	}
+
+	makeBaseData := func() build.ArtifactBuildRequestedData {
+		d := build.NewArtifactBuildRequestedData()
+		d.BuildID = buildID
+		d.ReleaseID = releaseID
+		d.ReleaseSource = validReleaseSource()
+		d.ReleaseTarget = validReleaseTarget()
+		return d
+	}
+
+	t.Run("accepts valid baseline", func(t *testing.T) {
+		assert := a.New(t)
+		ev := makeEvent(t, makeBaseData())
+		decoded, err := lib.ParseAndValidate[build.ArtifactBuildRequestedData](ev)
+		assert.NoError(err)
+		assert.Equal("https://github.com/oneweave/example.git", decoded.ReleaseSource.Repository.URL)
+	})
+
+	t.Run("rejects file:// URL, path traversal, and leading-dash ref in ReleaseSource", func(t *testing.T) {
+		assert := a.New(t)
+		d := makeBaseData()
+		ref := "--upload-pack=canary"
+		manifest := "../../canary.yaml"
+		dockerCtx := "/tmp/canary-ctx"
+		dockerfile := "../../Dockerfile"
+		d.ReleaseSource.Repository.Protocol = "https"
+		d.ReleaseSource.Repository.URL = "file:///tmp/canary-local-repo"
+		d.ReleaseSource.SourceRevision = "../../canary-ref"
+		d.ReleaseSource.SourceRevisionRef = &ref
+		d.ReleaseSource.ManifestFilePath = &manifest
+		d.ReleaseSource.DockerContextPath = &dockerCtx
+		d.ReleaseSource.DockerfilePath = &dockerfile
+
+		_, err := lib.ParseAndValidate[build.ArtifactBuildRequestedData](makeEvent(t, d))
+		assert.Error(err)
+	})
+
+	t.Run("rejects http:// loopback URL with protocol=https", func(t *testing.T) {
+		assert := a.New(t)
+		d := makeBaseData()
+		d.ReleaseSource.Repository.Protocol = "https"
+		d.ReleaseSource.Repository.URL = "http://127.0.0.1/canary-internal-repo"
+
+		_, err := lib.ParseAndValidate[build.ArtifactBuildRequestedData](makeEvent(t, d))
+		assert.Error(err)
+	})
+
+	t.Run("rejects ArtifactSource with file:// URL and traversal/absolute paths", func(t *testing.T) {
+		assert := a.New(t)
+		wsManifest := "../../canary-workspace.yaml"
+		manifest := "/tmp/canary-manifest.yaml"
+		case3 := lib.NewArtifactSource()
+		case3.Repository.Protocol = "https"
+		case3.Repository.URL = "file:///tmp/canary-local-repo"
+		case3.WorkspaceManifestFilePath = &wsManifest
+		case3.ManifestFilePath = &manifest
+
+		err := lib.ValidateStruct(&case3)
+		assert.Error(err)
 	})
 }

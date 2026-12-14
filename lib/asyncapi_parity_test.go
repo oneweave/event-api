@@ -1,6 +1,8 @@
 package lib_test
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -16,6 +18,8 @@ import (
 	"github.com/oneweave/event-api/lib/registry"
 	"github.com/oneweave/event-api/lib/release"
 	"github.com/oneweave/event-api/lib/tenant"
+	eventid "github.com/oneweave/event-id"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 	a "github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
@@ -623,5 +627,811 @@ func TestAsyncAPIParity_DetectsMismatches(t *testing.T) {
 		)
 		assert.NotEmpty(errs)
 		assert.Contains(strings.Join(errs, "\n"), "lacks email validator")
+	})
+}
+
+const parityTestSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+func normalizeNullableSchemas(v any) {
+	switch node := v.(type) {
+	case map[string]any:
+		if nullable, ok := node["nullable"].(bool); ok && nullable {
+			if t, ok := node["type"].(string); ok {
+				node["type"] = []any{t, "null"}
+			}
+		}
+		for _, child := range node {
+			normalizeNullableSchemas(child)
+		}
+	case []any:
+		for _, item := range node {
+			normalizeNullableSchemas(item)
+		}
+	}
+}
+
+func newAsyncAPISchemaCompiler(t *testing.T) *jsonschema.Compiler {
+	t.Helper()
+	rawYAML, err := os.ReadFile(filepath.Join("..", "asyncapi.yaml"))
+	require.NoError(t, err, "read asyncapi.yaml")
+
+	var root map[string]any
+	require.NoError(t, yaml.Unmarshal(rawYAML, &root), "unmarshal asyncapi.yaml")
+	normalizeNullableSchemas(root)
+
+	rawJSON, err := json.Marshal(root)
+	require.NoError(t, err, "marshal asyncapi.yaml as JSON")
+
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(rawJSON))
+	require.NoError(t, err, "decode asyncapi JSON resource")
+
+	compiler := jsonschema.NewCompiler()
+	compiler.AssertFormat()
+	require.NoError(t, compiler.AddResource("asyncapi.json", doc), "register asyncapi.json resource")
+	return compiler
+}
+
+func compileAsyncAPISchema(t *testing.T, compiler *jsonschema.Compiler, schemaName string) *jsonschema.Schema {
+	t.Helper()
+	compiled, err := compiler.Compile("asyncapi.json#/components/schemas/" + schemaName)
+	require.NoError(t, err, "compile JSON schema for %s", schemaName)
+	return compiled
+}
+
+func validateValueAgainstSchema(t *testing.T, schema *jsonschema.Schema, value any) error {
+	t.Helper()
+	raw, err := json.Marshal(value)
+	require.NoError(t, err, "marshal fixture to JSON")
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	require.NoError(t, err, "decode marshaled JSON fixture")
+	return schema.Validate(inst)
+}
+
+func ptr[T any](v T) *T {
+	return &v
+}
+
+func newEventIDForTest(t *testing.T, prefix string) string {
+	t.Helper()
+	id, err := eventid.New(prefix)
+	require.NoError(t, err, "generate eventid for prefix %s", prefix)
+	return id
+}
+
+func validSchemaFixtures(t *testing.T) map[string]any {
+	t.Helper()
+
+	releaseID := newEventIDForTest(t, release.Prefix)
+	artifactID := newEventIDForTest(t, "art")
+	buildID := newEventIDForTest(t, build.Prefix)
+	brokerID := newEventIDForTest(t, broker.Prefix)
+	serviceID := newEventIDForTest(t, "svc")
+	requestID := newEventIDForTest(t, "req")
+	ctlID := newEventIDForTest(t, controller.Prefix)
+	tenantID := newEventIDForTest(t, tenant.Prefix)
+	userID := newEventIDForTest(t, "usr")
+
+	// Shared models
+	repo := lib.NewReleaseSourceRepository()
+	repo.URL = "https://github.com/oneweave/example.git"
+	repo.CredentialRef = ptr("secrets/git-creds")
+
+	buildArg := lib.NewReleaseSourceBuildArg()
+	buildArg.Name = "GO_VERSION"
+	buildArg.Value = ptr("1.26")
+
+	relSource := lib.NewReleaseSource()
+	relSource.Repository = repo
+	relSource.SourceRevisionRef = ptr("refs/heads/main")
+	relSource.SourceRevision = "abc1234"
+	relSource.BuildArgs = []lib.ReleaseSourceBuildArg{buildArg}
+
+	imgTarget := lib.NewImageTarget()
+	imgTarget.Name = "example-image"
+	imgTarget.BaseURL = "gcr.io/"
+	imgTarget.Namespace = "oneweave/"
+	imgTarget.Tags = []string{"v1.0.0"}
+	imgTarget.CredentialRef = ptr("secrets/oci-creds")
+
+	pushTarget := lib.ReleaseImagePushTarget{ImageTarget: imgTarget}
+	pullTarget := lib.ReleaseImagePullTarget{ImageTarget: imgTarget}
+
+	relTarget := lib.NewReleaseTarget()
+	relTarget.PublicVersion = "1.0.0"
+	relTarget.ImagePushTarget = pushTarget
+
+	// Plugin manifest models
+	restEndpoint := lib.NewPluginManifestRestEndpoint()
+	restEndpoint.Path = "/v1/items"
+	restEndpoint.Methods = []string{"GET", "POST"}
+	restEndpoint.AllowAnonymous = ptr(false)
+
+	eventDesc := lib.NewPluginManifestEventDescriptor()
+	eventDesc.Name = "artifact.release.published.v1"
+	eventDesc.RequiresCapabilities = []string{"events:read"}
+	eventDesc.Required = ptr(true)
+
+	dep := lib.NewPluginManifestDependency()
+	dep.Name = "artifact-registry"
+	dep.Version = ptr("1.0.0")
+
+	dataAccess := lib.NewPluginManifestPermissionDataAccess()
+	dataAccess.Owns = []string{"releases"}
+	dataAccess.DependsOn = []string{"tenants"}
+
+	envVar := lib.NewPluginManifestEnvironmentVariable()
+	envVar.Key = "LOG_LEVEL"
+	envVar.Value = ptr("info")
+	envVar.Description = ptr("Application log level")
+
+	envSecret := lib.NewPluginManifestEnvironmentVariableFromSecret()
+	envSecret.Key = "DB_PASSWORD"
+	envSecret.Secret = "db-password-secret"
+	envSecret.Description = ptr("Database password")
+
+	health := lib.NewPluginManifestHealthProbes()
+	replicas := lib.NewReplicaConfiguration()
+	resources := lib.NewPluginManifestResources()
+	observability := lib.NewPluginManifestObservability()
+	observability.Logs = "json"
+	observability.Metrics = "/metrics"
+	observability.Tracing = "otlp"
+	observability.CorrelationIdHeader = "X-Correlation-ID"
+
+	compat := lib.NewPluginManifestCompatibility()
+	rest := lib.NewPluginManifestREST()
+	rest.Public = []lib.PluginManifestRestEndpoint{restEndpoint}
+	events := lib.NewPluginManifestEvents()
+	events.Publishes = []lib.PluginManifestEventDescriptor{eventDesc}
+	interfaces := lib.NewPluginManifestInterfaces()
+	interfaces.REST = rest
+	interfaces.Events = events
+	deps := lib.NewPluginManifestDependencies()
+	deps.Services = []lib.PluginManifestDependency{dep}
+	perms := lib.NewPluginManifestPermissions()
+	perms.DataAccess = dataAccess
+	cfg := lib.NewPluginManifestConfiguration()
+	cfg.Health = health
+	cfg.Replicas = replicas
+	cfg.Resources = resources
+	cfg.EnvironmentVariables = []lib.PluginManifestEnvironmentVariable{envVar}
+	cfg.EnvironmentVariablesFromSecrets = []lib.PluginManifestEnvironmentVariableFromSecret{envSecret}
+
+	metadata := lib.NewPluginManifestMetadata()
+	metadata.Namespace = "core"
+	metadata.Name = "example-plugin"
+	metadata.Version = "1.0.0"
+	metadata.Description = ptr("Example plugin")
+	metadata.Owner = ptr("platform-team")
+	metadata.Annotations = map[string]string{"tier": "core"}
+
+	spec := lib.NewPluginManifestSpec()
+	spec.Compatibility = compat
+	spec.Interfaces = interfaces
+	spec.Dependencies = deps
+	spec.Permissions = perms
+	spec.Configuration = cfg
+	spec.ImagePullTarget = pullTarget
+	spec.Observability = observability
+
+	manifest := lib.NewPluginManifest()
+	manifest.Metadata = metadata
+	manifest.Spec = spec
+
+	// Release payloads & envelopes
+	relBase := release.NewArtifactReleaseBaseData()
+	relBase.ReleaseID = releaseID
+	relBase.ArtifactID = artifactID
+
+	relReqData := release.NewArtifactReleaseRequestedData()
+	relReqData.ArtifactReleaseBaseData = relBase
+	relReqData.ReleaseSource = relSource
+	relReqData.ReleaseTarget = relTarget
+
+	relValData := release.NewArtifactReleaseValidatedData()
+	relValData.ArtifactReleaseBaseData = relBase
+	relValData.Manifest = manifest
+
+	relRejData := release.NewArtifactReleaseRejectedData()
+	relRejData.ArtifactReleaseBaseData = relBase
+	relRejData.Reason = "policy violation"
+
+	relPubData := release.NewArtifactReleasePublishedData()
+	relPubData.ArtifactReleaseBaseData = relBase
+	relPubData.ReleaseTarget = relTarget
+	relPubData.Manifest = manifest
+
+	relDepData := release.NewArtifactReleaseDeprecatedData()
+	relDepData.ArtifactReleaseBaseData = relBase
+	relDepData.Reason = "superseded by v2"
+
+	relReqEv := release.NewArtifactReleaseRequestedCloudEvent()
+	relReqEv.Source = "https://oneweave.io/artifact-registry"
+	relReqEv.Subject = releaseID
+	relReqEv.Dataschema = "https://oneweave.io/schemas/artifact.release.requested.v1"
+	relReqEv.Data = relReqData
+
+	relValEv := release.NewArtifactReleaseValidatedCloudEvent()
+	relValEv.Source = "https://oneweave.io/artifact-registry"
+	relValEv.Subject = releaseID
+	relValEv.Dataschema = "https://oneweave.io/schemas/artifact.release.validated.v1"
+	relValEv.Data = relValData
+
+	relRejEv := release.NewArtifactReleaseRejectedCloudEvent()
+	relRejEv.Source = "https://oneweave.io/artifact-registry"
+	relRejEv.Subject = releaseID
+	relRejEv.Dataschema = "https://oneweave.io/schemas/artifact.release.rejected.v1"
+	relRejEv.Data = relRejData
+
+	relPubEv := release.NewArtifactReleasePublishedCloudEvent()
+	relPubEv.Source = "https://oneweave.io/artifact-registry"
+	relPubEv.Subject = releaseID
+	relPubEv.Dataschema = "https://oneweave.io/schemas/artifact.release.published.v1"
+	relPubEv.Data = relPubData
+
+	relDepEv := release.NewArtifactReleaseDeprecatedCloudEvent()
+	relDepEv.Source = "https://oneweave.io/artifact-registry"
+	relDepEv.Subject = releaseID
+	relDepEv.Dataschema = "https://oneweave.io/schemas/artifact.release.deprecated.v1"
+	relDepEv.Data = relDepData
+
+	relRetEv := release.NewArtifactReleaseRetiredCloudEvent()
+	relRetEv.Source = "https://oneweave.io/artifact-registry"
+	relRetEv.Subject = releaseID
+	relRetEv.Dataschema = "https://oneweave.io/schemas/artifact.release.retired.v1"
+	relRetEv.Data = relBase
+
+	// Build payloads & envelopes
+	sourceInfo := build.BuildSourceInfo{
+		Revision:  "deadbeef",
+		Commitish: "main",
+	}
+	buildBase := build.NewArtifactBuildBaseData()
+	buildBase.BuildID = buildID
+	buildBase.ReleaseID = releaseID
+	buildBase.SourceInfo = &sourceInfo
+
+	buildReqData := build.NewArtifactBuildRequestedData()
+	buildReqData.BuildID = buildID
+	buildReqData.ReleaseID = releaseID
+	buildReqData.ReleaseSource = relSource
+	buildReqData.ReleaseTarget = relTarget
+
+	buildStartedData := build.NewArtifactBuildStartedData()
+	buildStartedData.ArtifactBuildBaseData = buildBase
+
+	buildSuccData := build.NewArtifactBuildSucceededData()
+	buildSuccData.ArtifactBuildBaseData = buildBase
+	buildSuccData.ImagePullTargets = []lib.ReleaseImagePullTarget{pullTarget}
+	buildSuccData.Manifest = manifest
+
+	buildFailData := build.NewArtifactBuildFailedData()
+	buildFailData.ArtifactBuildBaseData = buildBase
+	buildFailData.FailureCode = "BUILD_FAILED"
+	buildFailData.FailureMessage = ptr("exit code 1")
+
+	buildReqEv := build.NewArtifactBuildRequestedCloudEvent()
+	buildReqEv.Source = "https://oneweave.io/artifact-registry"
+	buildReqEv.Subject = releaseID
+	buildReqEv.Dataschema = "https://oneweave.io/schemas/artifact.build.requested.v1"
+	buildReqEv.Data = buildReqData
+
+	buildStartedEv := build.NewArtifactBuildStartedCloudEvent()
+	buildStartedEv.Source = "https://oneweave.io/artifact-builder"
+	buildStartedEv.Subject = buildID
+	buildStartedEv.Dataschema = "https://oneweave.io/schemas/artifact.build.started.v1"
+	buildStartedEv.Data = buildStartedData
+
+	buildSuccEv := build.NewArtifactBuildSucceededCloudEvent()
+	buildSuccEv.Source = "https://oneweave.io/artifact-builder"
+	buildSuccEv.Subject = buildID
+	buildSuccEv.Dataschema = "https://oneweave.io/schemas/artifact.build.succeeded.v1"
+	buildSuccEv.Data = buildSuccData
+
+	buildFailEv := build.NewArtifactBuildFailedCloudEvent()
+	buildFailEv.Source = "https://oneweave.io/artifact-builder"
+	buildFailEv.Subject = buildID
+	buildFailEv.Dataschema = "https://oneweave.io/schemas/artifact.build.failed.v1"
+	buildFailEv.Data = buildFailData
+
+	// Broker payloads & envelopes
+	brokerBase := broker.NewBrokerUpdateBaseData()
+	brokerBase.BrokerID = brokerID
+	brokerBase.ServiceID = serviceID
+	brokerBase.ServiceVersionHash = parityTestSHA256
+
+	brokerReqData := broker.NewBrokerUpdateRequestedData()
+	brokerReqData.BrokerUpdateBaseData = brokerBase
+	brokerReqData.Manifest = manifest
+
+	brokerSuccData := broker.NewBrokerUpdateSucceededData()
+	brokerSuccData.BrokerUpdateBaseData = brokerBase
+	brokerSuccData.Manifest = &manifest
+
+	brokerFailData := broker.NewBrokerUpdateFailedData()
+	brokerFailData.BrokerUpdateBaseData = brokerBase
+	brokerFailData.FailureCode = "DEPLOY_ERR"
+	brokerFailData.FailureMessage = ptr("timeout")
+
+	brokerRejData := broker.NewBrokerUpdateRejectedData()
+	brokerRejData.RequestID = requestID
+	brokerRejData.RejectionReason = ptr("invalid manifest")
+	brokerRejData.Details = ptr(map[string]any{"field": "spec"})
+	brokerRejData.Payload = brokerBase
+
+	brokerReqEv := broker.NewBrokerUpdateRequestedCloudEvent()
+	brokerReqEv.Source = "https://oneweave.io/service-broker"
+	brokerReqEv.Subject = brokerID
+	brokerReqEv.Dataschema = "https://oneweave.io/schemas/broker.update.requested.v1"
+	brokerReqEv.Data = brokerReqData
+
+	brokerSuccEv := broker.NewBrokerUpdateSucceededCloudEvent()
+	brokerSuccEv.Source = "https://oneweave.io/service-broker"
+	brokerSuccEv.Subject = brokerID
+	brokerSuccEv.Dataschema = "https://oneweave.io/schemas/broker.update.succeeded.v1"
+	brokerSuccEv.Data = brokerSuccData
+
+	brokerFailEv := broker.NewBrokerUpdateFailedCloudEvent()
+	brokerFailEv.Source = "https://oneweave.io/service-broker"
+	brokerFailEv.Subject = brokerID
+	brokerFailEv.Dataschema = "https://oneweave.io/schemas/broker.update.failed.v1"
+	brokerFailEv.Data = brokerFailData
+
+	brokerRejEv := broker.NewBrokerUpdateRejectedCloudEvent()
+	brokerRejEv.Source = "https://oneweave.io/service-broker"
+	brokerRejEv.Subject = brokerID
+	brokerRejEv.Dataschema = "https://oneweave.io/schemas/broker.update.rejected.v1"
+	brokerRejEv.Data = brokerRejData
+
+	// Controller payloads & envelopes
+	ctlBase := controller.ControllerUpdateBaseData{}
+
+	ctlReqData := controller.NewControllerUpdateRequestedData()
+	ctlReqData.Manifest = manifest
+
+	ctlSuccData := controller.NewControllerUpdateSucceededData()
+	ctlSuccData.Tags = []string{"v1"}
+	ctlSuccData.MainUri = "https://example.oneweave.io"
+	ctlSuccData.Uris = []string{"https://example.oneweave.io"}
+	ctlSuccData.Manifest = manifest
+
+	ctlFailData := controller.NewControllerUpdateFailedData()
+	ctlFailData.ControllerUpdateID = ctlID
+	ctlFailData.FailureCode = "ROLLOUT_FAILED"
+	ctlFailData.FailureMessage = ptr("crash loop")
+
+	ctlRejData := controller.NewControllerUpdateRejectedData()
+	ctlRejData.ControllerUpdateID = ctlID
+
+	ctlReqEv := controller.NewControllerUpdateRequestedCloudEvent()
+	ctlReqEv.Source = "https://oneweave.io/service-broker"
+	ctlReqEv.Subject = ctlID
+	ctlReqEv.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+	ctlReqEv.Data = ctlReqData
+
+	ctlSuccEv := controller.NewControllerUpdateSucceededCloudEvent()
+	ctlSuccEv.Source = "https://oneweave.io/service-controller"
+	ctlSuccEv.Subject = ctlID
+	ctlSuccEv.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+	ctlSuccEv.Data = ctlSuccData
+
+	ctlFailEv := controller.NewControllerUpdateFailedCloudEvent()
+	ctlFailEv.Source = "https://oneweave.io/service-controller"
+	ctlFailEv.Subject = ctlID
+	ctlFailEv.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+	ctlFailEv.Data = ctlFailData
+
+	ctlRejEv := controller.NewControllerUpdateRejectedCloudEvent()
+	ctlRejEv.Source = "https://oneweave.io/service-controller"
+	ctlRejEv.Subject = ctlID
+	ctlRejEv.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+	ctlRejEv.Data = ctlRejData
+
+	// Tenant payloads & envelopes
+	tenantUser := tenant.NewTenantUser()
+	tenantUser.UserID = userID
+	tenantUser.FirstName = "Ada"
+	tenantUser.SecondName = "Lovelace"
+	tenantUser.Email = "ada@oneweave.io"
+
+	tenantStatus := tenant.TenantStatusActive
+
+	tenantBase := tenant.NewTenantBaseData()
+	tenantBase.TenantID = tenantID
+	tenantBase.Name = "Acme Corp"
+	tenantBase.Status = tenantStatus
+
+	tenantRegData := tenant.NewTenantRegisteredData()
+	tenantRegData.TenantBaseData = tenantBase
+
+	tenantRegEv := tenant.NewTenantRegisteredCloudEvent()
+	tenantRegEv.Source = "https://oneweave.io/tenant-management"
+	tenantRegEv.Subject = tenantID
+	tenantRegEv.Dataschema = "https://oneweave.io/schemas/tenant.registered.v1"
+	tenantRegEv.Data = tenantRegData
+
+	tenantUpdEv := tenant.NewTenantUpdatedCloudEvent()
+	tenantUpdEv.Source = "https://oneweave.io/tenant-management"
+	tenantUpdEv.Subject = tenantID
+	tenantUpdEv.Dataschema = "https://oneweave.io/schemas/tenant.updated.v1"
+	tenantUpdEv.Data = tenantBase
+
+	// Liveness payloads & envelopes
+	liveReqData := build.NewLivenessRequestedData()
+	livePassData := build.NewLivenessPassedData()
+	liveFailData := build.NewLivenessFailedData("dependency unreachable")
+
+	abLiveReq := build.NewArtifactBuilderLivenessRequestedCloudEvent()
+	abLiveReq.Source = "https://oneweave.io/monitor"
+	abLiveReq.Subject = "artifact-builder"
+	abLiveReq.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.requested"
+
+	abLivePass := build.NewArtifactBuilderLivenessPassedCloudEvent()
+	abLivePass.Source = "https://oneweave.io/artifact-builder"
+	abLivePass.Subject = "artifact-builder"
+	abLivePass.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.passed"
+
+	abLiveFail := build.NewArtifactBuilderLivenessFailedCloudEvent("disk full")
+	abLiveFail.Source = "https://oneweave.io/artifact-builder"
+	abLiveFail.Subject = "artifact-builder"
+	abLiveFail.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.failed"
+
+	arLiveReq := release.NewArtifactRegistryLivenessRequestedCloudEvent()
+	arLiveReq.Source = "https://oneweave.io/monitor"
+	arLiveReq.Subject = "artifact-registry"
+	arLiveReq.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.requested"
+
+	arLivePass := release.NewArtifactRegistryLivenessPassedCloudEvent()
+	arLivePass.Source = "https://oneweave.io/artifact-registry"
+	arLivePass.Subject = "artifact-registry"
+	arLivePass.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.passed"
+
+	arLiveFail := release.NewArtifactRegistryLivenessFailedCloudEvent("storage down")
+	arLiveFail.Source = "https://oneweave.io/artifact-registry"
+	arLiveFail.Subject = "artifact-registry"
+	arLiveFail.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.failed"
+
+	sbLiveReq := broker.NewServiceBrokerLivenessRequestedCloudEvent()
+	sbLiveReq.Source = "https://oneweave.io/monitor"
+	sbLiveReq.Subject = "service-broker"
+	sbLiveReq.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.requested"
+
+	sbLivePass := broker.NewServiceBrokerLivenessPassedCloudEvent()
+	sbLivePass.Source = "https://oneweave.io/service-broker"
+	sbLivePass.Subject = "service-broker"
+	sbLivePass.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.passed"
+
+	sbLiveFail := broker.NewServiceBrokerLivenessFailedCloudEvent("timeout")
+	sbLiveFail.Source = "https://oneweave.io/service-broker"
+	sbLiveFail.Subject = "service-broker"
+	sbLiveFail.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.failed"
+
+	scLiveReq := controller.NewServiceControllerLivenessRequestedCloudEvent()
+	scLiveReq.Source = "https://oneweave.io/monitor"
+	scLiveReq.Subject = "service-controller"
+	scLiveReq.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.requested"
+
+	scLivePass := controller.NewServiceControllerLivenessPassedCloudEvent()
+	scLivePass.Source = "https://oneweave.io/service-controller"
+	scLivePass.Subject = "service-controller"
+	scLivePass.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.passed"
+
+	scLiveFail := controller.NewServiceControllerLivenessFailedCloudEvent("unhealthy")
+	scLiveFail.Source = "https://oneweave.io/service-controller"
+	scLiveFail.Subject = "service-controller"
+	scLiveFail.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.failed"
+
+	srLiveReq := registry.NewServiceRegistryLivenessRequestedCloudEvent()
+	srLiveReq.Source = "https://oneweave.io/monitor"
+	srLiveReq.Subject = "service-registry"
+	srLiveReq.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.requested"
+
+	srLivePass := registry.NewServiceRegistryLivenessPassedCloudEvent()
+	srLivePass.Source = "https://oneweave.io/service-registry"
+	srLivePass.Subject = "service-registry"
+	srLivePass.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.passed"
+
+	srLiveFail := registry.NewServiceRegistryLivenessFailedCloudEvent("db unreachable")
+	srLiveFail.Source = "https://oneweave.io/service-registry"
+	srLiveFail.Subject = "service-registry"
+	srLiveFail.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.failed"
+
+	tmLiveReq := tenant.NewTenantManagementLivenessRequestedCloudEvent()
+	tmLiveReq.Source = "https://oneweave.io/monitor"
+	tmLiveReq.Subject = "tenant-management"
+	tmLiveReq.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.requested"
+
+	tmLivePass := tenant.NewTenantManagementLivenessPassedCloudEvent()
+	tmLivePass.Source = "https://oneweave.io/tenant-management"
+	tmLivePass.Subject = "tenant-management"
+	tmLivePass.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.passed"
+
+	tmLiveFail := tenant.NewTenantManagementLivenessFailedCloudEvent("auth error")
+	tmLiveFail.Source = "https://oneweave.io/tenant-management"
+	tmLiveFail.Subject = "tenant-management"
+	tmLiveFail.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.failed"
+
+	return map[string]any{
+		// CloudEvent Envelopes - Release
+		"ArtifactReleaseRequestedCloudEvent":  relReqEv,
+		"ArtifactReleaseValidatedCloudEvent":  relValEv,
+		"ArtifactReleaseRejectedCloudEvent":   relRejEv,
+		"ArtifactReleasePublishedCloudEvent":  relPubEv,
+		"ArtifactReleaseDeprecatedCloudEvent": relDepEv,
+		"ArtifactReleaseRetiredCloudEvent":    relRetEv,
+
+		// CloudEvent Envelopes - Build
+		"ArtifactBuildRequestedCloudEvent": buildReqEv,
+		"ArtifactBuildStartedCloudEvent":   buildStartedEv,
+		"ArtifactBuildSucceededCloudEvent": buildSuccEv,
+		"ArtifactBuildFailedCloudEvent":    buildFailEv,
+
+		// CloudEvent Envelopes - Broker
+		"BrokerUpdateRequestedCloudEvent": brokerReqEv,
+		"BrokerUpdateSucceededCloudEvent": brokerSuccEv,
+		"BrokerUpdateFailedCloudEvent":    brokerFailEv,
+		"BrokerUpdateRejectedCloudEvent":  brokerRejEv,
+
+		// CloudEvent Envelopes - Controller
+		"ControllerUpdateRequestedCloudEvent": ctlReqEv,
+		"ControllerUpdateSucceededCloudEvent": ctlSuccEv,
+		"ControllerUpdateFailedCloudEvent":    ctlFailEv,
+		"ControllerUpdateRejectedCloudEvent":  ctlRejEv,
+
+		// CloudEvent Envelopes - Tenant
+		"TenantRegisteredCloudEvent": tenantRegEv,
+		"TenantUpdatedCloudEvent":    tenantUpdEv,
+
+		// CloudEvent Envelopes - Liveness
+		"ArtifactBuilderLivenessRequestedCloudEvent":   abLiveReq,
+		"ArtifactBuilderLivenessPassedCloudEvent":      abLivePass,
+		"ArtifactBuilderLivenessFailedCloudEvent":      abLiveFail,
+		"ArtifactRegistryLivenessRequestedCloudEvent":  arLiveReq,
+		"ArtifactRegistryLivenessPassedCloudEvent":     arLivePass,
+		"ArtifactRegistryLivenessFailedCloudEvent":     arLiveFail,
+		"ServiceBrokerLivenessRequestedCloudEvent":     sbLiveReq,
+		"ServiceBrokerLivenessPassedCloudEvent":        sbLivePass,
+		"ServiceBrokerLivenessFailedCloudEvent":        sbLiveFail,
+		"ServiceControllerLivenessRequestedCloudEvent": scLiveReq,
+		"ServiceControllerLivenessPassedCloudEvent":    scLivePass,
+		"ServiceControllerLivenessFailedCloudEvent":    scLiveFail,
+		"ServiceRegistryLivenessRequestedCloudEvent":   srLiveReq,
+		"ServiceRegistryLivenessPassedCloudEvent":      srLivePass,
+		"ServiceRegistryLivenessFailedCloudEvent":      srLiveFail,
+		"TenantManagementLivenessRequestedCloudEvent":  tmLiveReq,
+		"TenantManagementLivenessPassedCloudEvent":     tmLivePass,
+		"TenantManagementLivenessFailedCloudEvent":     tmLiveFail,
+
+		// Data Payloads - Release
+		"ArtifactReleaseBaseData":       relBase,
+		"ArtifactReleaseValidatedData":  relValData,
+		"ArtifactReleaseRequestedData":  relReqData,
+		"ArtifactReleaseRejectedData":   relRejData,
+		"ArtifactReleasePublishedData":  relPubData,
+		"ArtifactReleaseDeprecatedData": relDepData,
+
+		// Shared Models
+		"ReleaseSource":           relSource,
+		"ReleaseSourceRepository": repo,
+		"ReleaseSourceBuildArg":   buildArg,
+		"ReleaseTarget":           relTarget,
+		"ImageTarget":             imgTarget,
+		"ReleaseImagePushTarget":  pushTarget,
+		"ReleaseImagePullTarget":  pullTarget,
+
+		// Data Payloads - Build
+		"ArtifactBuildBaseData":      buildBase,
+		"BuildSourceInfo":            sourceInfo,
+		"ArtifactBuildRequestedData": buildReqData,
+		"ArtifactBuildStartedData":   buildStartedData,
+		"ArtifactBuildSucceededData": buildSuccData,
+		"ArtifactBuildFailedData":    buildFailData,
+
+		// Data Payloads - Broker
+		"BrokerUpdateBaseData":      brokerBase,
+		"BrokerUpdateRequestedData": brokerReqData,
+		"BrokerUpdateSucceededData": brokerSuccData,
+		"BrokerUpdateFailedData":    brokerFailData,
+		"BrokerUpdateRejectedData":  brokerRejData,
+
+		// Data Payloads - Controller
+		"ControllerUpdateBaseData":      ctlBase,
+		"ControllerUpdateRequestedData": ctlReqData,
+		"ControllerUpdateSucceededData": ctlSuccData,
+		"ControllerUpdateFailedData":    ctlFailData,
+		"ControllerUpdateRejectedData":  ctlRejData,
+
+		// Plugin Manifest
+		"PluginManifest":                              manifest,
+		"PluginManifestMetadata":                      metadata,
+		"PluginManifestSpec":                          spec,
+		"PluginManifestCompatibility":                 compat,
+		"PluginManifestInterfaces":                    interfaces,
+		"PluginManifestREST":                          rest,
+		"PluginManifestRestEndpoint":                  restEndpoint,
+		"PluginManifestEvents":                        events,
+		"PluginManifestEventDescriptor":               eventDesc,
+		"PluginManifestDependencies":                  deps,
+		"PluginManifestDependency":                    dep,
+		"PluginManifestPermissions":                   perms,
+		"PluginManifestPermissionDataAccess":          dataAccess,
+		"PluginManifestConfiguration":                 cfg,
+		"PluginManifestHealthProbes":                  health,
+		"ReplicaConfiguration":                        replicas,
+		"PluginManifestResources":                     resources,
+		"PluginManifestEnvironmentVariable":           envVar,
+		"PluginManifestEnvironmentVariableFromSecret": envSecret,
+		"PluginManifestObservability":                 observability,
+
+		// Data Payloads - Tenant
+		"TenantUser":           tenantUser,
+		"TenantStatus":         tenantStatus,
+		"TenantBaseData":       tenantBase,
+		"TenantRegisteredData": tenantRegData,
+
+		// Data Payloads - Liveness
+		"LivenessRequestedData": liveReqData,
+		"LivenessPassedData":    livePassData,
+		"LivenessFailedData":    liveFailData,
+	}
+}
+
+func TestAsyncAPIJSONSchemaFixtures(t *testing.T) {
+	doc := loadAsyncAPIDoc(t)
+	compiler := newAsyncAPISchemaCompiler(t)
+	fixtures := validSchemaFixtures(t)
+
+	t.Run("schema/EventID", func(t *testing.T) {
+		schema := compileAsyncAPISchema(t, compiler, "EventID")
+		validID := newEventIDForTest(t, lib.Prefix)
+		a.NoError(t, validateValueAgainstSchema(t, schema, validID), "valid EventID should pass compiled schema")
+		a.Error(t, validateValueAgainstSchema(t, schema, "not-an-event-id"), "invalid EventID should fail compiled schema")
+	})
+
+	for schemaName := range doc.Schemas {
+		if schemaName == "EventID" {
+			continue
+		}
+		t.Run("schema/"+schemaName, func(t *testing.T) {
+			fixture, ok := fixtures[schemaName]
+			require.True(t, ok, "missing valid Go struct fixture for schema %s", schemaName)
+
+			require.NoError(t, lib.ValidateStruct(fixture), "fixture for %s must pass Go struct validation", schemaName)
+
+			compiled := compileAsyncAPISchema(t, compiler, schemaName)
+			a.NoError(t, validateValueAgainstSchema(t, compiled, fixture), "marshaled fixture for %s must satisfy compiled JSON Schema", schemaName)
+		})
+	}
+
+	for schemaName := range fixtures {
+		_, ok := doc.Schemas[schemaName]
+		a.True(t, ok, "fixture for %s has no matching schema in asyncapi.yaml", schemaName)
+	}
+}
+
+func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
+	compiler := newAsyncAPISchemaCompiler(t)
+	fixtures := validSchemaFixtures(t)
+
+	t.Run("missing required field omitted in JSON", func(t *testing.T) {
+		img := fixtures["ImageTarget"].(lib.ImageTarget)
+		img.Kind = nil // json:"kind,omitempty" is required in asyncapi.yaml
+		schema := compileAsyncAPISchema(t, compiler, "ImageTarget")
+		a.Error(t, validateValueAgainstSchema(t, schema, img))
+	})
+
+	t.Run("missing required field on CloudEvent envelope", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRetiredCloudEvent"].(release.ArtifactReleaseRetiredCloudEvent)
+		raw, err := json.Marshal(ev)
+		require.NoError(t, err)
+
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		delete(payload, "dataschema")
+
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseRetiredCloudEvent")
+		a.Error(t, validateValueAgainstSchema(t, schema, payload))
+	})
+
+	t.Run("missing required field on domain payload", func(t *testing.T) {
+		base := fixtures["ArtifactReleaseBaseData"].(release.ArtifactReleaseBaseData)
+		raw, err := json.Marshal(base)
+		require.NoError(t, err)
+
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		delete(payload, "releaseId")
+
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseBaseData")
+		a.Error(t, validateValueAgainstSchema(t, schema, payload))
+	})
+
+	t.Run("invalid enum value on TenantStatus", func(t *testing.T) {
+		invalid := tenant.TenantStatus{Value: "deleted"}
+		schema := compileAsyncAPISchema(t, compiler, "TenantStatus")
+		a.Error(t, validateValueAgainstSchema(t, schema, invalid))
+	})
+
+	t.Run("invalid enum value on CloudEvent type", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRequestedCloudEvent"].(release.ArtifactReleaseRequestedCloudEvent)
+		ev.Type = "artifact.release.wrong.v1"
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseRequestedCloudEvent")
+		a.Error(t, validateValueAgainstSchema(t, schema, ev))
+	})
+
+	t.Run("invalid pattern on EventID field", func(t *testing.T) {
+		base := fixtures["ArtifactReleaseBaseData"].(release.ArtifactReleaseBaseData)
+		base.ReleaseID = "INVALID_ID"
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseBaseData")
+		a.Error(t, validateValueAgainstSchema(t, schema, base))
+	})
+
+	t.Run("invalid sha256 pattern on BrokerUpdateBaseData", func(t *testing.T) {
+		base := fixtures["BrokerUpdateBaseData"].(broker.BrokerUpdateBaseData)
+		base.ServiceVersionHash = "not-a-sha256"
+		schema := compileAsyncAPISchema(t, compiler, "BrokerUpdateBaseData")
+		a.Error(t, validateValueAgainstSchema(t, schema, base))
+	})
+
+	t.Run("invalid trailing slash pattern on ImageTarget.BaseURL", func(t *testing.T) {
+		img := fixtures["ImageTarget"].(lib.ImageTarget)
+		img.BaseURL = "gcr.io"
+		schema := compileAsyncAPISchema(t, compiler, "ImageTarget")
+		a.Error(t, validateValueAgainstSchema(t, schema, img))
+	})
+
+	t.Run("invalid leading slash pattern on PluginManifestRestEndpoint.Path", func(t *testing.T) {
+		ep := fixtures["PluginManifestRestEndpoint"].(lib.PluginManifestRestEndpoint)
+		ep.Path = "v1/items"
+		schema := compileAsyncAPISchema(t, compiler, "PluginManifestRestEndpoint")
+		a.Error(t, validateValueAgainstSchema(t, schema, ep))
+	})
+
+	t.Run("invalid http pattern on ControllerUpdateSucceededData.MainUri", func(t *testing.T) {
+		data := fixtures["ControllerUpdateSucceededData"].(controller.ControllerUpdateSucceededData)
+		data.MainUri = "ftp://example.oneweave.io"
+		schema := compileAsyncAPISchema(t, compiler, "ControllerUpdateSucceededData")
+		a.Error(t, validateValueAgainstSchema(t, schema, data))
+	})
+
+	t.Run("invalid email format on TenantUser", func(t *testing.T) {
+		user := fixtures["TenantUser"].(tenant.TenantUser)
+		user.Email = "not-an-email"
+		schema := compileAsyncAPISchema(t, compiler, "TenantUser")
+		a.Error(t, validateValueAgainstSchema(t, schema, user))
+	})
+
+	t.Run("invalid date-time format on CloudEvent time", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRetiredCloudEvent"].(release.ArtifactReleaseRetiredCloudEvent)
+		ev.Time = "not-a-timestamp"
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseRetiredCloudEvent")
+		a.Error(t, validateValueAgainstSchema(t, schema, ev))
+	})
+
+	t.Run("invalid uri format on CloudEvent dataschema", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRetiredCloudEvent"].(release.ArtifactReleaseRetiredCloudEvent)
+		ev.Dataschema = "://bad uri"
+		schema := compileAsyncAPISchema(t, compiler, "ArtifactReleaseRetiredCloudEvent")
+		a.Error(t, validateValueAgainstSchema(t, schema, ev))
+	})
+
+	t.Run("minItems violation on ImageTarget.Tags", func(t *testing.T) {
+		img := fixtures["ImageTarget"].(lib.ImageTarget)
+		img.Tags = []string{}
+		schema := compileAsyncAPISchema(t, compiler, "ImageTarget")
+		a.Error(t, validateValueAgainstSchema(t, schema, img))
+	})
+
+	t.Run("minimum violation on ReplicaConfiguration", func(t *testing.T) {
+		rc := lib.ReplicaConfiguration{MinReplicas: -1, MaxReplicas: 0}
+		schema := compileAsyncAPISchema(t, compiler, "ReplicaConfiguration")
+		a.Error(t, validateValueAgainstSchema(t, schema, rc))
+	})
+
+	t.Run("minLength violation on PluginManifestRestEndpoint.Methods item", func(t *testing.T) {
+		ep := fixtures["PluginManifestRestEndpoint"].(lib.PluginManifestRestEndpoint)
+		ep.Methods = []string{""}
+		schema := compileAsyncAPISchema(t, compiler, "PluginManifestRestEndpoint")
+		a.Error(t, validateValueAgainstSchema(t, schema, ep))
 	})
 }

@@ -39,3 +39,29 @@ jobs:
           node-version: "22"
       - name: Lint AsyncAPI contract with Spectral
         run: npx --yes @stoplight/spectral-cli lint --ruleset .spectral.yaml asyncapi.yaml
+
+  asyncapi-diff:
+    name: AsyncAPI Breaking-Change Check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          cache: true
+      - name: Check AsyncAPI breaking changes against base branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if ! git cat-file -e "origin/${BASE_REF}:asyncapi.yaml" 2>/dev/null; then
+            echo "asyncapi.yaml does not exist on origin/${BASE_REF}; skipping breaking-change diff."
+            exit 0
+          fi
+          BASE_FILE="$(mktemp)"
+          trap 'rm -f "${BASE_FILE}"' EXIT
+          git show "origin/${BASE_REF}:asyncapi.yaml" > "${BASE_FILE}"
+          go run ./cmd/asyncapi-diff "${BASE_FILE}" asyncapi.yaml

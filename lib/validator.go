@@ -251,7 +251,7 @@ func isNumericOrHexLabel(label string) bool {
 	}
 	if strings.HasPrefix(label, "0x") && len(label) > 2 {
 		for _, r := range label[2:] {
-			if !((r >= '0' && r <= '9') || (r >= 'a' && r <= 'f')) {
+			if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
 				return false
 			}
 		}

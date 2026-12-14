@@ -786,8 +786,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 
 	compat := lib.NewPluginManifestCompatibility()
 	rest := lib.NewPluginManifestREST()
+	rest.OpenAPIRef = ptr("./openapi.yaml")
 	rest.Public = []lib.PluginManifestRestEndpoint{restEndpoint}
 	events := lib.NewPluginManifestEvents()
+	events.AsyncAPIRef = ptr("./asyncapi.yaml")
 	events.Publishes = []lib.PluginManifestEventDescriptor{eventDesc}
 	interfaces := lib.NewPluginManifestInterfaces()
 	interfaces.REST = rest
@@ -1439,6 +1441,26 @@ func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
 		ep.Methods = []string{""}
 		schema := compileAsyncAPISchema(t, compiler, "PluginManifestRestEndpoint")
 		a.Error(t, validateValueAgainstSchema(t, schema, ep))
+	})
+
+	t.Run("optional openApiRef and asyncApiRef allow nil and reject empty string", func(t *testing.T) {
+		rest := fixtures["PluginManifestREST"].(lib.PluginManifestREST)
+		restSchema := compileAsyncAPISchema(t, compiler, "PluginManifestREST")
+		rest.OpenAPIRef = nil
+		a.NoError(t, validateValueAgainstSchema(t, restSchema, rest))
+		a.NoError(t, lib.ValidateStruct(&rest))
+		rest.OpenAPIRef = ptr("")
+		a.Error(t, validateValueAgainstSchema(t, restSchema, rest))
+		a.Error(t, lib.ValidateStruct(&rest))
+
+		events := fixtures["PluginManifestEvents"].(lib.PluginManifestEvents)
+		eventsSchema := compileAsyncAPISchema(t, compiler, "PluginManifestEvents")
+		events.AsyncAPIRef = nil
+		a.NoError(t, validateValueAgainstSchema(t, eventsSchema, events))
+		a.NoError(t, lib.ValidateStruct(&events))
+		events.AsyncAPIRef = ptr("")
+		a.Error(t, validateValueAgainstSchema(t, eventsSchema, events))
+		a.Error(t, lib.ValidateStruct(&events))
 	})
 }
 

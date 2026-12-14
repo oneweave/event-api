@@ -1089,6 +1089,10 @@ components:
     PluginManifestREST:
       type: object
       properties:
+        openApiRef:
+          type: string
+          minLength: 1
+          nullable: true
         public:
           type: array
           items:
@@ -1120,6 +1124,10 @@ components:
     PluginManifestEvents:
       type: object
       properties:
+        asyncApiRef:
+          type: string
+          minLength: 1
+          nullable: true
         publishes:
           type: array
           items:

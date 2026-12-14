@@ -500,3 +500,83 @@ spec: {}
 		}
 	})
 }
+
+func TestParseAndConvertManifest_ContractRefs(t *testing.T) {
+	pullTarget := testImagePullTarget()
+
+	t.Run("preserves non-empty openApiRef and asyncApiRef", func(t *testing.T) {
+		yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: refs-service
+  version: "1.0.0"
+spec:
+  interfaces:
+    rest:
+      openApiRef: ./openapi.yaml
+    events:
+      asyncApiRef: ./asyncapi.yaml
+`)
+		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
+		require.NoError(t, err)
+		require.NotNil(t, internal.Spec.Interfaces.REST.OpenAPIRef)
+		a.Equal(t, "./openapi.yaml", *internal.Spec.Interfaces.REST.OpenAPIRef)
+		require.NotNil(t, internal.Spec.Interfaces.Events.AsyncAPIRef)
+		a.Equal(t, "./asyncapi.yaml", *internal.Spec.Interfaces.Events.AsyncAPIRef)
+	})
+
+	t.Run("allows omitted and explicit null contract refs", func(t *testing.T) {
+		yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: refs-null-service
+  version: "1.0.0"
+spec:
+  interfaces:
+    rest:
+      openApiRef: null
+    events:
+      asyncApiRef: null
+`)
+		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
+		require.NoError(t, err)
+		a.Nil(t, internal.Spec.Interfaces.REST.OpenAPIRef)
+		a.Nil(t, internal.Spec.Interfaces.Events.AsyncAPIRef)
+	})
+
+	t.Run("rejects empty string openApiRef and asyncApiRef", func(t *testing.T) {
+		emptyOpenAPI := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: refs-empty-rest
+  version: "1.0.0"
+spec:
+  interfaces:
+    rest:
+      openApiRef: ""
+`)
+		_, err := ParseAndConvertManifest(emptyOpenAPI, pullTarget)
+		require.Error(t, err)
+
+		emptyAsyncAPI := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: refs-empty-events
+  version: "1.0.0"
+spec:
+  interfaces:
+    events:
+      asyncApiRef: ""
+`)
+		_, err = ParseAndConvertManifest(emptyAsyncAPI, pullTarget)
+		require.Error(t, err)
+	})
+}

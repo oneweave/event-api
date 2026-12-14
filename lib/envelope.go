@@ -17,7 +17,7 @@ const (
 
 type Envelope struct {
 	SpecVersion     string `json:"specversion" bson:"spec_version" validate:"required,eq=1.0"`
-	ID              string `json:"id" bson:"id" validate:"required,eventid"`
+	ID              string `json:"id" bson:"id" validate:"required,eventid=evt"`
 	Source          string `json:"source" bson:"source" validate:"required"`
 	Subject         string `json:"subject" bson:"subject" validate:"required,eventid"`
 	Time            string `json:"time" bson:"time" validate:"required,datetime=2006-01-02T15:04:05Z07:00"`
@@ -47,10 +47,10 @@ func NewEnvelope() Envelope {
 // that is causally related to an existing event
 func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 	extensions := event.Extensions()
-	correlationID := extensions[CorrelationIdExtensionKey]
+	correlationID, _ := extensions[CorrelationIdExtensionKey].(string)
 
 	envelope := NewEnvelope()
-	envelope.CorrelationID = correlationID.(string)
+	envelope.CorrelationID = correlationID
 	envelope.CausationID = event.ID()
 	// we expect type to be set by the sender
 	return envelope
@@ -63,7 +63,7 @@ func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	envelope := NewEnvelope()
 	envelope.CorrelationID = fromEnvelope.CorrelationID
-	envelope.CausationID = fromEnvelope.CausationID
+	envelope.CausationID = fromEnvelope.ID
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject

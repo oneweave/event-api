@@ -48,8 +48,6 @@ func TestExtPluginManifestSpecDefaults(t *testing.T) {
 }
 
 func TestExtPluginManifestValidation_Variants(t *testing.T) {
-	assert := a.New(t)
-
 	tests := []struct {
 		name     string
 		manifest ExtPluginManifest
@@ -81,10 +79,28 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				return manifest
 			}(),
 		},
+		{
+			name: "manifest with optional dependency Required=false",
+			manifest: func() ExtPluginManifest {
+				manifest := NewExtPluginManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-plugin"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Dependencies.Services = []PluginManifestDependency{
+					{
+						Name:     "optional-cache",
+						Version:  strPtr("v1"),
+						Required: false,
+					},
+				}
+				return manifest
+			}(),
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			assert := a.New(t)
 			data, err := json.Marshal(tt.manifest)
 			assert.NoError(err)
 
@@ -205,8 +221,6 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 }
 
 func TestExtPluginManifestValidation_Invalid(t *testing.T) {
-	assert := a.New(t)
-
 	tests := []struct {
 		name     string
 		manifest ExtPluginManifest
@@ -242,10 +256,43 @@ func TestExtPluginManifestValidation_Invalid(t *testing.T) {
 				return manifest
 			}(),
 		},
+		{
+			name: "dependency missing name",
+			manifest: func() ExtPluginManifest {
+				manifest := NewExtPluginManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-plugin"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Dependencies.Services = []PluginManifestDependency{
+					{
+						Name:     "",
+						Required: false,
+					},
+				}
+				return manifest
+			}(),
+		},
+		{
+			name: "invalid rest endpoint path without leading slash",
+			manifest: func() ExtPluginManifest {
+				manifest := NewExtPluginManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-plugin"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+					{
+						Path:    "healthz",
+						Methods: []string{"GET"},
+					},
+				}
+				return manifest
+			}(),
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			assert := a.New(t)
 			data, err := json.Marshal(tt.manifest)
 			assert.NoError(err)
 
@@ -300,4 +347,3 @@ func TestExtPluginManifestToInternal_PlatformProfileOverride(t *testing.T) {
 	// Must be forced to unprivileged profile regardless of input JSON
 	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 }
-

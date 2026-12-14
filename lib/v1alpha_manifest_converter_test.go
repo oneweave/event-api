@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	a "github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
@@ -64,15 +65,16 @@ func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 
 func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert := a.New(t)
+	req := require.New(t)
 
 	// Read the fully configured example
 	path := filepath.Join("..", "examples", "weave-max.yaml")
 	data, err := os.ReadFile(path)
-	assert.NoError(err, "should read weave-max.yaml successfully")
+	req.NoError(err, "should read weave-max.yaml successfully")
 
 	// Parse and normalize
 	internal, err := ParseAndConvertManifest(data)
-	assert.NoError(err, "should parse and validate weave-max.yaml successfully")
+	req.NoError(err, "should parse and validate weave-max.yaml successfully")
 
 	// Verify Kind and APIVersion
 	assert.Equal("InternalManifest", internal.Kind)
@@ -82,37 +84,39 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Equal("example", internal.Metadata.Namespace)
 	assert.Equal("example-service", internal.Metadata.Name)
 	assert.Equal("v1", internal.Metadata.Version)
-	if assert.NotNil(internal.Metadata.Description) {
-		assert.Equal("Example plugin manifest with optional fields populated", *internal.Metadata.Description)
-	}
-	if assert.NotNil(internal.Metadata.Owner) {
-		assert.Equal("platform-team", *internal.Metadata.Owner)
-	}
+	req.NotNil(internal.Metadata.Description)
+	assert.Equal("Example plugin manifest with optional fields populated", *internal.Metadata.Description)
+	req.NotNil(internal.Metadata.Owner)
+	assert.Equal("platform-team", *internal.Metadata.Owner)
 	assert.Equal("dev", internal.Metadata.Annotations["env"])
 	assert.Equal("core", internal.Metadata.Annotations["team"])
 
 	// Verify interfaces and dependencies are parsed
-	assert.Len(internal.Spec.Interfaces.REST.Public, 1)
+	req.Len(internal.Spec.Interfaces.REST.Public, 1)
 	assert.Equal("/healthz", internal.Spec.Interfaces.REST.Public[0].Path)
 	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Public[0].Methods)
+	req.NotNil(internal.Spec.Interfaces.REST.Public[0].AllowAnonymous)
 	assert.True(*internal.Spec.Interfaces.REST.Public[0].AllowAnonymous)
 
-	assert.Len(internal.Spec.Interfaces.REST.Internal, 1)
+	req.Len(internal.Spec.Interfaces.REST.Internal, 1)
 	assert.Equal("/internal/status", internal.Spec.Interfaces.REST.Internal[0].Path)
 	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Internal[0].Methods)
 
-	assert.Len(internal.Spec.Interfaces.Events.Publishes, 1)
+	req.Len(internal.Spec.Interfaces.Events.Publishes, 1)
 	assert.Equal("artifact.release.published.v1", internal.Spec.Interfaces.Events.Publishes[0].Name)
 	assert.Equal([]string{"oneweave.core.write"}, internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
+	req.NotNil(internal.Spec.Interfaces.Events.Publishes[0].Required)
 	assert.True(*internal.Spec.Interfaces.Events.Publishes[0].Required)
 
-	assert.Len(internal.Spec.Interfaces.Events.Consumes, 1)
+	req.Len(internal.Spec.Interfaces.Events.Consumes, 1)
 	assert.Equal("artifact.release.requested.v1", internal.Spec.Interfaces.Events.Consumes[0].Name)
 	assert.Equal([]string{"oneweave.core.read"}, internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
+	req.NotNil(internal.Spec.Interfaces.Events.Consumes[0].Required)
 	assert.True(*internal.Spec.Interfaces.Events.Consumes[0].Required)
 
-	assert.Len(internal.Spec.Dependencies.Services, 1)
+	req.Len(internal.Spec.Dependencies.Services, 1)
 	assert.Equal("api-gateway", internal.Spec.Dependencies.Services[0].Name)
+	req.NotNil(internal.Spec.Dependencies.Services[0].Version)
 	assert.Equal("v1", *internal.Spec.Dependencies.Services[0].Version)
 	assert.True(internal.Spec.Dependencies.Services[0].Required)
 
@@ -125,17 +129,17 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Equal("1", internal.Spec.Configuration.Resources.CPU)
 	assert.Equal("512Mi", internal.Spec.Configuration.Resources.Memory)
 
-	assert.Len(internal.Spec.Configuration.EnvironmentVariables, 1)
+	req.Len(internal.Spec.Configuration.EnvironmentVariables, 1)
 	assert.Equal("LOG_LEVEL", internal.Spec.Configuration.EnvironmentVariables[0].Key)
+	req.NotNil(internal.Spec.Configuration.EnvironmentVariables[0].Value)
 	assert.Equal("info", *internal.Spec.Configuration.EnvironmentVariables[0].Value)
 
-	assert.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
+	req.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
 	assert.Equal("DB_PASSWORD", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Key)
 	assert.Equal("db-password-secret", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Secret)
-		assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
-	if assert.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description) {
-		assert.Equal("Database password secret reference", *internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description)
-	}
+	assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
+	req.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description)
+	assert.Equal("Database password secret reference", *internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description)
 
 	// Verify observability
 	assert.Equal("stdout", internal.Spec.Observability.Logs)
@@ -200,4 +204,59 @@ metadata:
 `)
 	_, err = ParseAndConvertManifest(invalidAnnotations)
 	assert.Error(err)
+
+	// 5. Unknown top-level YAML key
+	unknownTopLevel := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec: {}
+unexpectedKey: true
+`)
+	_, err = ParseAndConvertManifest(unknownTopLevel)
+	assert.Error(err)
+	assert.Contains(err.Error(), "unknown field")
+
+	// 6. Unknown nested YAML key
+	unknownNested := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  configuration:
+    unknownSetting: 123
+`)
+	_, err = ParseAndConvertManifest(unknownNested)
+	assert.Error(err)
+	assert.Contains(err.Error(), "unknown field")
+}
+
+func TestParseAndNormalizeManifest_OptionalDependencyRequiredFalse(t *testing.T) {
+	assert := a.New(t)
+	req := require.New(t)
+
+	yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  dependencies:
+    services:
+      - name: optional-service
+        required: false
+`)
+	internal, err := ParseAndConvertManifest(yamlData)
+	req.NoError(err)
+	req.Len(internal.Spec.Dependencies.Services, 1)
+	assert.Equal("optional-service", internal.Spec.Dependencies.Services[0].Name)
+	assert.False(internal.Spec.Dependencies.Services[0].Required)
 }

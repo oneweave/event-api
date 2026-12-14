@@ -36,8 +36,6 @@ func TestWorkspaceServiceDefaults(t *testing.T) {
 }
 
 func TestWorkspaceManifestValidation_Variants(t *testing.T) {
-	assert := a.New(t)
-
 	tests := []struct {
 		name     string
 		manifest WorkspaceManifest
@@ -78,6 +76,7 @@ func TestWorkspaceManifestValidation_Variants(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			assert := a.New(t)
 			data, err := json.Marshal(tt.manifest)
 			assert.NoError(err)
 
@@ -92,8 +91,6 @@ func TestWorkspaceManifestValidation_Variants(t *testing.T) {
 }
 
 func TestWorkspaceManifestValidation_Invalid(t *testing.T) {
-	assert := a.New(t)
-
 	tests := []struct {
 		name     string
 		manifest WorkspaceManifest
@@ -118,10 +115,43 @@ func TestWorkspaceManifestValidation_Invalid(t *testing.T) {
 				return manifest
 			}(),
 		},
+		{
+			name: "service missing name",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "",
+						Path: "services/app",
+					},
+				}
+				return manifest
+			}(),
+		},
+		{
+			name: "service missing path",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "app",
+						Path: "",
+					},
+				}
+				return manifest
+			}(),
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			assert := a.New(t)
 			data, err := json.Marshal(tt.manifest)
 			assert.NoError(err)
 

@@ -7,6 +7,7 @@ import (
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	eventid "github.com/oneweave/event-id"
 	a "github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type TestStruct struct {
@@ -14,16 +15,23 @@ type TestStruct struct {
 	Email string `json:"email" validate:"required,email"`
 }
 
-func TestValidateEventID(t *testing.T) {
-	assert := a.New(t)
+type PrefixedIDStruct struct {
+	ID string `json:"id" validate:"required,eventid=evt"`
+}
 
-	// Generate valid event-id
+func TestValidateEventID(t *testing.T) {
+	// Generate valid event-ids
 	validID, err := eventid.New("evt")
-	assert.NoError(err)
-	assert.NotEmpty(validID)
+	require.NoError(t, err)
+	require.NotEmpty(t, validID)
+
+	buildID, err := eventid.New("bld")
+	require.NoError(t, err)
+	require.NotEmpty(t, buildID)
 
 	// Valid cases
 	t.Run("valid event-id struct validation", func(t *testing.T) {
+		assert := a.New(t)
 		s := TestStruct{
 			ID:    validID,
 			Email: "test@example.com",
@@ -32,8 +40,24 @@ func TestValidateEventID(t *testing.T) {
 		assert.NoError(err)
 	})
 
+	t.Run("bare eventid tag accepts any valid prefix", func(t *testing.T) {
+		assert := a.New(t)
+		s := TestStruct{
+			ID:    buildID,
+			Email: "test@example.com",
+		}
+		assert.NoError(ValidateStruct(s))
+	})
+
+	t.Run("prefixed eventid tag enforces matching prefix", func(t *testing.T) {
+		assert := a.New(t)
+		assert.NoError(ValidateStruct(PrefixedIDStruct{ID: validID}))
+		assert.Error(ValidateStruct(PrefixedIDStruct{ID: buildID}))
+	})
+
 	// Invalid cases
 	t.Run("invalid prefix or format fails validation", func(t *testing.T) {
+		assert := a.New(t)
 		invalidIDs := []string{
 			"invalid-uuid-format",
 			"evt_short",
@@ -53,59 +77,189 @@ func TestValidateEventID(t *testing.T) {
 }
 
 func TestParseAndValidate(t *testing.T) {
-	assert := a.New(t)
-
 	validID, err := eventid.New("evt")
-	assert.NoError(err)
+	require.NoError(t, err)
+
+	validCorrelationID, err := eventid.New("cor")
+	require.NoError(t, err)
+
+	validCausationID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	newValidEvent := func(t *testing.T, payload any) cloudevents.Event {
+		t.Helper()
+		event := cloudevents.NewEvent()
+		event.SetID(validID)
+		event.SetSource("test-source")
+		event.SetType("test.event.v1")
+		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
+		return event
+	}
 
 	t.Run("successful parse and validate", func(t *testing.T) {
+		assert := a.New(t)
+		req := require.New(t)
+
 		payload := TestStruct{
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		err := event.SetData(cloudevents.ApplicationJSON, payload)
-		assert.NoError(err)
+		event := newValidEvent(t, payload)
 
 		s, err := ParseAndValidate[TestStruct](event)
-		assert.NoError(err)
+		req.NoError(err)
 		assert.Equal(validID, s.ID)
 		assert.Equal("hello@oneweave.io", s.Email)
 	})
 
+	t.Run("successful parse and validate with valid extensions", func(t *testing.T) {
+		assert := a.New(t)
+		req := require.New(t)
+
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetExtension(CorrelationIdExtensionKey, validCorrelationID)
+		event.SetExtension(CausationIdExtensionKey, validCausationID)
+
+		s, err := ParseAndValidate[TestStruct](event)
+		req.NoError(err)
+		assert.Equal(validID, s.ID)
+	})
+
 	t.Run("unmarshal failure", func(t *testing.T) {
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		_ = event.SetData(cloudevents.ApplicationJSON, "just a string")
+		assert := a.New(t)
+		event := newValidEvent(t, "just a string")
 
 		_, err := ParseAndValidate[TestStruct](event)
 		assert.Error(err)
 	})
 
 	t.Run("validation failure", func(t *testing.T) {
+		assert := a.New(t)
 		payload := TestStruct{
 			ID:    "invalid_id",
 			Email: "not-an-email",
 		}
+		event := newValidEvent(t, payload)
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("invalid envelope fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
 		event := cloudevents.NewEvent()
 		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		_ = event.SetData(cloudevents.ApplicationJSON, payload)
+		// missing source and type
+		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("unsupported specversion fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetSpecVersion("0.3")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("invalid event ID fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetID("not-a-valid-event-id")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("wrong prefix on event ID fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		wrongPrefixID, err := eventid.New("bld")
+		require.NoError(t, err)
+
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetID(wrongPrefixID)
 
 		_, err = ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("malformed correlationid extension fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetExtension(CorrelationIdExtensionKey, "not-an-event-id")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("non-string correlationid extension fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetExtension(CorrelationIdExtensionKey, int32(123))
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("malformed causationid extension fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetExtension(CausationIdExtensionKey, "not-an-event-id")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		assert.Error(err)
+	})
+
+	t.Run("non-string causationid extension fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(t, payload)
+		event.SetExtension(CausationIdExtensionKey, int32(456))
+
+		_, err := ParseAndValidate[TestStruct](event)
 		assert.Error(err)
 	})
 }
 
 func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
-	assert := a.New(t)
-
 	// Create a default valid manifest
 	manifest := NewPluginManifest()
 	manifest.Metadata.Namespace = "test-ns"
@@ -126,17 +280,21 @@ func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
 	manifest.Spec.Observability.CorrelationIdHeader = "X-Correlation-ID"
 
 	t.Run("validates correctly as Go struct directly", func(t *testing.T) {
+		assert := a.New(t)
 		err := ValidateStruct(&manifest)
 		assert.NoError(err)
 	})
 
 	t.Run("validates correctly after JSON roundtrip with empty arrays", func(t *testing.T) {
+		assert := a.New(t)
+		req := require.New(t)
+
 		data, err := json.Marshal(manifest)
-		assert.NoError(err)
+		req.NoError(err)
 
 		var deserialized PluginManifest
 		err = json.Unmarshal(data, &deserialized)
-		assert.NoError(err)
+		req.NoError(err)
 
 		err = ValidateStruct(&deserialized)
 		assert.NoError(err)

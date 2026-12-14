@@ -5,8 +5,7 @@ updates:
   - package-ecosystem: "gomod"
     assignees:
       - stfsy
-    directories:
-      - "lib/*"
+    directory: /
     schedule:
       interval: monthly
 

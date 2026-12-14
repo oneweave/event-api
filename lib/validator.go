@@ -3,23 +3,46 @@ package lib
 import (
 	"fmt"
 	"log"
+	"net/netip"
+	"net/url"
+	"os"
+	"path"
+	"path/filepath"
 	"reflect"
 	"regexp"
+	"strings"
+	"unicode"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/go-playground/validator/v10"
 	eventid "github.com/oneweave/event-id"
 )
 
+// WarnMissingDataschemaEnvVar enables a temporary rolling-deploy warning mode
+// when set to "true" or "1": incoming CloudEvents missing dataschema log a
+// warning instead of failing envelope validation. All other required envelope
+// attributes and non-empty invalid dataschema values remain strictly validated.
+const WarnMissingDataschemaEnvVar = "ONEWEAVE_WARN_MISSING_DATASCHEMA"
+
+func isMissingDataschemaWarningMode() bool {
+	v := strings.TrimSpace(os.Getenv(WarnMissingDataschemaEnvVar))
+	return strings.EqualFold(v, "true") || v == "1"
+}
+
 var (
 	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
 	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
+	thisNetPrefix     = netip.MustParsePrefix("0.0.0.0/8")
 )
 
 func init() {
 	_ = defaultValidator.RegisterValidation("eventid", ValidateEventID)
 	_ = defaultValidator.RegisterValidation("notnil", ValidateNotNil)
 	_ = defaultValidator.RegisterValidation("dns1123label", ValidateDNS1123Label)
+	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
+	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
+	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
 }
 
 // ValidateDNS1123Label validates that a string is a valid RFC 1123 DNS label.
@@ -44,6 +67,224 @@ func ValidateNotNil(fl validator.FieldLevel) bool {
 	}
 }
 
+// ValidateSafeRelPath validates that a path is a safe repository-relative path.
+// It rejects empty/whitespace-only values, NUL bytes, control characters, backslashes,
+// absolute paths, and any path containing ".." segments before or after path.Clean.
+func ValidateSafeRelPath(fl validator.FieldLevel) bool {
+	s := fl.Field().String()
+	if strings.TrimSpace(s) == "" {
+		return false
+	}
+	for _, r := range s {
+		if r == 0 || r < 0x20 || r == 0x7f || r == '\\' || unicode.IsControl(r) {
+			return false
+		}
+	}
+	if filepath.IsAbs(s) || strings.HasPrefix(s, "/") {
+		return false
+	}
+	for _, seg := range strings.Split(s, "/") {
+		if seg == ".." {
+			return false
+		}
+	}
+	cleaned := path.Clean(s)
+	if cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+		return false
+	}
+	for _, seg := range strings.Split(cleaned, "/") {
+		if seg == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+// ValidateSafeGitRef validates that a git revision or reference string is safe.
+// It rejects empty strings, leading dashes, "..", "@{", control characters,
+// whitespace, NUL bytes, and backslashes.
+func ValidateSafeGitRef(fl validator.FieldLevel) bool {
+	s := fl.Field().String()
+	if s == "" {
+		return false
+	}
+	if strings.HasPrefix(s, "-") {
+		return false
+	}
+	if strings.Contains(s, "..") || strings.Contains(s, "@{") {
+		return false
+	}
+	for _, r := range s {
+		if r == 0 || r < 0x20 || r == 0x7f || r == '\\' || unicode.IsControl(r) || unicode.IsSpace(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func validateReleaseSourceRepository(sl validator.StructLevel) {
+	repo, ok := sl.Current().Interface().(ReleaseSourceRepository)
+	if !ok {
+		return
+	}
+	if repo.URL == "" {
+		// Required field validation already reports empty URL.
+		return
+	}
+	if !isSafeRepoURL(repo.Protocol, repo.URL) {
+		sl.ReportError(repo.URL, "URL", "URL", "safe_repo_url", repo.Protocol)
+	}
+}
+
+func isSafeRepoURL(protocol, rawURL string) bool {
+	if rawURL == "" || strings.HasPrefix(rawURL, "-") {
+		return false
+	}
+	for _, r := range rawURL {
+		if r == 0 || r < 0x20 || r == 0x7f || unicode.IsControl(r) || unicode.IsSpace(r) {
+			return false
+		}
+	}
+
+	switch protocol {
+	case "https", "git":
+		u, err := url.Parse(rawURL)
+		if err != nil {
+			return false
+		}
+		if u.Scheme != protocol || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
+			return false
+		}
+		if u.User != nil && strings.HasPrefix(u.User.Username(), "-") {
+			return false
+		}
+		return isSafeRepoHost(u.Hostname())
+	case "ssh":
+		if strings.Contains(rawURL, "://") {
+			u, err := url.Parse(rawURL)
+			if err != nil {
+				return false
+			}
+			if u.Scheme != "ssh" || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
+				return false
+			}
+			if u.User != nil && strings.HasPrefix(u.User.Username(), "-") {
+				return false
+			}
+			return isSafeRepoHost(u.Hostname())
+		}
+		return isSafeSCPStyleSSHURL(rawURL)
+	default:
+		// Unknown protocol is rejected by the oneof tag.
+		return true
+	}
+}
+
+func isSafeSCPStyleSSHURL(rawURL string) bool {
+	if strings.Contains(rawURL, "::") {
+		return false
+	}
+	atIdx := strings.IndexByte(rawURL, '@')
+	if atIdx <= 0 {
+		return false
+	}
+	user := rawURL[:atIdx]
+	if strings.HasPrefix(user, "-") || strings.ContainsAny(user, ":/@") {
+		return false
+	}
+	afterAt := rawURL[atIdx+1:]
+	var host, repoPath string
+	if strings.HasPrefix(afterAt, "[") {
+		endBracket := strings.Index(afterAt, "]:")
+		if endBracket <= 1 {
+			return false
+		}
+		host = afterAt[1:endBracket]
+		repoPath = afterAt[endBracket+2:]
+	} else {
+		colonIdx := strings.IndexByte(afterAt, ':')
+		if colonIdx <= 0 {
+			return false
+		}
+		host = afterAt[:colonIdx]
+		repoPath = afterAt[colonIdx+1:]
+		if strings.ContainsAny(host, "/@:") {
+			return false
+		}
+	}
+	if repoPath == "" {
+		return false
+	}
+	return isSafeRepoHost(host)
+}
+
+func isSafeRepoHost(host string) bool {
+	if host == "" || strings.HasPrefix(host, "-") {
+		return false
+	}
+	for _, r := range host {
+		if r == 0 || r < 0x20 || r == 0x7f || unicode.IsControl(r) || unicode.IsSpace(r) {
+			return false
+		}
+	}
+
+	normalized := strings.ToLower(strings.TrimSuffix(host, "."))
+	if normalized == "" || normalized == "localhost" || strings.HasSuffix(normalized, ".localhost") {
+		return false
+	}
+
+	if addr, err := netip.ParseAddr(host); err == nil {
+		if addr.Zone() != "" {
+			return false
+		}
+		addr = addr.Unmap()
+		if addr.IsLoopback() ||
+			addr.IsPrivate() ||
+			addr.IsLinkLocalUnicast() ||
+			addr.IsLinkLocalMulticast() ||
+			addr.IsMulticast() ||
+			addr.IsUnspecified() {
+			return false
+		}
+		if addr.Is4() && (cgnatPrefix.Contains(addr) || thisNetPrefix.Contains(addr)) {
+			return false
+		}
+		return true
+	}
+
+	// Reject non-standard numeric/hex/octal IPv4 notations (e.g. 127.1, 0177.0.0.1, 2130706433, 0x7f000001).
+	lastDot := strings.LastIndexByte(normalized, '.')
+	lastLabel := normalized
+	if lastDot >= 0 {
+		lastLabel = normalized[lastDot+1:]
+	}
+	if isNumericOrHexLabel(lastLabel) {
+		return false
+	}
+
+	return true
+}
+
+func isNumericOrHexLabel(label string) bool {
+	if label == "" {
+		return false
+	}
+	if strings.HasPrefix(label, "0x") && len(label) > 2 {
+		for _, r := range label[2:] {
+			if (r < '0' || r > '9') && (r < 'a' || r > 'f') {
+				return false
+			}
+		}
+		return true
+	}
+	for _, r := range label {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
 // ValidateStruct validates any struct using the default validator instance.
 func ValidateStruct(s any) error {
 	return defaultValidator.Struct(s)
@@ -60,6 +301,14 @@ func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 	if err != nil {
 		log.Printf("failed to extract envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("extract %s envelope: %w", event.Type(), err)
+	}
+	if envelope.Dataschema == "" && isMissingDataschemaWarningMode() {
+		log.Printf("WARNING: incoming event missing dataschema (warning mode enabled) type=%s source=%s id=%s", event.Type(), event.Source(), event.ID())
+		if fallback, ok := DefaultDataSchema(event.Type()); ok {
+			envelope.Dataschema = fallback
+		} else {
+			envelope.Dataschema = DefaultDataSchemaPrefix + "unknown"
+		}
 	}
 	if err := ValidateStruct(&envelope); err != nil {
 		log.Printf("failed to validate envelope source=%s id=%s: %v", event.Source(), event.ID(), err)

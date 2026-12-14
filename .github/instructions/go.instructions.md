@@ -4,7 +4,7 @@ applyTo: "**/*.go"
 
 # Go Instructions
 
-This file now contains only always-on guidance. Detailed, task-specific rules are enforced via repository skills in `.github/skills/`.
+This file contains always-on Go guidance. For repository conventions, schema alignment, and architecture rules, see `AGENTS.md`.
 
 # Always-On Rules
 
@@ -16,4 +16,4 @@ This file now contains only always-on guidance. Detailed, task-specific rules ar
 # Notes
 
 - Keep this file short and stable.
-- Put future detailed implementation guidance in dedicated skills, not here.
+- Put detailed repository conventions and schema-alignment guidance in `AGENTS.md`, not here.

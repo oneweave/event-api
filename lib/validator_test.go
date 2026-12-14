@@ -320,6 +320,96 @@ func TestParseAndValidate(t *testing.T) {
 		_, err := ParseAndValidate[TestStruct](event)
 		assert.Error(err)
 	})
+
+	t.Run("rejects each missing required CloudEvent envelope attribute", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+
+		cases := []struct {
+			name   string
+			mutate func(*cloudevents.Event)
+		}{
+			{
+				name: "missing specversion",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSpecVersion("")
+				},
+			},
+			{
+				name: "missing id",
+				mutate: func(e *cloudevents.Event) {
+					e.SetID("")
+				},
+			},
+			{
+				name: "missing source",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSource("")
+				},
+			},
+			{
+				name: "missing subject",
+				mutate: func(e *cloudevents.Event) {
+					e.SetSubject("")
+				},
+			},
+			{
+				name: "missing time",
+				mutate: func(e *cloudevents.Event) {
+					e.SetTime(time.Time{})
+				},
+			},
+			{
+				name: "missing datacontenttype",
+				mutate: func(e *cloudevents.Event) {
+					e.SetDataContentType("")
+				},
+			},
+			{
+				name: "missing dataschema",
+				mutate: func(e *cloudevents.Event) {
+					e.SetDataSchema("")
+				},
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				event := newValidEvent(payload)
+				tc.mutate(&event)
+				_, err := ParseAndValidate[TestStruct](event)
+				a.Error(t, err)
+			})
+		}
+	})
+
+	t.Run("warning mode allows missing dataschema but still rejects invalid dataschema and other missing fields", func(t *testing.T) {
+		t.Setenv(WarnMissingDataschemaEnvVar, "true")
+
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+
+		missingSchemaEvent := newValidEvent(payload)
+		missingSchemaEvent.SetDataSchema("")
+		decoded, err := ParseAndValidate[TestStruct](missingSchemaEvent)
+		require.NoError(t, err)
+		a.Equal(t, validID, decoded.ID)
+
+		invalidSchemaEvent := newValidEvent(payload)
+		invalidSchemaEvent.SetDataSchema("not a valid uri")
+		_, err = ParseAndValidate[TestStruct](invalidSchemaEvent)
+		a.Error(t, err)
+
+		missingSubjectEvent := newValidEvent(payload)
+		missingSubjectEvent.SetDataSchema("")
+		missingSubjectEvent.SetSubject("")
+		_, err = ParseAndValidate[TestStruct](missingSubjectEvent)
+		a.Error(t, err)
+	})
 }
 
 func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
@@ -437,4 +527,257 @@ func TestValidateDNS1123Label(t *testing.T) {
 		assert.Error(err)
 		assert.Contains(err.Error(), "dns1123label")
 	})
+}
+
+func newTestCloudEvent(t *testing.T, payload any) cloudevents.Event {
+	t.Helper()
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	event := cloudevents.NewEvent()
+	event.SetID(validID)
+	event.SetSource("test-source")
+	event.SetSubject("org/service/item-1")
+	event.SetType("test.event.v1")
+	event.SetTime(time.Now().UTC())
+	event.SetDataSchema("https://oneweave.io/schemas/test.event.v1")
+	require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
+	return event
+}
+
+func TestReleaseSourceRepositoryValidation(t *testing.T) {
+	tests := []struct {
+		name        string
+		protocol    string
+		url         string
+		expectError bool
+	}{
+		// Valid URLs
+		{name: "valid https URL", protocol: "https", url: "https://github.com/oneweave/example.git", expectError: false},
+		{name: "valid https URL with port", protocol: "https", url: "https://git.example.com:8443/oneweave/example.git", expectError: false},
+		{name: "valid https URL with public IPv4", protocol: "https", url: "https://93.184.216.34/oneweave/example.git", expectError: false},
+		{name: "valid ssh URL", protocol: "ssh", url: "ssh://git@github.com/oneweave/example.git", expectError: false},
+		{name: "valid ssh URL with port", protocol: "ssh", url: "ssh://git@github.com:22/oneweave/example.git", expectError: false},
+		{name: "valid SCP-style ssh URL", protocol: "ssh", url: "git@github.com:oneweave/example.git", expectError: false},
+		{name: "valid git URL", protocol: "git", url: "git://github.com/oneweave/example.git", expectError: false},
+
+		// Scheme mismatches & disallowed schemes
+		{name: "https protocol with file scheme", protocol: "https", url: "file:///tmp/canary-local-repo", expectError: true},
+		{name: "https protocol with http scheme", protocol: "https", url: "http://github.com/oneweave/example.git", expectError: true},
+		{name: "https protocol with ssh scheme", protocol: "https", url: "ssh://git@github.com/oneweave/example.git", expectError: true},
+		{name: "https protocol with git scheme", protocol: "https", url: "git://github.com/oneweave/example.git", expectError: true},
+		{name: "https protocol with ext helper", protocol: "https", url: "ext::sh -c id", expectError: true},
+		{name: "https protocol with opaque URL", protocol: "https", url: "https:github.com/oneweave/example.git", expectError: true},
+		{name: "https protocol with empty host", protocol: "https", url: "https:///oneweave/example.git", expectError: true},
+		{name: "ssh protocol with file scheme", protocol: "ssh", url: "file:///tmp/canary-local-repo", expectError: true},
+		{name: "ssh protocol with https scheme", protocol: "ssh", url: "https://github.com/oneweave/example.git", expectError: true},
+		{name: "ssh protocol with ext helper", protocol: "ssh", url: "ext::sh -c id", expectError: true},
+		{name: "ssh protocol with leading dash", protocol: "ssh", url: "-git@github.com:oneweave/example.git", expectError: true},
+		{name: "ssh protocol with leading dash in userinfo", protocol: "ssh", url: "ssh://-oProxyCommand=id@github.com/org/repo.git", expectError: true},
+		{name: "ssh protocol with whitespace", protocol: "ssh", url: "git@github.com:oneweave/example repo.git", expectError: true},
+		{name: "ssh SCP-style missing path", protocol: "ssh", url: "git@github.com:", expectError: true},
+		{name: "ssh SCP-style missing user", protocol: "ssh", url: "@github.com:oneweave/example.git", expectError: true},
+		{name: "ssh SCP-style missing host", protocol: "ssh", url: "git@:oneweave/example.git", expectError: true},
+		{name: "git protocol with https scheme", protocol: "git", url: "https://github.com/oneweave/example.git", expectError: true},
+		{name: "git protocol with file scheme", protocol: "git", url: "file:///tmp/repo", expectError: true},
+		{name: "git protocol with empty host", protocol: "git", url: "git:///org/repo.git", expectError: true},
+
+		// Localhost, loopback, link-local, private, and unspecified IP blocking
+		{name: "localhost hostname", protocol: "https", url: "https://localhost/org/repo.git", expectError: true},
+		{name: "localhost with trailing dot", protocol: "https", url: "https://localhost./org/repo.git", expectError: true},
+		{name: "subdomain of localhost", protocol: "https", url: "https://git.localhost/org/repo.git", expectError: true},
+		{name: "IPv4 loopback", protocol: "https", url: "https://127.0.0.1/org/repo.git", expectError: true},
+		{name: "IPv4 loopback range", protocol: "https", url: "https://127.10.20.30/org/repo.git", expectError: true},
+		{name: "IPv6 loopback", protocol: "https", url: "https://[::1]/org/repo.git", expectError: true},
+		{name: "IPv4-mapped IPv6 loopback", protocol: "https", url: "https://[::ffff:127.0.0.1]/org/repo.git", expectError: true},
+		{name: "cloud metadata link-local IP", protocol: "https", url: "https://169.254.169.254/latest/meta-data/", expectError: true},
+		{name: "IPv4-mapped IPv6 cloud metadata", protocol: "https", url: "https://[::ffff:169.254.169.254]/latest/meta-data/", expectError: true},
+		{name: "IPv6 link-local", protocol: "https", url: "https://[fe80::1]/org/repo.git", expectError: true},
+		{name: "RFC1918 10.0.0.0/8", protocol: "https", url: "https://10.0.0.1/org/repo.git", expectError: true},
+		{name: "RFC1918 172.16.0.0/12", protocol: "https", url: "https://172.16.0.1/org/repo.git", expectError: true},
+		{name: "RFC1918 192.168.0.0/16", protocol: "https", url: "https://192.168.1.1/org/repo.git", expectError: true},
+		{name: "IPv6 ULA private", protocol: "https", url: "https://[fc00::1]/org/repo.git", expectError: true},
+		{name: "unspecified IPv4", protocol: "https", url: "https://0.0.0.0/org/repo.git", expectError: true},
+		{name: "unspecified IPv6", protocol: "https", url: "https://[::]/org/repo.git", expectError: true},
+		{name: "CGNAT IPv4", protocol: "https", url: "https://100.64.0.1/org/repo.git", expectError: true},
+		{name: "decimal IPv4 bypass", protocol: "https", url: "https://2130706433/org/repo.git", expectError: true},
+		{name: "octal IPv4 bypass", protocol: "https", url: "https://0177.0.0.1/org/repo.git", expectError: true},
+		{name: "hex IPv4 bypass", protocol: "https", url: "https://0x7f000001/org/repo.git", expectError: true},
+		{name: "short IPv4 bypass", protocol: "https", url: "https://127.1/org/repo.git", expectError: true},
+		{name: "SCP-style SSH with loopback", protocol: "ssh", url: "git@127.0.0.1:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with localhost", protocol: "ssh", url: "git@localhost:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with IPv6 loopback", protocol: "ssh", url: "git@[::1]:org/repo.git", expectError: true},
+		{name: "git protocol with private IP", protocol: "git", url: "git://10.1.2.3/org/repo.git", expectError: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := a.New(t)
+			repo := ReleaseSourceRepository{
+				Kind:     "git",
+				Protocol: tc.protocol,
+				URL:      tc.url,
+			}
+
+			structErr := ValidateStruct(&repo)
+			_, parseErr := ParseAndValidate[ReleaseSourceRepository](newTestCloudEvent(t, repo))
+
+			if tc.expectError {
+				assert.Error(structErr, "ValidateStruct should reject %q (%s)", tc.url, tc.protocol)
+				assert.Error(parseErr, "ParseAndValidate should reject %q (%s)", tc.url, tc.protocol)
+			} else {
+				assert.NoError(structErr, "ValidateStruct should accept %q (%s)", tc.url, tc.protocol)
+				assert.NoError(parseErr, "ParseAndValidate should accept %q (%s)", tc.url, tc.protocol)
+			}
+		})
+	}
+}
+
+func TestReleaseSourceValidation(t *testing.T) {
+	baseValid := func() ReleaseSource {
+		src := NewReleaseSource()
+		src.Repository.URL = "https://github.com/oneweave/example.git"
+		src.SourceRevision = "main"
+		return src
+	}
+
+	tests := []struct {
+		name        string
+		mutate      func(*ReleaseSource)
+		expectError bool
+	}{
+		// Valid cases
+		{name: "default valid ReleaseSource", mutate: func(s *ReleaseSource) {}, expectError: false},
+		{name: "valid nested relative paths", mutate: func(s *ReleaseSource) {
+			s.ManifestFilePath = strPtr("sub/dir/weave.yaml")
+			s.DockerContextPath = strPtr("sub/dir")
+			s.DockerfilePath = strPtr("sub/dir/Dockerfile")
+		}, expectError: false},
+		{name: "valid dot relative paths", mutate: func(s *ReleaseSource) {
+			s.ManifestFilePath = strPtr("weave.yaml")
+			s.DockerContextPath = strPtr(".")
+			s.DockerfilePath = strPtr("Dockerfile")
+		}, expectError: false},
+		{name: "valid nil optional paths and ref", mutate: func(s *ReleaseSource) {
+			s.SourceRevisionRef = nil
+			s.ManifestFilePath = nil
+			s.DockerContextPath = nil
+			s.DockerfilePath = nil
+		}, expectError: false},
+		{name: "valid commit SHA and refs/heads/main", mutate: func(s *ReleaseSource) {
+			s.SourceRevision = "0123456789abcdef0123456789abcdef01234567"
+			s.SourceRevisionRef = strPtr("refs/heads/main")
+		}, expectError: false},
+
+		// Invalid relative paths
+		{name: "empty non-nil manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("") }, expectError: true},
+		{name: "whitespace-only manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("   ") }, expectError: true},
+		{name: "traversal manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("../../canary.yaml") }, expectError: true},
+		{name: "embedded traversal manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("sub/../weave.yaml") }, expectError: true},
+		{name: "absolute dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("/tmp/canary-ctx") }, expectError: true},
+		{name: "backslash dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr(`sub\Dockerfile`) }, expectError: true},
+		{name: "NUL byte in dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr("Dockerfile\x00.txt") }, expectError: true},
+		{name: "traversal dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr("../../Dockerfile") }, expectError: true},
+
+		// Invalid git refs
+		{name: "leading-dash sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "-main" }, expectError: true},
+		{name: "option-injection sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "--upload-pack=canary" }, expectError: true},
+		{name: "dotdot in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "../../canary-ref" }, expectError: true},
+		{name: "range dotdot in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "main..develop" }, expectError: true},
+		{name: "reflog syntax in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "HEAD@{1}" }, expectError: true},
+		{name: "whitespace in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "main branch" }, expectError: true},
+		{name: "control char in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "main\n" }, expectError: true},
+		{name: "NUL byte in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = "main\x00" }, expectError: true},
+		{name: "backslash in sourceRevision", mutate: func(s *ReleaseSource) { s.SourceRevision = `refs\heads\main` }, expectError: true},
+		{name: "leading-dash sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("--upload-pack=canary") }, expectError: true},
+		{name: "dotdot in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/../../main") }, expectError: true},
+		{name: "reflog syntax in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/main@{0}") }, expectError: true},
+		{name: "whitespace in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/my branch") }, expectError: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := a.New(t)
+			src := baseValid()
+			tc.mutate(&src)
+
+			structErr := ValidateStruct(&src)
+			_, parseErr := ParseAndValidate[ReleaseSource](newTestCloudEvent(t, src))
+
+			if tc.expectError {
+				assert.Error(structErr)
+				assert.Error(parseErr)
+			} else {
+				assert.NoError(structErr)
+				assert.NoError(parseErr)
+			}
+		})
+	}
+}
+
+func TestArtifactSourceValidation(t *testing.T) {
+	baseValid := func() ArtifactSource {
+		src := NewArtifactSource()
+		src.Repository.URL = "https://github.com/oneweave/example.git"
+		return src
+	}
+
+	tests := []struct {
+		name        string
+		mutate      func(*ArtifactSource)
+		expectError bool
+	}{
+		{name: "default valid ArtifactSource", mutate: func(s *ArtifactSource) {}, expectError: false},
+		{name: "valid nested relative paths", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr("workspaces/weave-workspace.yaml")
+			s.ManifestFilePath = strPtr("services/api/weave.yaml")
+		}, expectError: false},
+		{name: "valid nil optional paths", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = nil
+			s.ManifestFilePath = nil
+		}, expectError: false},
+		{name: "file:// URL rejected", mutate: func(s *ArtifactSource) {
+			s.Repository.URL = "file:///tmp/canary-local-repo"
+		}, expectError: true},
+		{name: "loopback URL rejected", mutate: func(s *ArtifactSource) {
+			s.Repository.URL = "https://127.0.0.1/org/repo.git"
+		}, expectError: true},
+		{name: "traversal workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr("../../canary-workspace.yaml")
+		}, expectError: true},
+		{name: "absolute manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr("/tmp/canary-manifest.yaml")
+		}, expectError: true},
+		{name: "whitespace-only workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr("   ")
+		}, expectError: true},
+		{name: "empty non-nil manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr("")
+		}, expectError: true},
+		{name: "backslash in workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr(`dir\weave-workspace.yaml`)
+		}, expectError: true},
+		{name: "NUL byte in manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr("weave\x00.yaml")
+		}, expectError: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := a.New(t)
+			src := baseValid()
+			tc.mutate(&src)
+
+			structErr := ValidateStruct(&src)
+			_, parseErr := ParseAndValidate[ArtifactSource](newTestCloudEvent(t, src))
+
+			if tc.expectError {
+				assert.Error(structErr)
+				assert.Error(parseErr)
+			} else {
+				assert.NoError(structErr)
+				assert.NoError(parseErr)
+			}
+		})
+	}
 }

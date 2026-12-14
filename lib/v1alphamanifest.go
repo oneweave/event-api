@@ -105,18 +105,6 @@ func NewPluginManifestEnvironmentVariableFromSecret() PluginManifestEnvironmentV
 	}
 }
 
-type PluginManifestArtifactRegistry struct {
-	Kind          string  `json:"kind" bson:"kind" validate:"required,oneof=oci-registry"`
-	Protocol      string  `json:"protocol" bson:"protocol" validate:"required,oneof=oci https"`
-	BaseURL       string  `json:"baseUrl" bson:"base_url" validate:"required"`
-	Namespace     string  `json:"namespace" bson:"namespace" validate:"required"`
-	CredentialRef *string `json:"credentialRef,omitempty" bson:"credential_ref,omitempty"`
-}
-
-func NewPluginManifestArtifactRegistry() PluginManifestArtifactRegistry {
-	return PluginManifestArtifactRegistry{Kind: "oci-registry", Protocol: "oci"}
-}
-
 type PluginManifestResources struct {
 	CPU    string `json:"cpu" bson:"cpu" validate:"required"`
 	Memory string `json:"memory" bson:"memory" validate:"required"`

@@ -650,16 +650,26 @@ components:
           $ref: "#/components/schemas/ReleaseSourceRepository"
         sourceRevisionRef:
           type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
         sourceRevision:
           type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
         manifestFilePath:
           type: string
+          minLength: 1
+          pattern: "^[^/\\\\][^\\\\]*$"
         dockerContextPath:
           type: string
           nullable: true
+          minLength: 1
+          pattern: "^[^/\\\\][^\\\\]*$"
         dockerfilePath:
           type: string
           nullable: true
+          minLength: 1
+          pattern: "^[^/\\\\][^\\\\]*$"
         buildArgs:
           type: array
           items:
@@ -680,6 +690,8 @@ components:
           enum: [https, ssh, git]
         url:
           type: string
+          minLength: 1
+          pattern: "^((https|ssh|git)://[^\\s]+|[^-\\s:@/]+@(\\[[^\\s\\]]+\\]|[^\\s:/@]+):[^\\s]+)$"
         credentialRef:
           type: string
           nullable: true

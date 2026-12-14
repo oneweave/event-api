@@ -29,6 +29,7 @@
 - `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition.
 - `lib/validator.go` — `ValidateStruct` and `ParseAndValidate` helpers.
 - `lib/cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` helpers.
+- `lib/dataschema.go` — canonical `DefaultDataSchema` event-type-to-dataschema URI registry.
 - `lib/v1alphamanifest.go` — internal `PluginManifest` schema and defaults.
 - `lib/v1alpha_ext_manifest.go` — external `ExtPluginManifest` schema and `ToInternal()` conversion.
 - `lib/v1alpha_manifest_converter.go` — `ParseAndConvertManifest` strict YAML/JSON parser and validator.

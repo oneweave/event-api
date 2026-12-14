@@ -248,22 +248,40 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 	}
 
 	// Verify compile-time interchangeability without type conversion.
-	var brokerPassed broker.LivenessPassedData = lib.NewLivenessPassedData()
-	var buildPassed build.LivenessPassedData = brokerPassed
-	var controllerPassed controller.LivenessPassedData = buildPassed
-	var registryPassed registry.LivenessPassedData = controllerPassed
-	var releasePassed release.LivenessPassedData = registryPassed
-	var tenantPassed tenant.LivenessPassedData = releasePassed
-	var libPassed lib.LivenessPassedData = tenantPassed
+	var (
+		brokerPassed     broker.LivenessPassedData
+		buildPassed      build.LivenessPassedData
+		controllerPassed controller.LivenessPassedData
+		registryPassed   registry.LivenessPassedData
+		releasePassed    release.LivenessPassedData
+		tenantPassed     tenant.LivenessPassedData
+		libPassed        lib.LivenessPassedData
+	)
+	brokerPassed = lib.NewLivenessPassedData()
+	buildPassed = brokerPassed
+	controllerPassed = buildPassed
+	registryPassed = controllerPassed
+	releasePassed = registryPassed
+	tenantPassed = releasePassed
+	libPassed = tenantPassed
 	assert.Equal("healthy", libPassed.Status)
 
-	var brokerFailed broker.LivenessFailedData = lib.NewLivenessFailedData("boom")
-	var buildFailed build.LivenessFailedData = brokerFailed
-	var controllerFailed controller.LivenessFailedData = buildFailed
-	var registryFailed registry.LivenessFailedData = controllerFailed
-	var releaseFailed release.LivenessFailedData = registryFailed
-	var tenantFailed tenant.LivenessFailedData = releaseFailed
-	var libFailed lib.LivenessFailedData = tenantFailed
+	var (
+		brokerFailed     broker.LivenessFailedData
+		buildFailed      build.LivenessFailedData
+		controllerFailed controller.LivenessFailedData
+		registryFailed   registry.LivenessFailedData
+		releaseFailed    release.LivenessFailedData
+		tenantFailed     tenant.LivenessFailedData
+		libFailed        lib.LivenessFailedData
+	)
+	brokerFailed = lib.NewLivenessFailedData("boom")
+	buildFailed = brokerFailed
+	controllerFailed = buildFailed
+	registryFailed = controllerFailed
+	releaseFailed = registryFailed
+	tenantFailed = releaseFailed
+	libFailed = tenantFailed
 	assert.Equal("unhealthy", libFailed.Status)
 	assert.Equal("boom", libFailed.Error)
 }

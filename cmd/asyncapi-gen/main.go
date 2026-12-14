@@ -118,12 +118,13 @@ func expandMapping(n *yaml.Node) *orderedMap[*yaml.Node] {
 		k := n.Content[i]
 		v := resolveAlias(n.Content[i+1])
 		if k.Tag == "!!merge" {
-			if v.Kind == yaml.MappingNode {
+			switch v.Kind {
+			case yaml.MappingNode:
 				merged := expandMapping(v)
 				for _, mk := range merged.Keys {
 					out.Set(mk, merged.Values[mk])
 				}
-			} else if v.Kind == yaml.SequenceNode {
+			case yaml.SequenceNode:
 				for _, elem := range v.Content {
 					merged := expandMapping(elem)
 					for _, mk := range merged.Keys {
@@ -684,11 +685,12 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 	if required {
 		// Integer fields with minimum: 0 cannot use `required` because 0 is valid.
 		if prop.Type == "integer" && prop.Minimum != nil {
-			if *prop.Minimum == 0 {
+			switch *prop.Minimum {
+			case 0:
 				tokens = append(tokens, "gte=0")
-			} else if *prop.Minimum == 1 {
+			case 1:
 				tokens = append(tokens, "gt=0")
-			} else {
+			default:
 				tokens = append(tokens, fmt.Sprintf("gte=%d", *prop.Minimum))
 			}
 		} else if prop.Type == "object" && prop.Additional != nil {

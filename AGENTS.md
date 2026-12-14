@@ -24,17 +24,20 @@
   - Slices/arrays omitted or explicitly `null` in the user's YAML must be normalized to empty slices (e.g. `[]string{}`) instead of `nil` in the internal representation.
 
 ## Important files
-- `asyncapi.yaml` — AsyncAPI contract definitions for messages and schemas.
-- `lib/models.go` — shared release source/target, image target, and failure payload models.
-- `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition.
+- `asyncapi.yaml` — AsyncAPI contract definitions for messages, schemas, and `x-go-*` codegen extensions.
+- `cmd/asyncapi-gen/main.go` — deterministic AsyncAPI-to-Go code generator invoked via `go generate ./...`.
+- `lib/generate.go` — `//go:generate` entrypoint for regenerating all `*_gen.go` files.
+- `lib/models_gen.go` & `lib/models_helpers.go` — generated shared release source/target, image target, and liveness models plus handwritten BSON/pull-target helpers.
+- `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition and `CloneEnvelope`/`CloneSiblingEnvelope` helpers.
 - `lib/validator.go` — `ValidateStruct` and `ParseAndValidate` helpers.
 - `lib/cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` helpers.
 - `lib/dataschema.go` — canonical `DefaultDataSchema` event-type-to-dataschema URI registry.
-- `lib/v1alphamanifest.go` — internal `PluginManifest` schema and defaults.
+- `lib/v1alphamanifest_gen.go` & `lib/v1alphamanifest_helpers.go` — generated internal `PluginManifest` schema/defaults and handwritten `PlatformProfile` constants.
 - `lib/v1alpha_ext_manifest.go` — external `ExtPluginManifest` schema and `ToInternal()` conversion.
 - `lib/v1alpha_manifest_converter.go` — `ParseAndConvertManifest` strict YAML/JSON parser and validator.
 - `lib/v1alpha_workspace_manifest.go` — `WorkspaceManifest` schema and defaults.
-- `lib/{broker,build,controller,registry,release,tenant}/` — domain CloudEvent wrappers and payload structs.
+- `lib/{broker,build,controller,registry,release,tenant}/models_gen.go` — generated domain CloudEvent wrappers, constants, and payload structs (never edit `*_gen.go` manually; edit `asyncapi.yaml` and run `go generate ./...`).
+- `docs/upgrade-guide.md` — coordinated upgrade guide for `core` services.
 - `LICENSE` — repository license text.
 
 ## Language and tooling

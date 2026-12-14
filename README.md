@@ -19,17 +19,20 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
 ## Repository Structure
 
 - `asyncapi.yaml` — Leading source of truth AsyncAPI contract.
-- `lib/`
-  - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality helpers.
+- `cmd/asyncapi-gen/` — Deterministic AsyncAPI-to-Go code generator invoked via `go generate ./...`.
+- `cmd/asyncapi-diff/` — AsyncAPI backward-compatibility checker run in CI on pull requests.
+- `docs/upgrade-guide.md` — Upgrade guide for `oneweave/core` services adopting the generated models and hardened runtime.
+- `lib/` — Separated into a **handwritten runtime layer** (`envelope.go`, `cloud_event_builder.go`, `validator.go`, `dataschema.go`, `models_helpers.go`, `v1alpha_manifest_converter.go`) and a **generated model layer** (`models_gen.go`, `v1alphamanifest_gen.go`, and `lib/<domain>/models_gen.go`):
+  - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality/cloning helpers (`NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneEnvelope`, `CloneSiblingEnvelope`).
   - `validator.go` — Core validation registration and `ParseAndValidate` (validates both envelope and payload).
   - `cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with envelope and payload validation.
-  - `models.go` — Common schemas (e.g. release source, target, image targets).
-  - `build/` — Build lifecycle and liveness event payloads and types.
-  - `release/` — Release lifecycle and liveness event payloads and types.
-  - `broker/` — Broker update and liveness event payloads and types.
-  - `controller/` — Controller update and liveness event payloads and types.
-  - `registry/` — Service registry liveness event payloads and types.
-  - `tenant/` — Tenant lifecycle and liveness event payloads and types.
+  - `models_gen.go` & `models_helpers.go` — Generated shared schemas and handwritten BSON/pull-target helpers.
+  - `build/` — Build lifecycle and liveness event payloads and types (`models_gen.go`).
+  - `release/` — Release lifecycle and liveness event payloads and types (`models_gen.go`).
+  - `broker/` — Broker update and liveness event payloads and types (`models_gen.go`).
+  - `controller/` — Controller update and liveness event payloads and types (`models_gen.go`).
+  - `registry/` — Service registry liveness event payloads and types (`models_gen.go`).
+  - `tenant/` — Tenant lifecycle and liveness event payloads and types (`models_gen.go`, `tenant_helpers.go`).
 
 ## Installation
 
@@ -92,12 +95,22 @@ func main() {
 }
 ```
 
-## Running Tests
+## Code Generation
 
-Verify models, validation tags, and AsyncAPI schema parity:
+Regenerate all Go model files (`lib/*_gen.go` and `lib/<domain>/*_gen.go`) deterministically from `asyncapi.yaml`:
 
 ```bash
-go test ./lib/... -count=1
+go generate ./...
+```
+
+CI verifies that `go generate ./...` produces zero uncommitted changes (`git diff --exit-code`).
+
+## Running Tests
+
+Verify models, validation tags, executable examples, generator determinism, and AsyncAPI schema parity:
+
+```bash
+go test -race -count=1 ./...
 ```
 
 Lint the AsyncAPI contract with Spectral:

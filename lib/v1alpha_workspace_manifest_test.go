@@ -118,6 +118,34 @@ func TestWorkspaceManifestValidation_Invalid(t *testing.T) {
 				return manifest
 			}(),
 		},
+		{
+			name: "empty workspace service entry",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{},
+				}
+				return manifest
+			}(),
+		},
+		{
+			name: "workspace service missing path",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "app",
+					},
+				}
+				return manifest
+			}(),
+		},
 	}
 
 	for _, tt := range tests {

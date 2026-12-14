@@ -1025,7 +1025,6 @@ components:
         - permissions
         - configuration
         - imagePullTarget
-        - observability
       properties:
         compatibility:
           $ref: "#/components/schemas/PluginManifestCompatibility"
@@ -1081,10 +1080,13 @@ components:
       properties:
         path:
           type: string
+          pattern: "^/"
         methods:
           type: array
+          minItems: 1
           items:
             type: string
+            minLength: 1
         allowAnonymous:
           type: boolean
           nullable: true
@@ -1128,6 +1130,7 @@ components:
       type: object
       required:
         - name
+        - required
       properties:
         name:
           type: string
@@ -1136,7 +1139,7 @@ components:
           nullable: true
         required:
           type: boolean
-          nullable: true
+          default: true
 
     PluginManifestPermissions:
       type: object
@@ -1151,10 +1154,14 @@ components:
           enum:
             - ow-core-service-broker
             - ow-core-service-controller
+            - ow-tenant-unprivileged-service
             - ow-tenant-unpriviledged-service
 
     PluginManifestPermissionDataAccess:
       type: object
+      required:
+        - owns
+        - dependsOn
       properties:
         owns:
           type: array
@@ -1171,6 +1178,8 @@ components:
         - health
         - replicas
         - resources
+        - environmentVariables
+        - environmentVariablesFromSecrets
       properties:
         health:
           $ref: "#/components/schemas/PluginManifestHealthProbes"
@@ -1196,10 +1205,13 @@ components:
       properties:
         liveness:
           type: string
+          pattern: "^/"
         readiness:
           type: string
+          pattern: "^/"
         startup:
           type: string
+          pattern: "^/"
 
     ReplicaConfiguration:
       type: object
@@ -1209,8 +1221,10 @@ components:
       properties:
         minReplicas:
           type: integer
+          minimum: 0
         maxReplicas:
           type: integer
+          minimum: 1
 
     PluginManifestResources:
       type: object
@@ -1249,7 +1263,7 @@ components:
           type: string
         version:
           type: string
-          nullable: true
+          default: latest
         description:
           type: string
           nullable: true

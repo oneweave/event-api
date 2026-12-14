@@ -8,6 +8,15 @@ import (
 	a "github.com/stretchr/testify/assert"
 )
 
+func testImagePullTarget() ReleaseImagePullTarget {
+	target := NewReleaseSourceImagePullTarget()
+	target.Name = "example-service"
+	target.BaseURL = "europe-west3-docker.pkg.dev/"
+	target.Namespace = "oneweave/functions/"
+	target.Tags = []string{"v1"}
+	return target
+}
+
 func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 	assert := a.New(t)
 
@@ -20,8 +29,12 @@ func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 	t.Logf("Raw YAML: %s", string(data))
 
 	// Parse and normalize
-	internal, err := ParseAndConvertManifest(data)
+	pullTarget := testImagePullTarget()
+	internal, err := ParseAndConvertManifest(data, pullTarget)
 	assert.NoError(err, "should parse and validate weave-min.yaml successfully")
+
+	// Verify resulting internal manifest passes strict internal validation
+	assert.NoError(ValidateStruct(&internal), "converted weave-min.yaml must pass ValidateStruct")
 
 	// Verify Kind and APIVersion
 	assert.Equal("InternalManifest", internal.Kind)
@@ -31,6 +44,10 @@ func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 	assert.Equal("example", internal.Metadata.Namespace)
 	assert.Equal("example-service", internal.Metadata.Name)
 	assert.Equal("v1", internal.Metadata.Version)
+
+	// Verify injected ImagePullTarget and forced unprivileged profile
+	assert.Equal(pullTarget, internal.Spec.ImagePullTarget)
+	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 
 	// Verify that arrays/slices are non-nil (normalized to empty arrays instead of nil)
 	assert.NotNil(internal.Spec.Interfaces.REST.Public)
@@ -71,8 +88,10 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.NoError(err, "should read weave-max.yaml successfully")
 
 	// Parse and normalize
-	internal, err := ParseAndConvertManifest(data)
+	pullTarget := testImagePullTarget()
+	internal, err := ParseAndConvertManifest(data, pullTarget)
 	assert.NoError(err, "should parse and validate weave-max.yaml successfully")
+	assert.NoError(ValidateStruct(&internal), "converted weave-max.yaml must pass ValidateStruct")
 
 	// Verify Kind and APIVersion
 	assert.Equal("InternalManifest", internal.Kind)
@@ -114,7 +133,9 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Len(internal.Spec.Dependencies.Services, 1)
 	assert.Equal("api-gateway", internal.Spec.Dependencies.Services[0].Name)
 	assert.Equal("v1", *internal.Spec.Dependencies.Services[0].Version)
-	assert.True(internal.Spec.Dependencies.Services[0].Required)
+	if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
+		assert.True(*internal.Spec.Dependencies.Services[0].Required)
+	}
 
 	assert.Equal([]string{"releases"}, internal.Spec.Permissions.DataAccess.Owns)
 	assert.Equal([]string{"artifacts"}, internal.Spec.Permissions.DataAccess.DependsOn)
@@ -132,7 +153,7 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
 	assert.Equal("DB_PASSWORD", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Key)
 	assert.Equal("db-password-secret", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Secret)
-		assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
+	assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
 	if assert.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description) {
 		assert.Equal("Database password secret reference", *internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Description)
 	}
@@ -144,8 +165,91 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Equal("x-correlation-id", internal.Spec.Observability.CorrelationIdHeader)
 }
 
+func TestParseAndNormalizeManifest_OptionalDependenciesAndDefaults(t *testing.T) {
+	assert := a.New(t)
+
+	yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: orders-service
+  version: 1.0.0
+spec:
+  dependencies:
+    services:
+      - name: telemetry-service
+        version: v1
+        required: false
+      - name: auth-service
+        version: v2
+  configuration:
+    environmentVariablesFromSecrets:
+      - key: API_TOKEN
+        secret: orders-api-token
+`)
+
+	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
+	assert.NoError(err)
+
+	assert.Len(internal.Spec.Dependencies.Services, 2)
+	if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
+		assert.False(*internal.Spec.Dependencies.Services[0].Required)
+	}
+	if assert.NotNil(internal.Spec.Dependencies.Services[1].Required) {
+		assert.True(*internal.Spec.Dependencies.Services[1].Required)
+	}
+
+	assert.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
+	assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
+}
+
+func TestParseAndNormalizeManifest_NullSlicesNormalized(t *testing.T) {
+	assert := a.New(t)
+
+	yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: null-lists-service
+  version: 1.0.0
+spec:
+  interfaces:
+    rest:
+      public: null
+      internal: null
+    events:
+      publishes: null
+      consumes: null
+  dependencies:
+    services: null
+  permissions:
+    dataAccess:
+      owns: null
+      dependsOn: null
+  configuration:
+    environmentVariables: null
+    environmentVariablesFromSecrets: null
+`)
+
+	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
+	assert.NoError(err)
+
+	assert.NotNil(internal.Spec.Interfaces.REST.Public)
+	assert.NotNil(internal.Spec.Interfaces.REST.Internal)
+	assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
+	assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
+	assert.NotNil(internal.Spec.Dependencies.Services)
+	assert.NotNil(internal.Spec.Permissions.DataAccess.Owns)
+	assert.NotNil(internal.Spec.Permissions.DataAccess.DependsOn)
+	assert.NotNil(internal.Spec.Configuration.EnvironmentVariables)
+	assert.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets)
+}
+
 func TestParseAndNormalizeManifest_InvalidYAML(t *testing.T) {
 	assert := a.New(t)
+	pullTarget := testImagePullTarget()
 
 	// 1. Completely invalid YAML syntax
 	invalidYAML := []byte(`
@@ -154,7 +258,7 @@ kind: Manifest
 metadata:
   namespace: [invalid
 `)
-	_, err := ParseAndConvertManifest(invalidYAML)
+	_, err := ParseAndConvertManifest(invalidYAML, pullTarget)
 	assert.Error(err)
 
 	// 2. Missing required metadata namespace
@@ -166,7 +270,7 @@ metadata:
   version: v1
 spec: {}
 `)
-	_, err = ParseAndConvertManifest(missingNamespace)
+	_, err = ParseAndConvertManifest(missingNamespace, pullTarget)
 	assert.Error(err)
 	assert.Contains(err.Error(), "Namespace")
 
@@ -184,7 +288,7 @@ spec:
       minReplicas: 5
       maxReplicas: 3
 `)
-	_, err = ParseAndConvertManifest(invalidReplicas)
+	_, err = ParseAndConvertManifest(invalidReplicas, pullTarget)
 	assert.Error(err)
 
 	// 4. Invalid annotations (not a map of strings, e.g. integer value)
@@ -198,6 +302,84 @@ metadata:
   annotations:
     env: 123
 `)
-	_, err = ParseAndConvertManifest(invalidAnnotations)
+	_, err = ParseAndConvertManifest(invalidAnnotations, pullTarget)
 	assert.Error(err)
+
+	// 5. Unknown field rejected
+	unknownField := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  unexpectedKey: true
+`)
+	_, err = ParseAndConvertManifest(unknownField, pullTarget)
+	assert.Error(err)
+	assert.Contains(err.Error(), "unknown field")
+
+	// 6. External manifest specifying imagePullTarget rejected
+	withImagePullTarget := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  imagePullTarget:
+    name: hacked
+    baseUrl: gcr.io/
+    namespace: evil/
+    tags:
+      - latest
+`)
+	_, err = ParseAndConvertManifest(withImagePullTarget, pullTarget)
+	assert.Error(err)
+	assert.Contains(err.Error(), "unknown field")
+
+	// 7. External manifest specifying kind: InternalManifest rejected
+	internalKind := []byte(`
+apiVersion: oneweave/v1alpha
+kind: InternalManifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec: {}
+`)
+	_, err = ParseAndConvertManifest(internalKind, pullTarget)
+	assert.Error(err)
+
+	// 8. External manifest specifying privileged platformProfile rejected
+	privilegedProfile := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  permissions:
+    platformProfile: ow-core-service-controller
+`)
+	_, err = ParseAndConvertManifest(privilegedProfile, pullTarget)
+	assert.Error(err)
+	assert.Contains(err.Error(), "privileged platformProfile")
+
+	// 9. Invalid injected ImagePullTarget rejected by internal validation
+	validYAML := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec: {}
+`)
+	_, err = ParseAndConvertManifest(validYAML, ReleaseImagePullTarget{})
+	assert.Error(err)
+	assert.Contains(err.Error(), "internal manifest")
 }

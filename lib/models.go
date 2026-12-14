@@ -1,5 +1,7 @@
 package lib
 
+import "go.mongodb.org/mongo-driver/v2/bson"
+
 // ReleaseSourceRepository matches the repository shape in ReleaseSource.
 type ReleaseSourceRepository struct {
 	Kind          string  `json:"kind" bson:"kind" validate:"required,oneof=git"`
@@ -46,12 +48,44 @@ type ImageTarget struct {
 
 // ReleaseImagePushTarget matches the push target section in ReleaseSource.
 type ReleaseImagePushTarget struct {
-	ImageTarget `json:",inline" yaml:",inline"`
+	ImageTarget `json:",inline" yaml:",inline" bson:",inline"`
+}
+
+// UnmarshalBSON decodes flattened BSON documents and preserves read compatibility
+// with legacy records that stored embedded fields under a nested "imagetarget" key.
+func (t *ReleaseImagePushTarget) UnmarshalBSON(data []byte) error {
+	return unmarshalImageTargetBSON(data, &t.ImageTarget)
 }
 
 // ReleaseImagePullTarget matches the pull target section in ReleaseSource.
 type ReleaseImagePullTarget struct {
-	ImageTarget `json:",inline" yaml:",inline"`
+	ImageTarget `json:",inline" yaml:",inline" bson:",inline"`
+}
+
+// UnmarshalBSON decodes flattened BSON documents and preserves read compatibility
+// with legacy records that stored embedded fields under a nested "imagetarget" key.
+func (t *ReleaseImagePullTarget) UnmarshalBSON(data []byte) error {
+	return unmarshalImageTargetBSON(data, &t.ImageTarget)
+}
+
+type legacyImageTargetBSON struct {
+	ImageTarget *ImageTarget `bson:"imagetarget"`
+}
+
+func unmarshalImageTargetBSON(data []byte, target *ImageTarget) error {
+	var flat ImageTarget
+	if err := bson.Unmarshal(data, &flat); err != nil {
+		return err
+	}
+	if flat.Name == "" && flat.BaseURL == "" && flat.Namespace == "" && len(flat.Tags) == 0 && flat.Kind == nil && flat.Protocol == nil && flat.CredentialRef == nil {
+		var legacy legacyImageTargetBSON
+		if err := bson.Unmarshal(data, &legacy); err == nil && legacy.ImageTarget != nil {
+			*target = *legacy.ImageTarget
+			return nil
+		}
+	}
+	*target = flat
+	return nil
 }
 
 func NewImageTarget() ImageTarget {
@@ -77,15 +111,16 @@ func NewReleaseSourceImagePullTarget() ReleaseImagePullTarget {
 
 func NewReleaseSourceImagePullTargetFromPushTarget(pushTarget ReleaseImagePushTarget) []ReleaseImagePullTarget {
 	pullTargets := make([]ReleaseImagePullTarget, len(pushTarget.Tags))
-	for i := range pushTarget.Tags {
+	for i, tag := range pushTarget.Tags {
 		pullTargets[i] = ReleaseImagePullTarget{
 			ImageTarget: ImageTarget{
-				Name:      pushTarget.Name,
-				Kind:      pushTarget.Kind,
-				Protocol:  pushTarget.Protocol,
-				BaseURL:   withTrailingSlash(pushTarget.BaseURL),
-				Namespace: withTrailingSlash(pushTarget.Namespace),
-				Tags:      pushTarget.Tags,
+				Name:          pushTarget.Name,
+				Kind:          pushTarget.Kind,
+				Protocol:      pushTarget.Protocol,
+				BaseURL:       withTrailingSlash(pushTarget.BaseURL),
+				Namespace:     withTrailingSlash(pushTarget.Namespace),
+				Tags:          []string{tag},
+				CredentialRef: pushTarget.CredentialRef,
 			},
 		}
 	}

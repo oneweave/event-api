@@ -17,7 +17,9 @@ type PlatformProfile string
 const (
 	PlatformProfileCoreServiceBroker     PlatformProfile = "ow-core-service-broker"
 	PlatformProfileCoreServiceController PlatformProfile = "ow-core-service-controller"
-	PlatformProfileTenantUnprivileged    PlatformProfile = "ow-tenant-unpriviledged-service"
+	PlatformProfileTenantUnprivileged    PlatformProfile = "ow-tenant-unprivileged-service"
+	// Deprecated: Use PlatformProfileTenantUnprivileged instead.
+	PlatformProfileTenantUnprivilegedLegacy PlatformProfile = "ow-tenant-unpriviledged-service"
 )
 
 type PluginManifestMetadata struct {
@@ -58,12 +60,13 @@ func NewPluginManifestEventDescriptor() PluginManifestEventDescriptor {
 type PluginManifestDependency struct {
 	Name     string  `json:"name" bson:"name" validate:"required"`
 	Version  *string `json:"version,omitempty" bson:"version,omitempty"`
-	Required bool    `json:"required" bson:"required" validate:"required"`
+	Required *bool   `json:"required,omitempty" bson:"required,omitempty" validate:"required"`
 }
 
 func NewPluginManifestDependency() PluginManifestDependency {
+	required := true
 	return PluginManifestDependency{
-		Required: true,
+		Required: &required,
 	}
 }
 
@@ -206,7 +209,7 @@ func NewPluginManifestDependencies() PluginManifestDependencies {
 
 type PluginManifestPermissions struct {
 	DataAccess      PluginManifestPermissionDataAccess `json:"dataAccess" bson:"data_access" validate:"required"`
-	PlatformProfile PlatformProfile                    `json:"platformProfile" bson:"platform_profile" validate:"required,oneof=ow-core-service-broker ow-core-service-controller ow-tenant-unpriviledged-service"`
+	PlatformProfile PlatformProfile                    `json:"platformProfile" bson:"platform_profile" validate:"required,oneof=ow-core-service-broker ow-core-service-controller ow-tenant-unprivileged-service ow-tenant-unpriviledged-service"`
 }
 
 func NewPluginManifestPermissions() PluginManifestPermissions {
@@ -253,7 +256,7 @@ type PluginManifestSpec struct {
 	Permissions     PluginManifestPermissions   `json:"permissions" bson:"permissions" validate:"required"`
 	Configuration   PluginManifestConfiguration `json:"configuration" bson:"configuration" validate:"required"`
 	ImagePullTarget ReleaseImagePullTarget      `json:"imagePullTarget" bson:"image_pull_target" validate:"required"`
-	Observability   PluginManifestObservability `json:"observability" bson:"observability" validate:"required"`
+	Observability   PluginManifestObservability `json:"observability" bson:"observability"`
 }
 
 func NewPluginManifestSpec() PluginManifestSpec {

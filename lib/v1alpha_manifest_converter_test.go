@@ -1,8 +1,10 @@
 package lib
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	a "github.com/stretchr/testify/assert"
@@ -411,4 +413,90 @@ spec:
 	assert.Equal("optional-service", internal.Spec.Dependencies.Services[0].Name)
 	req.NotNil(internal.Spec.Dependencies.Services[0].Required)
 	assert.False(*internal.Spec.Dependencies.Services[0].Required)
+}
+
+func TestParseAndConvertManifest_DNS1123MetadataValidation(t *testing.T) {
+	pullTarget := testImagePullTarget()
+
+	t.Run("accepts valid RFC 1123 DNS labels in metadata", func(t *testing.T) {
+		validCases := []struct {
+			namespace string
+			name      string
+		}{
+			{namespace: "a", name: "1"},
+			{namespace: "tenant-a", name: "orders-service"},
+			{namespace: strings.Repeat("n", 63), name: strings.Repeat("s", 63)},
+		}
+
+		for _, tc := range validCases {
+			yamlData := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: %q
+  name: %q
+  version: "1.0.0"
+spec: {}
+`, tc.namespace, tc.name))
+
+			internal, err := ParseAndConvertManifest(yamlData, pullTarget)
+			require.NoError(t, err, "expected valid metadata namespace=%q name=%q", tc.namespace, tc.name)
+			a.Equal(t, tc.namespace, internal.Metadata.Namespace)
+			a.Equal(t, tc.name, internal.Metadata.Name)
+		}
+	})
+
+	t.Run("rejects injected GCP resource path in metadata.name", func(t *testing.T) {
+		injectedYAML := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: projects/other-project/locations/us-central1/services/canary-core-svc
+  version: "1.0.0"
+spec: {}
+`)
+		_, err := ParseAndConvertManifest(injectedYAML, pullTarget)
+		require.Error(t, err)
+		a.Contains(t, err.Error(), "dns1123label")
+	})
+
+	t.Run("rejects invalid metadata namespace and name values", func(t *testing.T) {
+		invalidValues := []string{
+			"projects/other-project/locations/us-central1/services/canary-core-svc",
+			"../traversal",
+			"UpperCase",
+			"-leading-hyphen",
+			"trailing-hyphen-",
+			"has.dot",
+			"has space",
+			strings.Repeat("a", 64),
+		}
+
+		for _, invalid := range invalidValues {
+			badNameYAML := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: %q
+  version: "1.0.0"
+spec: {}
+`, invalid))
+			_, err := ParseAndConvertManifest(badNameYAML, pullTarget)
+			a.Error(t, err, "expected validation error for metadata.name=%q", invalid)
+
+			badNamespaceYAML := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: %q
+  name: valid-service
+  version: "1.0.0"
+spec: {}
+`, invalid))
+			_, err = ParseAndConvertManifest(badNamespaceYAML, pullTarget)
+			a.Error(t, err, "expected validation error for metadata.namespace=%q", invalid)
+		}
+	})
 }

@@ -4,17 +4,27 @@ import (
 	"fmt"
 	"log"
 	"reflect"
+	"regexp"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/go-playground/validator/v10"
 	eventid "github.com/oneweave/event-id"
 )
 
-var defaultValidator = validator.New(validator.WithRequiredStructEnabled())
+var (
+	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
+	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+)
 
 func init() {
 	_ = defaultValidator.RegisterValidation("eventid", ValidateEventID)
 	_ = defaultValidator.RegisterValidation("notnil", ValidateNotNil)
+	_ = defaultValidator.RegisterValidation("dns1123label", ValidateDNS1123Label)
+}
+
+// ValidateDNS1123Label validates that a string is a valid RFC 1123 DNS label.
+func ValidateDNS1123Label(fl validator.FieldLevel) bool {
+	return dns1123LabelRegex.MatchString(fl.Field().String())
 }
 
 // ValidateEventID validates that a string is a valid event-id.

@@ -2,6 +2,7 @@ package lib
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -360,5 +361,80 @@ func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
 
 		err = ValidateStruct(&deserialized)
 		assert.NoError(err)
+	})
+}
+
+type DNS1123LabelStruct struct {
+	Label string `json:"label" validate:"required,dns1123label"`
+}
+
+func TestValidateDNS1123Label(t *testing.T) {
+	t.Run("accepts valid RFC 1123 DNS labels", func(t *testing.T) {
+		assert := a.New(t)
+		validLabels := []string{
+			"a",
+			"1",
+			"ab",
+			"a1",
+			"example",
+			"tenant-a",
+			"example-service",
+			"svc-123-prod",
+			strings.Repeat("a", 63),
+		}
+		for _, label := range validLabels {
+			err := ValidateStruct(DNS1123LabelStruct{Label: label})
+			assert.NoError(err, "expected valid DNS label: %q", label)
+		}
+	})
+
+	t.Run("rejects invalid RFC 1123 DNS labels", func(t *testing.T) {
+		assert := a.New(t)
+		invalidLabels := []string{
+			"",
+			"-leading-hyphen",
+			"trailing-hyphen-",
+			"Uppercase",
+			"myService",
+			"with.dot",
+			"with_underscore",
+			"with space",
+			"../traversal",
+			"a/b",
+			"projects/other-project/locations/us-central1/services/canary-core-svc",
+			strings.Repeat("a", 64),
+		}
+		for _, label := range invalidLabels {
+			err := ValidateStruct(DNS1123LabelStruct{Label: label})
+			assert.Error(err, "expected invalid DNS label to fail: %q", label)
+		}
+	})
+
+	t.Run("ParseAndValidate rejects injected GCP resource path in PluginManifest", func(t *testing.T) {
+		assert := a.New(t)
+		validID, err := eventid.New("evt")
+		require.NoError(t, err)
+
+		manifest := NewPluginManifest()
+		manifest.Metadata.Namespace = "tenant-a"
+		manifest.Metadata.Name = "projects/other-project/locations/us-central1/services/canary-core-svc"
+		manifest.Metadata.Version = "1.0.0"
+		manifest.Spec.ImagePullTarget.Name = "test-image"
+		manifest.Spec.ImagePullTarget.BaseURL = "gcr.io/"
+		manifest.Spec.ImagePullTarget.Namespace = "my-project/"
+		manifest.Spec.ImagePullTarget.Tags = []string{"latest"}
+
+		event := cloudevents.NewEvent()
+		event.SetID(validID)
+		event.SetSource("test-source")
+		event.SetSubject("tenant-a/service")
+		event.SetType("test.manifest.v1")
+		event.SetTime(time.Now().UTC())
+		event.SetDataSchema("https://oneweave.io/schemas/test.manifest.v1")
+		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, manifest))
+
+		_, err = ParseAndValidate[PluginManifest](event)
+		assert.Error(err)
+		assert.Contains(err.Error(), "dns1123label")
 	})
 }

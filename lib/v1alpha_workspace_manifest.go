@@ -5,7 +5,7 @@ const (
 )
 
 type WorkspaceService struct {
-	Name             string  `json:"name" bson:"name" validate:"required"`
+	Name             string  `json:"name" bson:"name" validate:"required,dns1123label"`
 	Path             string  `json:"path" bson:"path" validate:"required"`
 	ManifestFilePath *string `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitempty"`
 }

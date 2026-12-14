@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.1.0](https://github.com/oneweave/event-api/compare/v2.0.0...v2.1.0) (2026-12-14)
+
+
+### Features
+
+* **lib:** harden envelope helpers with subject propagation, sibling cloning, and canonical dataschema fallback ([6be63d2](https://github.com/oneweave/event-api/commit/6be63d28f0dd4d51dc7b587b2e4307a16c24d19d))
+* **lib:** harden envelope helpers with subject propagation, sibling cloning, and canonical dataschema fallback ([ee5e190](https://github.com/oneweave/event-api/commit/ee5e190adaefebb28dd597452aa65139b043538d))
+* **manifest:** add optional openApiRef and asyncApiRef fields ([9bb7316](https://github.com/oneweave/event-api/commit/9bb7316fefacf34972d34fe7deb19da7cbafe0a4))
+
 ## [2.0.0](https://github.com/oneweave/event-api/compare/v1.25.0...v2.0.0) (2026-12-14)
 
 

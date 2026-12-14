@@ -160,6 +160,54 @@ func TestWorkspaceManifestValidation_Invalid(t *testing.T) {
 				return manifest
 			}(),
 		},
+		{
+			name: "service name contains gcp resource path",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "projects/other-project/locations/us-central1/services/canary-core-svc",
+						Path: "services/app",
+					},
+				}
+				return manifest
+			}(),
+		},
+		{
+			name: "service name contains traversal segment",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "../app",
+						Path: "services/app",
+					},
+				}
+				return manifest
+			}(),
+		},
+		{
+			name: "service name contains uppercase letters",
+			manifest: func() WorkspaceManifest {
+				manifest := NewWorkspaceManifest()
+				manifest.Metadata.Namespace = "test-ns"
+				manifest.Metadata.Name = "test-workspace"
+				manifest.Metadata.Version = "1.0.0"
+				manifest.Spec.Services = []WorkspaceService{
+					{
+						Name: "MyApp",
+						Path: "services/app",
+					},
+				}
+				return manifest
+			}(),
+		},
 	}
 
 	for _, tt := range tests {

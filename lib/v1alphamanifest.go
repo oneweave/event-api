@@ -23,8 +23,8 @@ const (
 )
 
 type PluginManifestMetadata struct {
-	Namespace   string            `json:"namespace" bson:"namespace" validate:"required"`
-	Name        string            `json:"name" bson:"name" validate:"required"`
+	Namespace   string            `json:"namespace" bson:"namespace" validate:"required,dns1123label"`
+	Name        string            `json:"name" bson:"name" validate:"required,dns1123label"`
 	Version     string            `json:"version" bson:"version" validate:"required"`
 	Description *string           `json:"description,omitempty" bson:"description,omitempty"`
 	Owner       *string           `json:"owner,omitempty" bson:"owner,omitempty"`

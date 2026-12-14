@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"strings"
 	"unicode"
 
@@ -29,17 +30,24 @@ func isMissingDataschemaWarningMode() bool {
 }
 
 var (
-	defaultValidator = validator.New(validator.WithRequiredStructEnabled())
-	cgnatPrefix      = netip.MustParsePrefix("100.64.0.0/10")
-	thisNetPrefix    = netip.MustParsePrefix("0.0.0.0/8")
+	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
+	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
+	thisNetPrefix     = netip.MustParsePrefix("0.0.0.0/8")
 )
 
 func init() {
 	_ = defaultValidator.RegisterValidation("eventid", ValidateEventID)
 	_ = defaultValidator.RegisterValidation("notnil", ValidateNotNil)
+	_ = defaultValidator.RegisterValidation("dns1123label", ValidateDNS1123Label)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
 	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
+}
+
+// ValidateDNS1123Label validates that a string is a valid RFC 1123 DNS label.
+func ValidateDNS1123Label(fl validator.FieldLevel) bool {
+	return dns1123LabelRegex.MatchString(fl.Field().String())
 }
 
 // ValidateEventID validates that a string is a valid event-id.

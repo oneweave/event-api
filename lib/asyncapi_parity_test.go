@@ -247,6 +247,10 @@ func goFieldCountsAsRequired(f goFieldInfo) bool {
 			return true
 		}
 	}
+	// Non-pointer bool fields are always serialized in JSON (false is a valid value and cannot use validate:"required").
+	if f.FieldType.Kind() == reflect.Bool {
+		return true
+	}
 	// Empty structs (e.g., LivenessRequestedData) are always serialized as {} in JSON.
 	if isEmptyStruct(f.FieldType) {
 		return true
@@ -285,7 +289,8 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 
 		// EventID reference parity
 		isEventID := propSchema.Ref == "#/components/schemas/EventID"
-		hasEventIDTag := hasToken(gf.ValidateToks, "eventid")
+		_, hasEventIDPrefix := hasTokenPrefix(gf.ValidateToks, "eventid=")
+		hasEventIDTag := hasToken(gf.ValidateToks, "eventid") || hasEventIDPrefix
 		if isEventID && !hasEventIDTag {
 			errs = append(errs, fmt.Sprintf("%s.%s: references EventID in asyncapi.yaml but Go field %s lacks eventid validator (validate=%q)", schemaName, propName, gf.GoName, gf.ValidateTag))
 		}
@@ -329,7 +334,7 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 				errs = append(errs, fmt.Sprintf("%s.%s: format=date-time in asyncapi.yaml but Go field %s lacks datetime= validator", schemaName, propName, gf.GoName))
 			}
 		case "uri":
-			if !hasToken(gf.ValidateToks, "uri") && !hasToken(gf.ValidateToks, "url") {
+			if !hasToken(gf.ValidateToks, "uri") && !hasToken(gf.ValidateToks, "url") && !hasToken(gf.ValidateToks, "http_url") {
 				errs = append(errs, fmt.Sprintf("%s.%s: format=uri in asyncapi.yaml but Go field %s lacks uri/url validator", schemaName, propName, gf.GoName))
 			}
 		case "email":
@@ -364,7 +369,7 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 			errs = append(errs, fmt.Sprintf("%s.%s: Go field %s has undocumented alphanum validator", schemaName, propName, gf.GoName))
 		}
 		if resolvedProp.Items != nil && resolvedProp.Items.Format == "uri" {
-			if !hasToken(gf.ValidateToks, "uri") && !hasToken(gf.ValidateToks, "url") {
+			if !hasToken(gf.ValidateToks, "uri") && !hasToken(gf.ValidateToks, "url") && !hasToken(gf.ValidateToks, "http_url") {
 				errs = append(errs, fmt.Sprintf("%s.%s: items format=uri in asyncapi.yaml but Go field %s lacks uri/url validator", schemaName, propName, gf.GoName))
 			}
 		}

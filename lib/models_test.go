@@ -70,11 +70,14 @@ func TestReleaseSourceBuildArg(t *testing.T) {
 		assert.NoError(ValidateStruct(&arg))
 	})
 
-	t.Run("non-alphanumeric name fails validation", func(t *testing.T) {
+	t.Run("empty name fails validation while underscores are allowed", func(t *testing.T) {
 		assert := a.New(t)
 
 		arg := NewReleaseSourceBuildArg()
-		arg.Name = "BUILD_ENV"
+		arg.Name = "GO_VERSION"
+		assert.NoError(ValidateStruct(&arg))
+
+		arg.Name = ""
 		assert.Error(ValidateStruct(&arg))
 	})
 }
@@ -264,7 +267,7 @@ func TestReleaseSource(t *testing.T) {
 		src.Repository.URL = "https://github.com/oneweave/example.git"
 		src.SourceRevision = "main"
 		src.BuildArgs = []ReleaseSourceBuildArg{
-			{Name: "INVALID_ARG_NAME"},
+			{Name: ""},
 		}
 		assert.Error(ValidateStruct(&src))
 	})

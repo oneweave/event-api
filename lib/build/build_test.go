@@ -13,9 +13,10 @@ import (
 
 func validReleaseSource() lib.ReleaseSource {
 	val := "1.26"
+	ref := "refs/heads/main"
 	src := lib.NewReleaseSource()
 	src.Repository.URL = "https://github.com/oneweave/example.git"
-	src.SourceRevisionRef = "refs/heads/main"
+	src.SourceRevisionRef = &ref
 	src.SourceRevision = "abc1234"
 	src.BuildArgs = []lib.ReleaseSourceBuildArg{
 		{Name: "GO_VERSION", Value: &val},
@@ -72,7 +73,8 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 
 		var decoded build.ArtifactBuildRequestedData
 		require.NoError(t, json.Unmarshal(raw, &decoded))
-		assert.Equal("refs/heads/main", decoded.ReleaseSource.SourceRevisionRef)
+		require.NotNil(t, decoded.ReleaseSource.SourceRevisionRef)
+		assert.Equal("refs/heads/main", *decoded.ReleaseSource.SourceRevisionRef)
 		assert.Equal("GO_VERSION", decoded.ReleaseSource.BuildArgs[0].Name)
 		assert.NoError(lib.ValidateStruct(&decoded))
 

@@ -1,3 +1,3 @@
 #!/bin/bash
 
-go test ./lib/... -timeout 10s -cover -v
+go test -race -count=1 ./lib/... -timeout 30s -cover -v

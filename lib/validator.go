@@ -56,6 +56,7 @@ func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 		return incomingData, fmt.Errorf("validate %s envelope: %w", event.Type(), err)
 	}
 	err = event.DataAs(&incomingData)
+	if err != nil {
 		log.Printf("failed to decode event source=%s id=%s: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("decode %s payload: %w", event.Type(), err)
 	}

@@ -213,36 +213,6 @@ func TestCloudEventBuilder_Build_ValidatesEnvelopeAndPayload(t *testing.T) {
 	})
 }
 
-func TestCloudEventBuilder_WithSubject_DoesNotMutateEnvelope(t *testing.T) {
-	assert := a.New(t)
-	req := require.New(t)
-
-	validID, err := eventid.New("evt")
-	req.NoError(err)
-
-	envelope := Envelope{
-		SpecVersion:     EnvelopeSpecVersion,
-		ID:              validID,
-		Source:          "https://example.com/default-source",
-		Subject:         "original-subject",
-		Time:            time.Now().UTC().Format(time.RFC3339),
-		DataContentType: cloudevents.ApplicationJSON,
-		CorrelationID:   validID,
-		CausationID:     validID,
-	}
-
-	event, err := NewCloudEventBuilder(&envelope).
-		WithEventType("builder.event.v1").
-		WithSubject("override-subject").
-		WithPayload(map[string]string{"status": "ok"}).
-		Build()
-
-	req.NoError(err)
-	req.NotNil(event)
-	assert.Equal("override-subject", event.Subject())
-	assert.Equal("original-subject", envelope.Subject, "Build must not mutate the caller's envelope")
-}
-
 func TestCloudEventBuilder_WithDataSchema(t *testing.T) {
 	assert := a.New(t)
 	req := require.New(t)

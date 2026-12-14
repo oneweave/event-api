@@ -60,8 +60,12 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Data.BrokerID = brokerID
 		ev.Data.ServiceID = serviceID
 		ev.Data.ServiceVersionHash = validSHA256
-		ev.Data.Manifest = validManifest()
 
+		// Optional manifest defaults to nil and passes validation.
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		m := validManifest()
+		ev.Data.Manifest = &m
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
 

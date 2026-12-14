@@ -87,16 +87,6 @@ func TestParseAndValidate(t *testing.T) {
 	validCausationID, err := eventid.New("evt")
 	require.NoError(t, err)
 
-	newValidEvent := func(t *testing.T, payload any) cloudevents.Event {
-		t.Helper()
-		event := cloudevents.NewEvent()
-		event.SetID(validID)
-		event.SetSource("test-source")
-		event.SetType("test.event.v1")
-		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
-		return event
-	}
-
 	newValidEvent := func(payload any) cloudevents.Event {
 		event := cloudevents.NewEvent()
 		event.SetID(validID)
@@ -105,8 +95,7 @@ func TestParseAndValidate(t *testing.T) {
 		event.SetType("test.event.v1")
 		event.SetTime(time.Now().UTC())
 		event.SetDataSchema("https://oneweave.io/schemas/test.event.v1")
-		err := event.SetData(cloudevents.ApplicationJSON, payload)
-		assert.NoError(err)
+		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
 		return event
 	}
 
@@ -143,6 +132,7 @@ func TestParseAndValidate(t *testing.T) {
 	})
 
 	t.Run("rejects empty dataschema", func(t *testing.T) {
+		assert := a.New(t)
 		payload := TestStruct{
 			ID:    validID,
 			Email: "hello@oneweave.io",
@@ -155,6 +145,7 @@ func TestParseAndValidate(t *testing.T) {
 	})
 
 	t.Run("rejects invalid envelope attributes", func(t *testing.T) {
+		assert := a.New(t)
 		payload := TestStruct{
 			ID:    validID,
 			Email: "hello@oneweave.io",
@@ -167,6 +158,7 @@ func TestParseAndValidate(t *testing.T) {
 	})
 
 	t.Run("rejects invalid correlationid extension", func(t *testing.T) {
+		assert := a.New(t)
 		payload := TestStruct{
 			ID:    validID,
 			Email: "hello@oneweave.io",
@@ -179,10 +171,12 @@ func TestParseAndValidate(t *testing.T) {
 	})
 
 	t.Run("accepts GO_VERSION build argument and preserves sourceRevisionRef", func(t *testing.T) {
+		assert := a.New(t)
 		val := "1.26"
+		ref := "refs/heads/main"
 		src := NewReleaseSource()
 		src.Repository.URL = "https://github.com/oneweave/example.git"
-		src.SourceRevisionRef = "refs/heads/main"
+		src.SourceRevisionRef = &ref
 		src.SourceRevision = "abc1234"
 		src.BuildArgs = []ReleaseSourceBuildArg{
 			{Name: "GO_VERSION", Value: &val},
@@ -191,7 +185,8 @@ func TestParseAndValidate(t *testing.T) {
 
 		decoded, err := ParseAndValidate[ReleaseSource](event)
 		assert.NoError(err)
-		assert.Equal("refs/heads/main", decoded.SourceRevisionRef)
+		require.NotNil(t, decoded.SourceRevisionRef)
+		assert.Equal("refs/heads/main", *decoded.SourceRevisionRef)
 		assert.Len(decoded.BuildArgs, 1)
 		assert.Equal("GO_VERSION", decoded.BuildArgs[0].Name)
 	})
@@ -279,7 +274,7 @@ func TestParseAndValidate(t *testing.T) {
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := newValidEvent(t, payload)
+		event := newValidEvent(payload)
 		event.SetExtension(CorrelationIdExtensionKey, "not-an-event-id")
 
 		_, err := ParseAndValidate[TestStruct](event)
@@ -292,7 +287,7 @@ func TestParseAndValidate(t *testing.T) {
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := newValidEvent(t, payload)
+		event := newValidEvent(payload)
 		event.SetExtension(CorrelationIdExtensionKey, int32(123))
 
 		_, err := ParseAndValidate[TestStruct](event)
@@ -305,7 +300,7 @@ func TestParseAndValidate(t *testing.T) {
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := newValidEvent(t, payload)
+		event := newValidEvent(payload)
 		event.SetExtension(CausationIdExtensionKey, "not-an-event-id")
 
 		_, err := ParseAndValidate[TestStruct](event)
@@ -318,7 +313,7 @@ func TestParseAndValidate(t *testing.T) {
 			ID:    validID,
 			Email: "hello@oneweave.io",
 		}
-		event := newValidEvent(t, payload)
+		event := newValidEvent(payload)
 		event.SetExtension(CausationIdExtensionKey, int32(456))
 
 		_, err := ParseAndValidate[TestStruct](event)

@@ -363,6 +363,12 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 		if resolvedProp.Pattern == "/$" && !hasToken(gf.ValidateToks, "endswith=/") {
 			errs = append(errs, fmt.Sprintf("%s.%s: trailing-slash pattern in asyncapi.yaml but Go field %s lacks endswith=/ validator", schemaName, propName, gf.GoName))
 		}
+		if hasToken(gf.ValidateToks, "dns1123label") && resolvedProp.Pattern != "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" {
+			errs = append(errs, fmt.Sprintf("%s.%s: Go field %s has undocumented dns1123label validator", schemaName, propName, gf.GoName))
+		}
+		if resolvedProp.Pattern == "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" && !hasToken(gf.ValidateToks, "dns1123label") {
+			errs = append(errs, fmt.Sprintf("%s.%s: dns1123label pattern in asyncapi.yaml but Go field %s lacks dns1123label validator", schemaName, propName, gf.GoName))
+		}
 		if resolvedProp.MinItems > 0 {
 			expectedMin := fmt.Sprintf("min=%d", resolvedProp.MinItems)
 			if !hasToken(gf.ValidateToks, expectedMin) {
@@ -1434,4 +1440,22 @@ func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
 		schema := compileAsyncAPISchema(t, compiler, "PluginManifestRestEndpoint")
 		a.Error(t, validateValueAgainstSchema(t, schema, ep))
 	})
+}
+
+func TestAsyncAPI_CanonicalDataSchemaRegistryParity(t *testing.T) {
+	doc := loadAsyncAPIDoc(t)
+	checked := 0
+	for schemaName, schema := range doc.Schemas {
+		typeProp, ok := schema.Properties["type"]
+		if !ok || len(typeProp.Enum) == 0 {
+			continue
+		}
+		for _, eventType := range typeProp.Enum {
+			got, exists := lib.DefaultDataSchema(eventType)
+			require.True(t, exists, "asyncapi schema %s event type %q missing from lib.DefaultDataSchema", schemaName, eventType)
+			a.Equal(t, lib.DefaultDataSchemaPrefix+eventType, got)
+			checked++
+		}
+	}
+	require.GreaterOrEqual(t, checked, 38, "expected all canonical AsyncAPI event types to be verified")
 }

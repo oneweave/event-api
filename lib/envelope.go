@@ -54,6 +54,7 @@ func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 		envelope.CorrelationID = correlationID
 	}
 	envelope.CausationID = event.ID()
+	envelope.Subject = event.Subject()
 	// we expect type to be set by the sender
 	return envelope
 }
@@ -66,6 +67,22 @@ func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	envelope := NewEnvelope()
 	envelope.CorrelationID = fromEnvelope.CorrelationID
 	envelope.CausationID = fromEnvelope.ID
+	envelope.Dataschema = fromEnvelope.Dataschema
+	envelope.Source = fromEnvelope.Source
+	envelope.Subject = fromEnvelope.Subject
+	// we expect type to be set by the sender
+	return envelope
+}
+
+// CloneSiblingEnvelope creates a new Envelope by cloning metadata from an
+// existing (typically unpublished) template Envelope while generating a fresh
+// event ID and timestamp and preserving both CorrelationID and CausationID.
+// Use this when emitting one or more sibling events caused by the same
+// incoming event.
+func CloneSiblingEnvelope(fromEnvelope Envelope) Envelope {
+	envelope := NewEnvelope()
+	envelope.CorrelationID = fromEnvelope.CorrelationID
+	envelope.CausationID = fromEnvelope.CausationID
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject

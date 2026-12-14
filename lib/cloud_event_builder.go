@@ -21,6 +21,11 @@ func NewCloudEventFromEnvelope(envelope *Envelope, eventType, eventSource, datas
 	if dataschema != "" {
 		env.Dataschema = dataschema
 	}
+	if env.Dataschema == "" {
+		if fallback, ok := DefaultDataSchema(eventType); ok {
+			env.Dataschema = fallback
+		}
+	}
 
 	if err := ValidateStruct(&env); err != nil {
 		log.Printf("failed to validate envelope type=%s id=%s: %v", eventType, env.ID, err)

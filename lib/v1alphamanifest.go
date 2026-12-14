@@ -23,8 +23,8 @@ const (
 )
 
 type PluginManifestMetadata struct {
-	Namespace   string            `json:"namespace" bson:"namespace" validate:"required"`
-	Name        string            `json:"name" bson:"name" validate:"required"`
+	Namespace   string            `json:"namespace" bson:"namespace" validate:"required,dns1123label"`
+	Name        string            `json:"name" bson:"name" validate:"required,dns1123label"`
 	Version     string            `json:"version" bson:"version" validate:"required"`
 	Description *string           `json:"description,omitempty" bson:"description,omitempty"`
 	Owner       *string           `json:"owner,omitempty" bson:"owner,omitempty"`
@@ -103,18 +103,6 @@ func NewPluginManifestEnvironmentVariableFromSecret() PluginManifestEnvironmentV
 	return PluginManifestEnvironmentVariableFromSecret{
 		Version: "latest",
 	}
-}
-
-type PluginManifestArtifactRegistry struct {
-	Kind          string  `json:"kind" bson:"kind" validate:"required,oneof=oci-registry"`
-	Protocol      string  `json:"protocol" bson:"protocol" validate:"required,oneof=oci https"`
-	BaseURL       string  `json:"baseUrl" bson:"base_url" validate:"required"`
-	Namespace     string  `json:"namespace" bson:"namespace" validate:"required"`
-	CredentialRef *string `json:"credentialRef,omitempty" bson:"credential_ref,omitempty"`
-}
-
-func NewPluginManifestArtifactRegistry() PluginManifestArtifactRegistry {
-	return PluginManifestArtifactRegistry{Kind: "oci-registry", Protocol: "oci"}
 }
 
 type PluginManifestResources struct {

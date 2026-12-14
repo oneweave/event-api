@@ -625,3 +625,21 @@ func TestAsyncAPIParity_DetectsMismatches(t *testing.T) {
 		assert.Contains(strings.Join(errs, "\n"), "lacks email validator")
 	})
 }
+
+func TestAsyncAPI_CanonicalDataSchemaRegistryParity(t *testing.T) {
+	doc := loadAsyncAPIDoc(t)
+	checked := 0
+	for schemaName, schema := range doc.Schemas {
+		typeProp, ok := schema.Properties["type"]
+		if !ok || len(typeProp.Enum) == 0 {
+			continue
+		}
+		for _, eventType := range typeProp.Enum {
+			got, exists := lib.DefaultDataSchema(eventType)
+			require.True(t, exists, "asyncapi schema %s event type %q missing from lib.DefaultDataSchema", schemaName, eventType)
+			a.Equal(t, lib.DefaultDataSchemaPrefix+eventType, got)
+			checked++
+		}
+	}
+	require.GreaterOrEqual(t, checked, 38, "expected all canonical AsyncAPI event types to be verified")
+}

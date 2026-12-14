@@ -298,3 +298,76 @@ func TestCloudEventBuilder_Build_MissingRequiredFields(t *testing.T) {
 		assert.Error(err)
 	})
 }
+
+func TestCloudEventBuilder_DataSchemaResolutionPrecedence(t *testing.T) {
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	baseEnvelope := func() Envelope {
+		return Envelope{
+			SpecVersion:     EnvelopeSpecVersion,
+			ID:              validID,
+			Source:          "oneweave://europe-west3.artifact-registry",
+			Subject:         "rel_01g8z000000000000000000001",
+			Time:            time.Now().UTC().Format(time.RFC3339),
+			DataContentType: cloudevents.ApplicationJSON,
+		}
+	}
+
+	t.Run("falls back to canonical event-type schema registry when dataschema omitted", func(t *testing.T) {
+		assert := a.New(t)
+		env := baseEnvelope()
+
+		event, err := NewCloudEventBuilder(&env).
+			WithEventType("artifact.release.requested.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		assert.Equal("uri://oneweave/schemas/events/artifact.release.requested.v1", event.DataSchema())
+		assert.Empty(env.Dataschema, "must not mutate caller envelope dataschema")
+	})
+
+	t.Run("prefers envelope dataschema over canonical fallback", func(t *testing.T) {
+		assert := a.New(t)
+		env := baseEnvelope()
+		env.Dataschema = "uri://oneweave/schemas/custom/from-envelope"
+
+		event, err := NewCloudEventBuilder(&env).
+			WithEventType("artifact.release.requested.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		assert.Equal("uri://oneweave/schemas/custom/from-envelope", event.DataSchema())
+	})
+
+	t.Run("prefers explicit builder dataschema over envelope and canonical fallback", func(t *testing.T) {
+		assert := a.New(t)
+		env := baseEnvelope()
+		env.Dataschema = "uri://oneweave/schemas/custom/from-envelope"
+
+		event, err := NewCloudEventBuilder(&env).
+			WithEventType("artifact.release.requested.v1").
+			WithDataSchema("uri://oneweave/schemas/custom/explicit").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		assert.Equal("uri://oneweave/schemas/custom/explicit", event.DataSchema())
+	})
+
+	t.Run("rejects unknown event type when dataschema is omitted", func(t *testing.T) {
+		env := baseEnvelope()
+
+		_, err := NewCloudEventBuilder(&env).
+			WithEventType("unknown.custom.event.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		a.Error(t, err)
+	})
+}

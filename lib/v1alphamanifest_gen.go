@@ -150,7 +150,7 @@ func NewPluginManifestDependency() PluginManifestDependency {
 
 type PluginManifestPermissions struct {
 	DataAccess      PluginManifestPermissionDataAccess `json:"dataAccess" bson:"data_access" validate:"required"`
-	PlatformProfile PlatformProfile                    `json:"platformProfile" bson:"platform_profile" validate:"required,oneof=ow-core-service-broker ow-core-service-controller ow-tenant-unprivileged-service ow-tenant-unpriviledged-service"`
+	PlatformProfile PlatformProfile                    `json:"platformProfile" bson:"platform_profile" validate:"required,oneof=ow-core-service-broker ow-core-service-controller ow-tenant-unprivileged-service"`
 }
 
 func NewPluginManifestPermissions() PluginManifestPermissions {

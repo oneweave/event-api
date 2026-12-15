@@ -1314,7 +1314,6 @@ components:
             - ow-core-service-broker
             - ow-core-service-controller
             - ow-tenant-unprivileged-service
-            - ow-tenant-unpriviledged-service
 
     PluginManifestPermissionDataAccess:
       x-go-file: v1alphamanifest

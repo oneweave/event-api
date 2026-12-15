@@ -378,12 +378,12 @@ func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	})
 }
 
-func TestPluginManifestPermissions_LegacyAliasAccepted(t *testing.T) {
+func TestPluginManifestPermissions_LegacyMisspelledRejected(t *testing.T) {
 	assert := a.New(t)
 
 	perms := NewPluginManifestPermissions()
-	perms.PlatformProfile = PlatformProfileTenantUnprivilegedLegacy
-	assert.NoError(ValidateStruct(&perms))
+	perms.PlatformProfile = PlatformProfile("ow-tenant-unpriviledged-service")
+	assert.Error(ValidateStruct(&perms))
 
 	perms.PlatformProfile = PlatformProfileTenantUnprivileged
 	assert.NoError(ValidateStruct(&perms))

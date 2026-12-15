@@ -39,8 +39,7 @@ func ParseAndConvertManifest(data []byte, imagePullTarget ReleaseImagePullTarget
 	if ext.Spec.Permissions != nil {
 		profile := ext.Spec.Permissions.PlatformProfile
 		if profile != "" &&
-			profile != PlatformProfileTenantUnprivileged &&
-			profile != PlatformProfileTenantUnprivilegedLegacy {
+			profile != PlatformProfileTenantUnprivileged {
 			return PluginManifest{}, fmt.Errorf("external manifest cannot declare privileged platformProfile %q", profile)
 		}
 	}

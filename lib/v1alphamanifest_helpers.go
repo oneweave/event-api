@@ -13,8 +13,6 @@ const (
 	PlatformProfileCoreServiceBroker     PlatformProfile = "ow-core-service-broker"
 	PlatformProfileCoreServiceController PlatformProfile = "ow-core-service-controller"
 	PlatformProfileTenantUnprivileged    PlatformProfile = "ow-tenant-unprivileged-service"
-	// Deprecated: Use PlatformProfileTenantUnprivileged instead.
-	PlatformProfileTenantUnprivilegedLegacy PlatformProfile = "ow-tenant-unpriviledged-service"
 )
 
 // NewV1AlphaPluginManifest returns a new PluginManifest initialized with v1alpha defaults.

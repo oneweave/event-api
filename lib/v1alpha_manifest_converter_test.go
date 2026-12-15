@@ -375,6 +375,21 @@ spec:
 	assert.Error(err)
 	assert.Contains(err.Error(), "privileged platformProfile")
 
+	// 8b. External manifest specifying legacy misspelled platformProfile rejected
+	legacyMisspelledProfile := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: v1
+spec:
+  permissions:
+    platformProfile: ow-tenant-unpriviledged-service
+`)
+	_, err = ParseAndConvertManifest(legacyMisspelledProfile, pullTarget)
+	assert.Error(err)
+
 	// 9. Invalid injected ImagePullTarget rejected by internal validation
 	validYAML := []byte(`
 apiVersion: oneweave/v1alpha

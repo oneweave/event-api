@@ -907,14 +907,15 @@ func TestSafeRelPathBypassRegression(t *testing.T) {
 		}
 		for _, tc := range individualCases {
 			t.Run(tc.name, func(t *testing.T) {
+				assert := a.New(t)
 				src := NewReleaseSource()
 				src.Repository.URL = "https://github.com/oneweave/example.git"
 				src.SourceRevision = "main"
 				tc.mutate(&src)
 
 				_, parseErr := ParseAndValidate[ReleaseSource](newTestCloudEvent(t, src))
-				a.Error(t, parseErr)
-				a.Contains(t, parseErr.Error(), "safe_relpath")
+				assert.Error(parseErr)
+				assert.Contains(parseErr.Error(), "safe_relpath")
 			})
 		}
 	})

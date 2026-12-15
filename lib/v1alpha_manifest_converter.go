@@ -76,50 +76,13 @@ func normalizeExtPluginManifest(ext *ExtPluginManifest) {
 		v := NewPluginManifestInterfaces()
 		ext.Spec.Interfaces = &v
 	}
-	if ext.Spec.Interfaces.REST.Public == nil {
-		ext.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
-	}
-	if ext.Spec.Interfaces.REST.Internal == nil {
-		ext.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
-	}
-	if ext.Spec.Interfaces.Events.Publishes == nil {
-		ext.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
-	}
-	for i := range ext.Spec.Interfaces.Events.Publishes {
-		if ext.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities == nil {
-			ext.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities = []string{}
-		}
-	}
-	if ext.Spec.Interfaces.Events.Consumes == nil {
-		ext.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
-	}
-	for i := range ext.Spec.Interfaces.Events.Consumes {
-		if ext.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities == nil {
-			ext.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities = []string{}
-		}
-	}
 	if ext.Spec.Dependencies == nil {
 		v := NewPluginManifestDependencies()
 		ext.Spec.Dependencies = &v
 	}
-	if ext.Spec.Dependencies.Services == nil {
-		ext.Spec.Dependencies.Services = []PluginManifestDependency{}
-	}
-	for i := range ext.Spec.Dependencies.Services {
-		if ext.Spec.Dependencies.Services[i].Required == nil {
-			required := true
-			ext.Spec.Dependencies.Services[i].Required = &required
-		}
-	}
 	if ext.Spec.Permissions == nil {
 		v := NewPluginManifestPermissions()
 		ext.Spec.Permissions = &v
-	}
-	if ext.Spec.Permissions.DataAccess.Owns == nil {
-		ext.Spec.Permissions.DataAccess.Owns = []string{}
-	}
-	if ext.Spec.Permissions.DataAccess.DependsOn == nil {
-		ext.Spec.Permissions.DataAccess.DependsOn = []string{}
 	}
 	if ext.Spec.Permissions.PlatformProfile == "" {
 		ext.Spec.Permissions.PlatformProfile = PlatformProfileTenantUnprivileged
@@ -128,19 +91,14 @@ func normalizeExtPluginManifest(ext *ExtPluginManifest) {
 		v := NewPluginManifestConfiguration()
 		ext.Spec.Configuration = &v
 	}
-	if ext.Spec.Configuration.EnvironmentVariables == nil {
-		ext.Spec.Configuration.EnvironmentVariables = []PluginManifestEnvironmentVariable{}
-	}
-	if ext.Spec.Configuration.EnvironmentVariablesFromSecrets == nil {
-		ext.Spec.Configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{}
-	}
-	for i := range ext.Spec.Configuration.EnvironmentVariablesFromSecrets {
-		if ext.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version == "" {
-			ext.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version = "latest"
-		}
-	}
 	if ext.Spec.Observability == nil {
 		v := NewPluginManifestObservability()
 		ext.Spec.Observability = &v
 	}
+	normalizeManifestSections(
+		ext.Spec.Interfaces,
+		ext.Spec.Dependencies,
+		ext.Spec.Permissions,
+		ext.Spec.Configuration,
+	)
 }

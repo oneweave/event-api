@@ -34,6 +34,27 @@ var (
 	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
 	thisNetPrefix     = netip.MustParsePrefix("0.0.0.0/8")
+
+	blockedRepoHostnames = []string{
+		"localhost",
+		"metadata.google.internal",
+		"metadata.goog",
+		"instance-data",
+	}
+
+	blockedRepoHostSuffixes = []string{
+		".internal",
+		".local",
+		".localdomain",
+		".localhost",
+		".home.arpa",
+		".arpa",
+		".corp",
+		".lan",
+		".intranet",
+		".private",
+		".cluster.local",
+	}
 )
 
 func init() {
@@ -228,11 +249,6 @@ func isSafeRepoHost(host string) bool {
 		}
 	}
 
-	normalized := strings.ToLower(strings.TrimSuffix(host, "."))
-	if normalized == "" || normalized == "localhost" || strings.HasSuffix(normalized, ".localhost") {
-		return false
-	}
-
 	if addr, err := netip.ParseAddr(host); err == nil {
 		if addr.Zone() != "" {
 			return false
@@ -252,14 +268,40 @@ func isSafeRepoHost(host string) bool {
 		return true
 	}
 
-	// Reject non-standard numeric/hex/octal IPv4 notations (e.g. 127.1, 0177.0.0.1, 2130706433, 0x7f000001).
-	lastDot := strings.LastIndexByte(normalized, '.')
-	lastLabel := normalized
-	if lastDot >= 0 {
-		lastLabel = normalized[lastDot+1:]
-	}
-	if isNumericOrHexLabel(lastLabel) {
+	if strings.Contains(host, "..") {
 		return false
+	}
+
+	normalized := strings.ToLower(strings.TrimRight(host, "."))
+	if normalized == "" || len(normalized) > 253 {
+		return false
+	}
+
+	labels := strings.Split(normalized, ".")
+	if len(labels) < 2 {
+		return false
+	}
+	for _, label := range labels {
+		if !dns1123LabelRegex.MatchString(label) {
+			return false
+		}
+	}
+
+	// Reject non-standard numeric/hex/octal IPv4 notations (e.g. 127.1, 0177.0.0.1, 2130706433, 0x7f000001).
+	if isNumericOrHexLabel(labels[len(labels)-1]) {
+		return false
+	}
+
+	for _, blocked := range blockedRepoHostnames {
+		if normalized == blocked || strings.HasSuffix(normalized, "."+blocked) {
+			return false
+		}
+	}
+
+	for _, suffix := range blockedRepoHostSuffixes {
+		if strings.HasSuffix(normalized, suffix) {
+			return false
+		}
 	}
 
 	return true

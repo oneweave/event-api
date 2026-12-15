@@ -556,9 +556,13 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "valid https URL", protocol: "https", url: "https://github.com/oneweave/example.git", expectError: false},
 		{name: "valid https URL with port", protocol: "https", url: "https://git.example.com:8443/oneweave/example.git", expectError: false},
 		{name: "valid https URL with public IPv4", protocol: "https", url: "https://93.184.216.34/oneweave/example.git", expectError: false},
+		{name: "valid https URL with public IPv6", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]/oneweave/example.git", expectError: false},
+		{name: "valid https URL with single trailing dot", protocol: "https", url: "https://github.com./oneweave/example.git", expectError: false},
+		{name: "valid https URL with public domain containing internal substring", protocol: "https", url: "https://corp.example.com/oneweave/example.git", expectError: false},
 		{name: "valid ssh URL", protocol: "ssh", url: "ssh://git@github.com/oneweave/example.git", expectError: false},
 		{name: "valid ssh URL with port", protocol: "ssh", url: "ssh://git@github.com:22/oneweave/example.git", expectError: false},
 		{name: "valid SCP-style ssh URL", protocol: "ssh", url: "git@github.com:oneweave/example.git", expectError: false},
+		{name: "valid SCP-style ssh URL with public IPv6", protocol: "ssh", url: "git@[2606:2800:220:1:248:1893:25c8:1946]:oneweave/example.git", expectError: false},
 		{name: "valid git URL", protocol: "git", url: "git://github.com/oneweave/example.git", expectError: false},
 
 		// Scheme mismatches & disallowed schemes
@@ -608,6 +612,54 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "SCP-style SSH with localhost", protocol: "ssh", url: "git@localhost:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with IPv6 loopback", protocol: "ssh", url: "git@[::1]:org/repo.git", expectError: true},
 		{name: "git protocol with private IP", protocol: "git", url: "git://10.1.2.3/org/repo.git", expectError: true},
+
+		// Cloud metadata hostnames across protocols, case, and trailing dots
+		{name: "GCP metadata.google.internal https", protocol: "https", url: "https://metadata.google.internal/computeMetadata/v1/", expectError: true},
+		{name: "GCP metadata.google.internal git", protocol: "git", url: "git://metadata.google.internal/repo.git", expectError: true},
+		{name: "GCP metadata.google.internal ssh URL", protocol: "ssh", url: "ssh://git@metadata.google.internal/repo.git", expectError: true},
+		{name: "GCP metadata.google.internal SCP-style ssh", protocol: "ssh", url: "git@metadata.google.internal:org/repo.git", expectError: true},
+		{name: "GCP metadata.google.internal subdomain", protocol: "https", url: "https://v1.metadata.google.internal/repo.git", expectError: true},
+		{name: "GCP metadata.google.internal uppercase and trailing dot", protocol: "https", url: "https://METADATA.GOOGLE.INTERNAL./computeMetadata/v1/", expectError: true},
+		{name: "GCP metadata.google.internal multiple trailing dots", protocol: "https", url: "https://metadata.google.internal../computeMetadata/v1/", expectError: true},
+		{name: "GCP metadata.goog https", protocol: "https", url: "https://metadata.goog/computeMetadata/v1/", expectError: true},
+		{name: "GCP metadata.goog subdomain", protocol: "https", url: "https://sub.metadata.goog/repo.git", expectError: true},
+		{name: "GCP metadata.goog uppercase and trailing dot", protocol: "git", url: "git://METADATA.GOOG./repo.git", expectError: true},
+		{name: "GCP metadata.goog SCP-style ssh", protocol: "ssh", url: "git@metadata.goog:org/repo.git", expectError: true},
+		{name: "AWS instance-data single label", protocol: "https", url: "https://instance-data/latest/meta-data/", expectError: true},
+		{name: "AWS instance-data subdomain", protocol: "https", url: "https://sub.instance-data/latest/meta-data/", expectError: true},
+		{name: "AWS instance-data.ec2.internal", protocol: "https", url: "https://instance-data.ec2.internal/latest/meta-data/", expectError: true},
+
+		// Single-label hostnames across protocols
+		{name: "single-label metadata https", protocol: "https", url: "https://metadata/computeMetadata/v1/", expectError: true},
+		{name: "single-label metadata trailing dot", protocol: "https", url: "https://metadata./computeMetadata/v1/", expectError: true},
+		{name: "single-label redis git", protocol: "git", url: "git://redis/repo.git", expectError: true},
+		{name: "single-label artifact-registry ssh URL", protocol: "ssh", url: "ssh://git@artifact-registry/repo.git", expectError: true},
+		{name: "single-label artifact-registry SCP-style ssh", protocol: "ssh", url: "git@artifact-registry:org/repo.git", expectError: true},
+
+		// Reserved private and internal DNS suffixes across protocols
+		{name: "internal suffix https", protocol: "https", url: "https://svc.internal/repo.git", expectError: true},
+		{name: "internal suffix uppercase trailing dot", protocol: "https", url: "https://SVC.INTERNAL./repo.git", expectError: true},
+		{name: "local suffix https", protocol: "https", url: "https://internal-svc.local/repo.git", expectError: true},
+		{name: "local suffix git", protocol: "git", url: "git://internal-svc.local/repo.git", expectError: true},
+		{name: "local suffix ssh URL", protocol: "ssh", url: "ssh://git@internal-svc.local/repo.git", expectError: true},
+		{name: "local suffix SCP-style ssh", protocol: "ssh", url: "git@internal-svc.local:org/repo.git", expectError: true},
+		{name: "cluster.local suffix https", protocol: "https", url: "https://artifact-registry.default.svc.cluster.local/repo.git", expectError: true},
+		{name: "localdomain suffix https", protocol: "https", url: "https://host.localdomain/repo.git", expectError: true},
+		{name: "localhost suffix uppercase trailing dot", protocol: "https", url: "https://GIT.LOCALHOST./repo.git", expectError: true},
+		{name: "home.arpa suffix https", protocol: "https", url: "https://router.home.arpa/repo.git", expectError: true},
+		{name: "arpa suffix https", protocol: "https", url: "https://1.0.0.127.in-addr.arpa/repo.git", expectError: true},
+		{name: "corp suffix https", protocol: "https", url: "https://git.corp/repo.git", expectError: true},
+		{name: "lan suffix https", protocol: "https", url: "https://nas.lan/repo.git", expectError: true},
+		{name: "intranet suffix https", protocol: "https", url: "https://git.intranet/repo.git", expectError: true},
+		{name: "private suffix https", protocol: "https", url: "https://repo.private/repo.git", expectError: true},
+
+		// Malformed DNS labels and invalid characters
+		{name: "empty label double dot", protocol: "https", url: "https://a..example.com/repo.git", expectError: true},
+		{name: "multiple trailing dots", protocol: "https", url: "https://github.com../oneweave/example.git", expectError: true},
+		{name: "leading dot hostname", protocol: "https", url: "https://.github.com/oneweave/example.git", expectError: true},
+		{name: "underscore in hostname", protocol: "https", url: "https://bad_host.example.com/repo.git", expectError: true},
+		{name: "label ending with hyphen", protocol: "https", url: "https://bad-.example.com/repo.git", expectError: true},
+		{name: "SCP-style ssh with invalid hostname char", protocol: "ssh", url: "git@bad_host.example.com:org/repo.git", expectError: true},
 	}
 
 	for _, tc := range tests {

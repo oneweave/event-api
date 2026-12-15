@@ -348,6 +348,104 @@ func TestExtPluginManifestToInternal_PlatformProfileOverride(t *testing.T) {
 	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 }
 
+func TestExtPluginManifestToInternal_NormalizesNilSlicesAndElementDefaults(t *testing.T) {
+	t.Run("normalizes explicit nil slices directly without ParseAndConvertManifest", func(t *testing.T) {
+		assert := a.New(t)
+
+		ext := NewExtPluginManifest()
+		ext.Metadata.Namespace = "test-ns"
+		ext.Metadata.Name = "nil-slices-plugin"
+		ext.Metadata.Version = "1.0.0"
+		ext.Spec.Interfaces.REST.Public = nil
+		ext.Spec.Interfaces.REST.Internal = nil
+		ext.Spec.Interfaces.Events.Publishes = nil
+		ext.Spec.Interfaces.Events.Consumes = nil
+		ext.Spec.Dependencies.Services = nil
+		ext.Spec.Permissions.DataAccess.Owns = nil
+		ext.Spec.Permissions.DataAccess.DependsOn = nil
+		ext.Spec.Configuration.EnvironmentVariables = nil
+		ext.Spec.Configuration.EnvironmentVariablesFromSecrets = nil
+
+		internal, err := ext.ToInternal()
+		assert.NoError(err)
+		assert.Equal(pluginManifestKind, internal.Kind)
+		assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
+
+		assert.NotNil(internal.Spec.Interfaces.REST.Public)
+		assert.Empty(internal.Spec.Interfaces.REST.Public)
+		assert.NotNil(internal.Spec.Interfaces.REST.Internal)
+		assert.Empty(internal.Spec.Interfaces.REST.Internal)
+		assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
+		assert.Empty(internal.Spec.Interfaces.Events.Publishes)
+		assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
+		assert.Empty(internal.Spec.Interfaces.Events.Consumes)
+		assert.NotNil(internal.Spec.Dependencies.Services)
+		assert.Empty(internal.Spec.Dependencies.Services)
+		assert.NotNil(internal.Spec.Permissions.DataAccess.Owns)
+		assert.Empty(internal.Spec.Permissions.DataAccess.Owns)
+		assert.NotNil(internal.Spec.Permissions.DataAccess.DependsOn)
+		assert.Empty(internal.Spec.Permissions.DataAccess.DependsOn)
+		assert.NotNil(internal.Spec.Configuration.EnvironmentVariables)
+		assert.Empty(internal.Spec.Configuration.EnvironmentVariables)
+		assert.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets)
+		assert.Empty(internal.Spec.Configuration.EnvironmentVariablesFromSecrets)
+	})
+
+	t.Run("applies element defaults directly without ParseAndConvertManifest", func(t *testing.T) {
+		assert := a.New(t)
+
+		ext := NewExtPluginManifest()
+		ext.Metadata.Namespace = "test-ns"
+		ext.Metadata.Name = "defaults-plugin"
+		ext.Metadata.Version = "1.0.0"
+		ext.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+			{Name: "orders.created.v1", RequiresCapabilities: nil},
+		}
+		ext.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+			{Name: "orders.requested.v1", RequiresCapabilities: nil},
+		}
+		ext.Spec.Dependencies.Services = []PluginManifestDependency{
+			{Name: "optional-service", Required: boolPtr(false)},
+			{Name: "required-service", Required: nil},
+		}
+		ext.Spec.Configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{
+			{Key: "DEFAULT_VERSION_SECRET", Secret: "sec-a", Version: ""},
+			{Key: "PINNED_VERSION_SECRET", Secret: "sec-b", Version: "3"},
+		}
+
+		internal, err := ext.ToInternal()
+		assert.NoError(err)
+
+		if assert.Len(internal.Spec.Interfaces.Events.Publishes, 1) {
+			assert.NotNil(internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
+			assert.Empty(internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
+		}
+		if assert.Len(internal.Spec.Interfaces.Events.Consumes, 1) {
+			assert.NotNil(internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
+			assert.Empty(internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
+		}
+		if assert.Len(internal.Spec.Dependencies.Services, 2) {
+			if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
+				assert.False(*internal.Spec.Dependencies.Services[0].Required)
+			}
+			if assert.NotNil(internal.Spec.Dependencies.Services[1].Required) {
+				assert.True(*internal.Spec.Dependencies.Services[1].Required)
+			}
+		}
+		if assert.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 2) {
+			assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
+			assert.Equal("3", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[1].Version)
+		}
+	})
+}
+
+func TestNormalizeManifestSections_NilPointersSafe(t *testing.T) {
+	assert := a.New(t)
+	assert.NotPanics(func() {
+		normalizeManifestSections(nil, nil, nil, nil)
+	})
+}
+
 func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	assert := a.New(t)
 

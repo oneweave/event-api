@@ -8,7 +8,7 @@ require (
 	github.com/oneweave/event-id v1.1.0
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3
 	github.com/stretchr/testify v1.11.1
-	go.mongodb.org/mongo-driver/v2 v2.8.0
+	go.mongodb.org/mongo-driver/v2 v2.11.0
 	gopkg.in/yaml.v3 v3.0.1
 )
 

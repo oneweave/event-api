@@ -3,7 +3,7 @@
 ## Repository overview
 - Go-based event model library for OneWeave async event contract handling.
 - `asyncapi.yaml` is the leading source of truth for event schemas and validation.
-- `lib/*.go` implements the Go model layer and must mirror validations from `asyncapi.yaml`.
+- `lib/*_gen.go` and `lib/<domain>/models_gen.go` are deterministically generated from `asyncapi.yaml` via `go generate ./...`; handwritten runtime helpers live alongside them in `lib/*.go`.
 - Models in `lib` are CloudEvent payload types and data schemas for artifact release/build lifecycle events.
 
 ## Working shape
@@ -16,7 +16,7 @@
 ## Manifest Synchronization and Conversion
 - **Manifest Dual-Model**: The codebase splits manifest representation into:
   - `ExtPluginManifest` (in [lib/v1alpha_ext_manifest.go](lib/v1alpha_ext_manifest.go)): The external representation of the user-written YAML file (`weave.yaml`), using pointer fields to allow optional configurations.
-  - `PluginManifest` (in [lib/v1alphamanifest.go](lib/v1alphamanifest.go)): The internal system representation, using concrete fields, default-populated structures, and strict validation.
+  - `PluginManifest` (in [lib/v1alphamanifest_gen.go](lib/v1alphamanifest_gen.go), generated from `asyncapi.yaml`, with constants/helpers in [lib/v1alphamanifest_helpers.go](lib/v1alphamanifest_helpers.go)): The internal system representation, using concrete fields, default-populated structures, and strict validation.
 - **Fields Alignment Rule**: Every field added or modified in the external manifest (`ExtPluginManifestSpec`) MUST also be updated in the internal manifest (`PluginManifestSpec`) and vice-versa, unless the field is an internal/system-only property (e.g. `ImagePullTarget`) that is strictly populated post-build.
 - **Initialization and Conversion**:
   - Always use `NewExtPluginManifest()` to initialize the external model with default structures before unmarshalling JSON/YAML onto it.
@@ -42,8 +42,9 @@
 
 ## Language and tooling
 - Go 1.26
+- Code generation command: `go generate ./...` (MUST be run after any edit to `asyncapi.yaml` to regenerate all `*_gen.go` client/model files; CI fails on drift).
 - Use `gofmt -w` on Go files before committing.
-- Validation command: `go test ./...`
+- Validation command: `go test -race -count=1 ./...`
 - Prefer narrow validation on touched packages first, then run the full test suite when changes span multiple event types.
 
 ## Coding conventions
@@ -58,7 +59,7 @@
 - Keep package names and event type constants aligned with schema names, and prefer small, schema-driven edits over broad refactors.
 
 ## Suggested behavior for AI coding tasks
-- Prefer schema-driven changes: update `asyncapi.yaml` and corresponding Go structs together.
+- Prefer schema-driven changes: edit `asyncapi.yaml`, then ALWAYS regenerate the Go client/model files by running `go generate ./...` before running tests or committing. Never edit `*_gen.go` files manually.
 - Do not add new package directories unless the task specifically requires expansion.
 - Preserve existing naming and event semantics for CloudEvent types and payloads.
 - Keep changes small and well-scoped in this small repository.

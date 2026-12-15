@@ -701,8 +701,8 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		}
 	} else {
 		// Optional field
-		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" {
-			if isPtr && (prop.MinLength != nil || prop.GoValidate != "") {
+		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" || prop.Format != "" {
+			if isPtr && (prop.MinLength != nil || prop.GoValidate != "" || prop.Format != "") {
 				tokens = append(tokens, "omitnil")
 			} else {
 				tokens = append(tokens, "omitempty")
@@ -818,6 +818,14 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 				enumTok := "oneof=" + strings.Join(prop.Items.Enum, " ")
 				if !slices.Contains(diveScope, enumTok) {
 					tokens = append(tokens, enumTok)
+				}
+			}
+			if prop.Items.GoValidate != "" {
+				for _, tok := range strings.Split(prop.Items.GoValidate, ",") {
+					tok = strings.TrimSpace(tok)
+					if tok != "" && !slices.Contains(tokens[slices.Index(tokens, "dive")+1:], tok) {
+						tokens = append(tokens, tok)
+					}
 				}
 			}
 		}

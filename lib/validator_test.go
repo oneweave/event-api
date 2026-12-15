@@ -1220,7 +1220,7 @@ spec: {}
 					{Path: "/v1/payments", Methods: []string{"TRACE"}},
 				}
 			},
-			wantToken: "oneof",
+			wantToken: "http_method",
 		},
 		{
 			name: "lowercase REST HTTP method",
@@ -1229,7 +1229,7 @@ spec: {}
 					{Path: "/internal/health", Methods: []string{"get"}},
 				}
 			},
-			wantToken: "oneof",
+			wantToken: "http_method",
 		},
 		{
 			name: "invalid published event name",

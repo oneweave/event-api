@@ -244,9 +244,14 @@ func cmpNumericString(a, b string) int {
 	return 0
 }
 
-// ValidateSemVer validates that a string is a valid Semantic Version 2.0.0 value.
+// ValidateSemVer validates that a string is a valid Semantic Version 2.0.0 value
+// without leading or trailing whitespace.
 func ValidateSemVer(fl validator.FieldLevel) bool {
-	_, err := ParseSemVer(fl.Field().String())
+	raw := fl.Field().String()
+	if raw != strings.TrimSpace(raw) {
+		return false
+	}
+	_, err := ParseSemVer(raw)
 	return err == nil
 }
 
@@ -261,11 +266,15 @@ func ValidateDependencyName(fl validator.FieldLevel) bool {
 	return depNameRegex.MatchString(fl.Field().String())
 }
 
-// ValidateDependencyVersion validates that a dependency version is either "latest-compatible" or a valid SemVer.
+// ValidateDependencyVersion validates that a dependency version is either "latest-compatible"
+// or a valid SemVer without leading or trailing whitespace.
 func ValidateDependencyVersion(fl validator.FieldLevel) bool {
 	v := fl.Field().String()
 	if v == "latest-compatible" {
 		return true
+	}
+	if v != strings.TrimSpace(v) {
+		return false
 	}
 	_, err := ParseSemVer(v)
 	return err == nil

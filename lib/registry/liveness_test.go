@@ -3,8 +3,8 @@ package registry_test
 import (
 	"testing"
 
-	"github.com/oneweave/event-api/lib"
-	"github.com/oneweave/event-api/lib/registry"
+	"github.com/oneweave/event-api/v2/lib"
+	"github.com/oneweave/event-api/v2/lib/registry"
 	a "github.com/stretchr/testify/assert"
 )
 

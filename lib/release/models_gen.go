@@ -3,7 +3,7 @@
 package release
 
 import (
-	"github.com/oneweave/event-api/lib"
+	"github.com/oneweave/event-api/v2/lib"
 )
 
 const (

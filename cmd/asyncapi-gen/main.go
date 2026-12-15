@@ -16,7 +16,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const moduleImportPath = "github.com/oneweave/event-api/lib"
+const moduleImportPath = "github.com/oneweave/event-api/v2/lib"
 
 // orderedMap preserves YAML key declaration order while allowing O(1) lookup.
 type orderedMap[V any] struct {

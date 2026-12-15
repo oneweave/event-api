@@ -5,13 +5,13 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/oneweave/event-api/lib"
-	"github.com/oneweave/event-api/lib/broker"
-	"github.com/oneweave/event-api/lib/build"
-	"github.com/oneweave/event-api/lib/controller"
-	"github.com/oneweave/event-api/lib/registry"
-	"github.com/oneweave/event-api/lib/release"
-	"github.com/oneweave/event-api/lib/tenant"
+	"github.com/oneweave/event-api/v2/lib"
+	"github.com/oneweave/event-api/v2/lib/broker"
+	"github.com/oneweave/event-api/v2/lib/build"
+	"github.com/oneweave/event-api/v2/lib/controller"
+	"github.com/oneweave/event-api/v2/lib/registry"
+	"github.com/oneweave/event-api/v2/lib/release"
+	"github.com/oneweave/event-api/v2/lib/tenant"
 	a "github.com/stretchr/testify/assert"
 )
 

@@ -3,8 +3,8 @@ package release_test
 import (
 	"testing"
 
-	"github.com/oneweave/event-api/lib"
-	"github.com/oneweave/event-api/lib/release"
+	"github.com/oneweave/event-api/v2/lib"
+	"github.com/oneweave/event-api/v2/lib/release"
 	eventid "github.com/oneweave/event-id"
 	a "github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

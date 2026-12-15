@@ -6,8 +6,8 @@ import (
 	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
-	"github.com/oneweave/event-api/lib"
-	"github.com/oneweave/event-api/lib/build"
+	"github.com/oneweave/event-api/v2/lib"
+	"github.com/oneweave/event-api/v2/lib/build"
 	eventid "github.com/oneweave/event-id"
 	a "github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

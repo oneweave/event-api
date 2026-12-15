@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/oneweave/event-api/lib"
-	"github.com/oneweave/event-api/lib/broker"
+	"github.com/oneweave/event-api/v2/lib"
+	"github.com/oneweave/event-api/v2/lib/broker"
 	eventid "github.com/oneweave/event-id"
 	a "github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"

@@ -702,7 +702,7 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 	} else {
 		// Optional field
 		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" {
-			if isPtr && (prop.MinLength != nil || strings.Contains(prop.GoValidate, "safe_relpath")) {
+			if isPtr && (prop.MinLength != nil || prop.GoValidate != "") {
 				tokens = append(tokens, "omitnil")
 			} else {
 				tokens = append(tokens, "omitempty")
@@ -747,8 +747,8 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		tokens = append(tokens, "dns1123label")
 	}
 
-	// minLength on optional pointer string (e.g. openApiRef, asyncApiRef)
-	if !required && isPtr && prop.MinLength != nil && *prop.MinLength > 0 && prop.GoValidate == "" {
+	// minLength on pointer string (e.g. owner, openApiRef, asyncApiRef) so non-nil pointers to empty strings are rejected
+	if isPtr && prop.MinLength != nil && *prop.MinLength > 0 && prop.GoValidate == "" {
 		tokens = append(tokens, fmt.Sprintf("min=%d", *prop.MinLength))
 	}
 
@@ -806,6 +806,18 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 			} else if prop.MinItems != nil && *prop.MinItems > 0 && prop.Items.Type == "string" {
 				if !slices.Contains(diveScope, "required") {
 					tokens = append(tokens, "required")
+				}
+			}
+			diveScope = tokens[slices.Index(tokens, "dive")+1:]
+			if len(prop.Items.Enum) == 1 {
+				enumTok := "eq=" + prop.Items.Enum[0]
+				if !slices.Contains(diveScope, enumTok) {
+					tokens = append(tokens, enumTok)
+				}
+			} else if len(prop.Items.Enum) > 1 {
+				enumTok := "oneof=" + strings.Join(prop.Items.Enum, " ")
+				if !slices.Contains(diveScope, enumTok) {
+					tokens = append(tokens, enumTok)
 				}
 			}
 		}

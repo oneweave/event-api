@@ -3,10 +3,13 @@ package lib
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 const (
 	extPluginManifestKind = "Manifest"
+	// AnnotationDocumentation is the manifest annotation key for documentation URLs.
+	AnnotationDocumentation = "oneweave.io/documentation"
 )
 
 // When adding new fields to the manifest,
@@ -82,6 +85,7 @@ func (ext *ExtPluginManifest) ToInternal() (PluginManifest, error) {
 	// External user manifests are strictly forced to unprivileged tenant service profile
 	internal.Spec.Permissions.PlatformProfile = PlatformProfileTenantUnprivileged
 
+	normalizeManifestMetadata(&internal.Metadata)
 	normalizeManifestSections(
 		&internal.Spec.Interfaces,
 		&internal.Spec.Dependencies,
@@ -90,6 +94,17 @@ func (ext *ExtPluginManifest) ToInternal() (PluginManifest, error) {
 	)
 
 	return internal, nil
+}
+
+func normalizeManifestMetadata(metadata *PluginManifestMetadata) {
+	if metadata == nil {
+		return
+	}
+	if strings.TrimSpace(metadata.Documentation) == "" && metadata.Annotations != nil {
+		if doc := strings.TrimSpace(metadata.Annotations[AnnotationDocumentation]); doc != "" {
+			metadata.Documentation = doc
+		}
+	}
 }
 
 func normalizeManifestSections(

@@ -3,7 +3,7 @@ kind: Workspace
 metadata:
   namespace: example
   name: example-workspace
-  version: v1
+  version: 1.0.0
   description: Example workspace for testing
   owner: example-owner
 spec:

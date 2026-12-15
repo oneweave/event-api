@@ -14,10 +14,13 @@ import (
 const validSHA256 = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
 
 func validManifest() lib.PluginManifest {
+	owner := "platform-team"
 	m := lib.NewPluginManifest()
 	m.Metadata.Namespace = "core"
 	m.Metadata.Name = "example"
 	m.Metadata.Version = "1.0.0"
+	m.Metadata.Owner = &owner
+	m.Metadata.Documentation = "https://docs.oneweave.io/services/example"
 	m.Spec.ImagePullTarget.Name = "example-image"
 	m.Spec.ImagePullTarget.BaseURL = "gcr.io/"
 	m.Spec.ImagePullTarget.Namespace = "oneweave/"

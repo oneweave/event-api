@@ -46,7 +46,7 @@ func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 	// Verify Metadata fields
 	assert.Equal("example", internal.Metadata.Namespace)
 	assert.Equal("example-service", internal.Metadata.Name)
-	assert.Equal("v1", internal.Metadata.Version)
+	assert.Equal("1.0.0", internal.Metadata.Version)
 
 	// Verify injected ImagePullTarget and forced unprivileged profile
 	assert.Equal(pullTarget, internal.Spec.ImagePullTarget)
@@ -104,7 +104,7 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	// Verify Metadata fields are populated correctly
 	assert.Equal("example", internal.Metadata.Namespace)
 	assert.Equal("example-service", internal.Metadata.Name)
-	assert.Equal("v1", internal.Metadata.Version)
+	assert.Equal("1.0.0", internal.Metadata.Version)
 	req.NotNil(internal.Metadata.Description)
 	assert.Equal("Example plugin manifest with optional fields populated", *internal.Metadata.Description)
 	req.NotNil(internal.Metadata.Owner)
@@ -138,7 +138,7 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	req.Len(internal.Spec.Dependencies.Services, 1)
 	assert.Equal("api-gateway", internal.Spec.Dependencies.Services[0].Name)
 	req.NotNil(internal.Spec.Dependencies.Services[0].Version)
-	assert.Equal("v1", *internal.Spec.Dependencies.Services[0].Version)
+	assert.Equal("1.0.0", *internal.Spec.Dependencies.Services[0].Version)
 	if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
 		assert.True(*internal.Spec.Dependencies.Services[0].Required)
 	}
@@ -181,14 +181,16 @@ metadata:
   namespace: tenant-a
   name: orders-service
   version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/orders-service
 spec:
   dependencies:
     services:
       - name: telemetry-service
-        version: v1
+        version: 1.0.0
         required: false
       - name: auth-service
-        version: v2
+        version: latest-compatible
   configuration:
     environmentVariablesFromSecrets:
       - key: API_TOKEN
@@ -220,6 +222,8 @@ metadata:
   namespace: tenant-a
   name: null-lists-service
   version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/null-lists-service
 spec:
   interfaces:
     rest:
@@ -397,7 +401,9 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec: {}
 `)
 	_, err = ParseAndConvertManifest(validYAML, ReleaseImagePullTarget{})
@@ -415,7 +421,9 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
   dependencies:
     services:
@@ -451,6 +459,8 @@ metadata:
   namespace: %q
   name: %q
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/test
 spec: {}
 `, tc.namespace, tc.name))
 
@@ -527,6 +537,8 @@ metadata:
   namespace: tenant-a
   name: refs-service
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/refs-service
 spec:
   interfaces:
     rest:
@@ -550,6 +562,8 @@ metadata:
   namespace: tenant-a
   name: refs-null-service
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/refs-null-service
 spec:
   interfaces:
     rest:

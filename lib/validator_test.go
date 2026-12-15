@@ -721,9 +721,33 @@ func TestReleaseSourceValidation(t *testing.T) {
 			s.SourceRevisionRef = strPtr("refs/heads/main")
 		}, expectError: false},
 
+		{name: "valid path with internal space", mutate: func(s *ReleaseSource) {
+			s.ManifestFilePath = strPtr("my dir/weave.yaml")
+			s.DockerContextPath = strPtr("my dir")
+			s.DockerfilePath = strPtr("my dir/Dockerfile")
+		}, expectError: false},
+
 		// Invalid relative paths
 		{name: "empty non-nil manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("") }, expectError: true},
 		{name: "whitespace-only manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("   ") }, expectError: true},
+		{name: "leading whitespace absolute manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr(" /tmp/canary.yaml") }, expectError: true},
+		{name: "leading tab absolute manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("\t/etc/hosts") }, expectError: true},
+		{name: "leading whitespace relative manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr(" weave.yaml") }, expectError: true},
+		{name: "trailing whitespace relative manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("weave.yaml ") }, expectError: true},
+		{name: "unicode NBSP leading whitespace manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("\u00a0weave.yaml") }, expectError: true},
+		{name: "leading whitespace dotdot dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr(" ..") }, expectError: true},
+		{name: "trailing whitespace dotdot dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr(".. ") }, expectError: true},
+		{name: "leading whitespace traversal manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr(" ../canary.yaml") }, expectError: true},
+		{name: "segment padded dotdot manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("sub/ ..") }, expectError: true},
+		{name: "segment trailing-padded dotdot manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("sub/.. /weave.yaml") }, expectError: true},
+		{name: "whitespace-only segment manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("sub/ /weave.yaml") }, expectError: true},
+		{name: "leading double-dash dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("--canary-flag") }, expectError: true},
+		{name: "leading single-dash dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("-f") }, expectError: true},
+		{name: "dot-slash leading-dash dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("./--canary-flag") }, expectError: true},
+		{name: "dot-slash single-dash dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("./-f") }, expectError: true},
+		{name: "dot-slash space leading-dash dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("./ -f") }, expectError: true},
+		{name: "leading-dash manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("--canary-flag") }, expectError: true},
+		{name: "leading-dash dockerfilePath", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr("-f") }, expectError: true},
 		{name: "traversal manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("../../canary.yaml") }, expectError: true},
 		{name: "embedded traversal manifestFilePath", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr("sub/../weave.yaml") }, expectError: true},
 		{name: "absolute dockerContextPath", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("/tmp/canary-ctx") }, expectError: true},
@@ -812,6 +836,30 @@ func TestArtifactSourceValidation(t *testing.T) {
 		{name: "NUL byte in manifestFilePath", mutate: func(s *ArtifactSource) {
 			s.ManifestFilePath = strPtr("weave\x00.yaml")
 		}, expectError: true},
+		{name: "leading whitespace absolute workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr(" /tmp/canary-workspace.yaml")
+		}, expectError: true},
+		{name: "leading whitespace absolute manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr(" /tmp/canary.yaml")
+		}, expectError: true},
+		{name: "leading tab absolute workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr("\t/etc/hosts")
+		}, expectError: true},
+		{name: "leading whitespace dotdot manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr(" ..")
+		}, expectError: true},
+		{name: "trailing whitespace dotdot workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr(".. ")
+		}, expectError: true},
+		{name: "segment padded dotdot manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr("sub/ ..")
+		}, expectError: true},
+		{name: "leading double-dash workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
+			s.WorkspaceManifestFilePath = strPtr("--canary-flag")
+		}, expectError: true},
+		{name: "leading single-dash manifestFilePath", mutate: func(s *ArtifactSource) {
+			s.ManifestFilePath = strPtr("-f")
+		}, expectError: true},
 	}
 
 	for _, tc := range tests {
@@ -832,4 +880,55 @@ func TestArtifactSourceValidation(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSafeRelPathBypassRegression(t *testing.T) {
+	t.Run("rejects combined and individual ReleaseSource bypass payloads", func(t *testing.T) {
+		assert := a.New(t)
+
+		bypassSrc := NewReleaseSource()
+		bypassSrc.Repository.URL = "https://github.com/oneweave/example.git"
+		bypassSrc.SourceRevision = "main"
+		bypassSrc.ManifestFilePath = strPtr(" /tmp/canary.yaml")
+		bypassSrc.DockerfilePath = strPtr(" ..")
+		bypassSrc.DockerContextPath = strPtr("--canary-flag")
+
+		_, err := ParseAndValidate[ReleaseSource](newTestCloudEvent(t, bypassSrc))
+		assert.Error(err)
+		assert.Contains(err.Error(), "safe_relpath")
+
+		individualCases := []struct {
+			name   string
+			mutate func(*ReleaseSource)
+		}{
+			{name: "manifestFilePath leading space absolute", mutate: func(s *ReleaseSource) { s.ManifestFilePath = strPtr(" /tmp/canary.yaml") }},
+			{name: "dockerfilePath leading space dotdot", mutate: func(s *ReleaseSource) { s.DockerfilePath = strPtr(" ..") }},
+			{name: "dockerContextPath leading dash", mutate: func(s *ReleaseSource) { s.DockerContextPath = strPtr("--canary-flag") }},
+		}
+		for _, tc := range individualCases {
+			t.Run(tc.name, func(t *testing.T) {
+				src := NewReleaseSource()
+				src.Repository.URL = "https://github.com/oneweave/example.git"
+				src.SourceRevision = "main"
+				tc.mutate(&src)
+
+				_, parseErr := ParseAndValidate[ReleaseSource](newTestCloudEvent(t, src))
+				a.Error(t, parseErr)
+				a.Contains(t, parseErr.Error(), "safe_relpath")
+			})
+		}
+	})
+
+	t.Run("rejects ArtifactSource bypass payloads", func(t *testing.T) {
+		assert := a.New(t)
+
+		src := NewArtifactSource()
+		src.Repository.URL = "https://github.com/oneweave/example.git"
+		src.WorkspaceManifestFilePath = strPtr(" /tmp/canary-workspace.yaml")
+		src.ManifestFilePath = strPtr(" ..")
+
+		_, err := ParseAndValidate[ArtifactSource](newTestCloudEvent(t, src))
+		assert.Error(err)
+		assert.Contains(err.Error(), "safe_relpath")
+	})
 }

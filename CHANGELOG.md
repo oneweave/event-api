@@ -5,6 +5,24 @@
 
 ### Features
 
+* **manifest:** add manifest validator tags, SemVer, and ParseAndValidateEnvelope ([708a27c](https://github.com/oneweave/event-api/commit/708a27c019695b62e22bb68cd272d27d0c26fcc7))
+* schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([d4d1b82](https://github.com/oneweave/event-api/commit/d4d1b825f7b77b15d2436b21217472a98b18fcf8))
+* schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([4ebcac4](https://github.com/oneweave/event-api/commit/4ebcac447351da58b33e2502b4e6f0ac1e454bef))
+
+
+### Bug Fixes
+
+* **codegen:** preserve post-dive required validator tag ([f4b9b47](https://github.com/oneweave/event-api/commit/f4b9b47acbaaefbb741cff1ad4febb7fe5910c05))
+* **codegen:** use tagged switches to satisfy staticcheck QF1003 ([5119bc2](https://github.com/oneweave/event-api/commit/5119bc2af17091052bf9c3e2a7904865b07a17ab))
+* **manifest:** keep asyncapi.yaml wire-compatible while enforcing governance validation ([612f8cb](https://github.com/oneweave/event-api/commit/612f8cbda04e45106a57d4a403050afcaa8f3e30))
+* **manifest:** reject untrimmed semver in validator and remove documentation annotation ([5a0d801](https://github.com/oneweave/event-api/commit/5a0d801550a458c11d8c8cc85b807bb2d91365a2))
+* **manifest:** remove legacy ow-tenant-unpriviledged-service platformProfile ([10c745d](https://github.com/oneweave/event-api/commit/10c745d57a7b575a12c1cf127899ddecaee0f275))
+
+## [2.2.0](https://github.com/oneweave/event-api/compare/v2.1.0...v2.2.0) (2026-12-15)
+
+
+### Features
+
 * schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([d4d1b82](https://github.com/oneweave/event-api/commit/d4d1b825f7b77b15d2436b21217472a98b18fcf8))
 * schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([4ebcac4](https://github.com/oneweave/event-api/commit/4ebcac447351da58b33e2502b4e6f0ac1e454bef))
 

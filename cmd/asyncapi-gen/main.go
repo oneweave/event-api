@@ -757,11 +757,28 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		tokens = append(tokens, fmt.Sprintf("min=%d", *prop.MinItems))
 	}
 
-	// Extra custom validators from x-go-validate
+	// Extra custom validators from x-go-validate.
+	// Deduplicate within the current validator scope only: `dive` starts a new
+	// element-level scope where tokens such as `required` are valid again.
 	if prop.GoValidate != "" {
+		scopeStart := 0
+		for i := len(tokens) - 1; i >= 0; i-- {
+			if tokens[i] == "dive" {
+				scopeStart = i + 1
+				break
+			}
+		}
 		for _, tok := range strings.Split(prop.GoValidate, ",") {
 			tok = strings.TrimSpace(tok)
-			if tok != "" && !slices.Contains(tokens, tok) {
+			if tok == "" {
+				continue
+			}
+			if tok == "dive" {
+				tokens = append(tokens, tok)
+				scopeStart = len(tokens)
+				continue
+			}
+			if !slices.Contains(tokens[scopeStart:], tok) {
 				tokens = append(tokens, tok)
 			}
 		}
@@ -773,18 +790,23 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 			tokens = append(tokens, "dive")
 		}
 		if prop.Items != nil {
+			diveScope := tokens[slices.Index(tokens, "dive")+1:]
 			if prop.Items.Format == "uri" && prop.Items.Pattern == "^https?://" {
-				if !slices.Contains(tokens, "http_url") {
+				if !slices.Contains(diveScope, "http_url") {
 					tokens = append(tokens, "http_url")
 				}
 			} else if prop.Items.Format == "uri" {
-				if !slices.Contains(tokens, "uri") {
+				if !slices.Contains(diveScope, "uri") {
 					tokens = append(tokens, "uri")
 				}
 			} else if prop.Items.MinLength != nil && *prop.Items.MinLength > 0 {
-				tokens = append(tokens, "required")
+				if !slices.Contains(diveScope, "required") {
+					tokens = append(tokens, "required")
+				}
 			} else if prop.MinItems != nil && *prop.MinItems > 0 && prop.Items.Type == "string" {
-				tokens = append(tokens, "required")
+				if !slices.Contains(diveScope, "required") {
+					tokens = append(tokens, "required")
+				}
 			}
 		}
 	} else if prop.Type == "object" && prop.Additional != nil {

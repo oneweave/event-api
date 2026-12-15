@@ -51,6 +51,15 @@ func TestToSnakeCase(t *testing.T) {
 	}
 }
 
+func TestBuildValidateTag_PreservesPostDiveRequired(t *testing.T) {
+	prop := &schemaSpec{
+		Type:       "array",
+		GoValidate: "dive,required",
+		Items:      &schemaSpec{Type: "string"},
+	}
+	assert.Equal(t, "required,dive,required", buildValidateTag(prop, true, false, nil))
+}
+
 func TestGenerateFiles_DeterministicAndUpToDate(t *testing.T) {
 	specPath := filepath.Join("..", "..", "asyncapi.yaml")
 	raw, err := os.ReadFile(specPath)

@@ -46,14 +46,12 @@ var (
 		".internal",
 		".local",
 		".localdomain",
-		".localhost",
 		".home.arpa",
 		".arpa",
 		".corp",
 		".lan",
 		".intranet",
 		".private",
-		".cluster.local",
 	}
 )
 
@@ -111,7 +109,7 @@ func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 	}
 	for _, seg := range strings.Split(s, "/") {
 		trimmedSeg := strings.TrimSpace(seg)
-		if seg == ".." || trimmedSeg == ".." {
+		if trimmedSeg == ".." {
 			return false
 		}
 		if seg != "" && trimmedSeg == "" {
@@ -126,7 +124,7 @@ func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 		return false
 	}
 	for _, seg := range strings.Split(cleaned, "/") {
-		if seg == ".." || strings.TrimSpace(seg) == ".." {
+		if strings.TrimSpace(seg) == ".." {
 			return false
 		}
 	}

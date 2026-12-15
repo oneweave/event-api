@@ -17,6 +17,7 @@ import (
 	cloudevents "github.com/cloudevents/sdk-go/v2"
 	"github.com/go-playground/validator/v10"
 	eventid "github.com/oneweave/event-id"
+	"golang.org/x/mod/semver"
 )
 
 // WarnMissingDataschemaEnvVar enables a temporary rolling-deploy warning mode
@@ -129,13 +130,8 @@ func ParseSemVer(raw string) (SemVer, error) {
 		return SemVer{}, fmt.Errorf("invalid patch version in %q: %w", raw, err)
 	}
 
-	prerelease := matches[4]
-	if prerelease != "" {
-		for _, id := range strings.Split(prerelease, ".") {
-			if isAllDigits(id) && len(id) > 1 && id[0] == '0' {
-				return SemVer{}, fmt.Errorf("invalid semantic version %q: numeric pre-release identifier %q must not include leading zeroes", raw, id)
-			}
-		}
+	if !semver.IsValid("v" + strings.TrimPrefix(trimmed, "v")) {
+		return SemVer{}, fmt.Errorf("invalid semantic version %q", raw)
 	}
 
 	sv := SemVer{
@@ -143,7 +139,7 @@ func ParseSemVer(raw string) (SemVer, error) {
 		Major:      major,
 		Minor:      minor,
 		Patch:      patch,
-		Prerelease: prerelease,
+		Prerelease: matches[4],
 		Build:      matches[5],
 	}
 	sv.Canonical = sv.FormatCanonical()
@@ -154,94 +150,7 @@ func ParseSemVer(raw string) (SemVer, error) {
 // It returns -1 if s < other, 0 if s == other, and +1 if s > other.
 // Build metadata is ignored per SemVer 2.0.0 §10-11.
 func (s SemVer) Compare(other SemVer) int {
-	if s.Major != other.Major {
-		return cmpInt(s.Major, other.Major)
-	}
-	if s.Minor != other.Minor {
-		return cmpInt(s.Minor, other.Minor)
-	}
-	if s.Patch != other.Patch {
-		return cmpInt(s.Patch, other.Patch)
-	}
-
-	// Stable releases have higher precedence than pre-release versions.
-	if s.Prerelease == other.Prerelease {
-		return 0
-	}
-	if s.Prerelease == "" {
-		return 1
-	}
-	if other.Prerelease == "" {
-		return -1
-	}
-
-	aParts := strings.Split(s.Prerelease, ".")
-	bParts := strings.Split(other.Prerelease, ".")
-	minLen := len(aParts)
-	if len(bParts) < minLen {
-		minLen = len(bParts)
-	}
-
-	for i := 0; i < minLen; i++ {
-		if aParts[i] == bParts[i] {
-			continue
-		}
-		aNum := isAllDigits(aParts[i])
-		bNum := isAllDigits(bParts[i])
-		switch {
-		case aNum && bNum:
-			return cmpNumericString(aParts[i], bParts[i])
-		case aNum && !bNum:
-			// Numeric identifiers always have lower precedence than non-numeric identifiers.
-			return -1
-		case !aNum && bNum:
-			return 1
-		default:
-			if aParts[i] < bParts[i] {
-				return -1
-			}
-			return 1
-		}
-	}
-
-	return cmpInt(len(aParts), len(bParts))
-}
-
-func cmpInt(a, b int) int {
-	if a < b {
-		return -1
-	}
-	if a > b {
-		return 1
-	}
-	return 0
-}
-
-func isAllDigits(s string) bool {
-	if s == "" {
-		return false
-	}
-	for i := 0; i < len(s); i++ {
-		if s[i] < '0' || s[i] > '9' {
-			return false
-		}
-	}
-	return true
-}
-
-func cmpNumericString(a, b string) int {
-	a = strings.TrimLeft(a, "0")
-	b = strings.TrimLeft(b, "0")
-	if len(a) != len(b) {
-		return cmpInt(len(a), len(b))
-	}
-	if a < b {
-		return -1
-	}
-	if a > b {
-		return 1
-	}
-	return 0
+	return semver.Compare("v"+s.String(), "v"+other.String())
 }
 
 // ValidateSemVer validates that a string is a valid Semantic Version 2.0.0 value

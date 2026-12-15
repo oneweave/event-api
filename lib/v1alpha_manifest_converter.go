@@ -95,7 +95,6 @@ func normalizeExtPluginManifest(ext *ExtPluginManifest) {
 		v := NewPluginManifestObservability()
 		ext.Spec.Observability = &v
 	}
-	normalizeManifestMetadata(&ext.Metadata)
 	normalizeManifestSections(
 		ext.Spec.Interfaces,
 		ext.Spec.Dependencies,

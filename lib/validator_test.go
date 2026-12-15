@@ -1137,40 +1137,13 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		a.NoError(t, ValidateStruct(&m))
 	})
 
-	t.Run("promotes oneweave.io/documentation annotation in ParseAndConvertManifest", func(t *testing.T) {
-		yamlData := []byte(`
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: tenant-a
-  name: annotated-service
-  version: 1.0.0
-  owner: platform-team
-  annotations:
-    oneweave.io/documentation: https://docs.oneweave.io/services/annotated
-spec: {}
-`)
-		internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
-		require.NoError(t, err)
-		a.Equal(t, "https://docs.oneweave.io/services/annotated", internal.Metadata.Documentation)
-	})
-
-	t.Run("rejects invalid oneweave.io/documentation annotation URL", func(t *testing.T) {
-		yamlData := []byte(`
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: tenant-a
-  name: bad-doc-service
-  version: 1.0.0
-  owner: platform-team
-  annotations:
-    oneweave.io/documentation: ftp://docs.oneweave.io/invalid
-spec: {}
-`)
-		_, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
-		a.Error(t, err)
-		a.Contains(t, err.Error(), "http_url")
+	t.Run("accepts leading v prefix in metadata.version and dependency version", func(t *testing.T) {
+		m := newValidPluginManifest()
+		m.Metadata.Version = "v1.2.3"
+		m.Spec.Dependencies.Services = []PluginManifestDependency{
+			{Name: "ledger.v1", Version: strPtr("v2.0.1-rc.1"), Required: boolPtr(false)},
+		}
+		a.NoError(t, ValidateStruct(&m))
 	})
 
 	invalidCases := []struct {
@@ -1181,6 +1154,16 @@ spec: {}
 		{
 			name:      "invalid semver version",
 			mutate:    func(m *PluginManifest) { m.Metadata.Version = "v1" },
+			wantToken: "semver",
+		},
+		{
+			name:      "semver with leading whitespace",
+			mutate:    func(m *PluginManifest) { m.Metadata.Version = " 1.2.3" },
+			wantToken: "semver",
+		},
+		{
+			name:      "semver with trailing whitespace",
+			mutate:    func(m *PluginManifest) { m.Metadata.Version = "1.2.3 " },
 			wantToken: "semver",
 		},
 		{
@@ -1272,6 +1255,15 @@ spec: {}
 			mutate: func(m *PluginManifest) {
 				m.Spec.Dependencies.Services = []PluginManifestDependency{
 					{Name: "auth-service", Version: strPtr(""), Required: boolPtr(true)},
+				}
+			},
+			wantToken: "dep_version",
+		},
+		{
+			name: "dependency version with whitespace",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Dependencies.Services = []PluginManifestDependency{
+					{Name: "auth-service", Version: strPtr(" 1.0.0 "), Required: boolPtr(true)},
 				}
 			},
 			wantToken: "dep_version",

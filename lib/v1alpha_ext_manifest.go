@@ -82,58 +82,76 @@ func (ext *ExtPluginManifest) ToInternal() (PluginManifest, error) {
 	// External user manifests are strictly forced to unprivileged tenant service profile
 	internal.Spec.Permissions.PlatformProfile = PlatformProfileTenantUnprivileged
 
-	normalizePluginManifest(&internal)
+	normalizeManifestSections(
+		&internal.Spec.Interfaces,
+		&internal.Spec.Dependencies,
+		&internal.Spec.Permissions,
+		&internal.Spec.Configuration,
+	)
 
 	return internal, nil
 }
 
-func normalizePluginManifest(manifest *PluginManifest) {
-	if manifest.Spec.Interfaces.REST.Public == nil {
-		manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
-	}
-	if manifest.Spec.Interfaces.REST.Internal == nil {
-		manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
-	}
-	if manifest.Spec.Interfaces.Events.Publishes == nil {
-		manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
-	}
-	for i := range manifest.Spec.Interfaces.Events.Publishes {
-		if manifest.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities == nil {
-			manifest.Spec.Interfaces.Events.Publishes[i].RequiresCapabilities = []string{}
+func normalizeManifestSections(
+	interfaces *PluginManifestInterfaces,
+	dependencies *PluginManifestDependencies,
+	permissions *PluginManifestPermissions,
+	configuration *PluginManifestConfiguration,
+) {
+	if interfaces != nil {
+		if interfaces.REST.Public == nil {
+			interfaces.REST.Public = []PluginManifestRestEndpoint{}
+		}
+		if interfaces.REST.Internal == nil {
+			interfaces.REST.Internal = []PluginManifestRestEndpoint{}
+		}
+		if interfaces.Events.Publishes == nil {
+			interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
+		}
+		for i := range interfaces.Events.Publishes {
+			if interfaces.Events.Publishes[i].RequiresCapabilities == nil {
+				interfaces.Events.Publishes[i].RequiresCapabilities = []string{}
+			}
+		}
+		if interfaces.Events.Consumes == nil {
+			interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+		}
+		for i := range interfaces.Events.Consumes {
+			if interfaces.Events.Consumes[i].RequiresCapabilities == nil {
+				interfaces.Events.Consumes[i].RequiresCapabilities = []string{}
+			}
 		}
 	}
-	if manifest.Spec.Interfaces.Events.Consumes == nil {
-		manifest.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
-	}
-	for i := range manifest.Spec.Interfaces.Events.Consumes {
-		if manifest.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities == nil {
-			manifest.Spec.Interfaces.Events.Consumes[i].RequiresCapabilities = []string{}
+	if dependencies != nil {
+		if dependencies.Services == nil {
+			dependencies.Services = []PluginManifestDependency{}
+		}
+		for i := range dependencies.Services {
+			if dependencies.Services[i].Required == nil {
+				required := true
+				dependencies.Services[i].Required = &required
+			}
 		}
 	}
-	if manifest.Spec.Dependencies.Services == nil {
-		manifest.Spec.Dependencies.Services = []PluginManifestDependency{}
-	}
-	for i := range manifest.Spec.Dependencies.Services {
-		if manifest.Spec.Dependencies.Services[i].Required == nil {
-			required := true
-			manifest.Spec.Dependencies.Services[i].Required = &required
+	if permissions != nil {
+		if permissions.DataAccess.Owns == nil {
+			permissions.DataAccess.Owns = []string{}
+		}
+		if permissions.DataAccess.DependsOn == nil {
+			permissions.DataAccess.DependsOn = []string{}
 		}
 	}
-	if manifest.Spec.Permissions.DataAccess.Owns == nil {
-		manifest.Spec.Permissions.DataAccess.Owns = []string{}
-	}
-	if manifest.Spec.Permissions.DataAccess.DependsOn == nil {
-		manifest.Spec.Permissions.DataAccess.DependsOn = []string{}
-	}
-	if manifest.Spec.Configuration.EnvironmentVariables == nil {
-		manifest.Spec.Configuration.EnvironmentVariables = []PluginManifestEnvironmentVariable{}
-	}
-	if manifest.Spec.Configuration.EnvironmentVariablesFromSecrets == nil {
-		manifest.Spec.Configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{}
-	}
-	for i := range manifest.Spec.Configuration.EnvironmentVariablesFromSecrets {
-		if manifest.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version == "" {
-			manifest.Spec.Configuration.EnvironmentVariablesFromSecrets[i].Version = "latest"
+	if configuration != nil {
+		if configuration.EnvironmentVariables == nil {
+			configuration.EnvironmentVariables = []PluginManifestEnvironmentVariable{}
+		}
+		if configuration.EnvironmentVariablesFromSecrets == nil {
+			configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{}
+		}
+		for i := range configuration.EnvironmentVariablesFromSecrets {
+			if configuration.EnvironmentVariablesFromSecrets[i].Version == "" {
+				configuration.EnvironmentVariablesFromSecrets[i].Version = "latest"
+			}
 		}
 	}
 }

@@ -19,12 +19,13 @@ func NewPluginManifest() PluginManifest {
 }
 
 type PluginManifestMetadata struct {
-	Namespace   string            `json:"namespace" bson:"namespace" validate:"required,dns1123label"`
-	Name        string            `json:"name" bson:"name" validate:"required,dns1123label"`
-	Version     string            `json:"version" bson:"version" validate:"required"`
-	Description *string           `json:"description,omitempty" bson:"description,omitempty"`
-	Owner       *string           `json:"owner,omitempty" bson:"owner,omitempty"`
-	Annotations map[string]string `json:"annotations" bson:"annotations" validate:"notnil,dive"`
+	Namespace     string            `json:"namespace" bson:"namespace" validate:"required,dns1123label"`
+	Name          string            `json:"name" bson:"name" validate:"required,dns1123label"`
+	Version       string            `json:"version" bson:"version" validate:"required,semver"`
+	Description   *string           `json:"description,omitempty" bson:"description,omitempty"`
+	Owner         *string           `json:"owner,omitempty" bson:"owner,omitempty" validate:"required,min=1"`
+	Documentation string            `json:"documentation" bson:"documentation" validate:"required,http_url"`
+	Annotations   map[string]string `json:"annotations" bson:"annotations" validate:"notnil,dive"`
 }
 
 func NewPluginManifestMetadata() PluginManifestMetadata {
@@ -35,8 +36,8 @@ func NewPluginManifestMetadata() PluginManifestMetadata {
 
 type PluginManifestSpec struct {
 	Compatibility   PluginManifestCompatibility `json:"compatibility" bson:"compatibility" validate:"required"`
-	Interfaces      PluginManifestInterfaces    `json:"interfaces" bson:"interfaces" validate:"required"`
-	Dependencies    PluginManifestDependencies  `json:"dependencies" bson:"dependencies" validate:"required"`
+	Interfaces      PluginManifestInterfaces    `json:"interfaces" bson:"interfaces"`
+	Dependencies    PluginManifestDependencies  `json:"dependencies" bson:"dependencies"`
 	Permissions     PluginManifestPermissions   `json:"permissions" bson:"permissions" validate:"required"`
 	Configuration   PluginManifestConfiguration `json:"configuration" bson:"configuration" validate:"required"`
 	ImagePullTarget ReleaseImagePullTarget      `json:"imagePullTarget" bson:"image_pull_target" validate:"required"`
@@ -66,8 +67,8 @@ func NewPluginManifestCompatibility() PluginManifestCompatibility {
 }
 
 type PluginManifestInterfaces struct {
-	REST   PluginManifestREST   `json:"rest" bson:"rest" validate:"required"`
-	Events PluginManifestEvents `json:"events" bson:"events" validate:"required"`
+	REST   PluginManifestREST   `json:"rest" bson:"rest"`
+	Events PluginManifestEvents `json:"events" bson:"events"`
 }
 
 func NewPluginManifestInterfaces() PluginManifestInterfaces {
@@ -92,7 +93,7 @@ func NewPluginManifestREST() PluginManifestREST {
 
 type PluginManifestRestEndpoint struct {
 	Path           string   `json:"path" bson:"path" validate:"required,startswith=/"`
-	Methods        []string `json:"methods" bson:"methods" validate:"required,min=1,dive,required"`
+	Methods        []string `json:"methods" bson:"methods" validate:"required,min=1,dive,required,oneof=GET POST PUT PATCH DELETE HEAD OPTIONS"`
 	AllowAnonymous *bool    `json:"allowAnonymous,omitempty" bson:"allow_anonymous,omitempty"`
 }
 
@@ -114,7 +115,7 @@ func NewPluginManifestEvents() PluginManifestEvents {
 }
 
 type PluginManifestEventDescriptor struct {
-	Name                 string   `json:"name" bson:"name" validate:"required"`
+	Name                 string   `json:"name" bson:"name" validate:"required,event_name"`
 	RequiresCapabilities []string `json:"requiresCapabilities,omitempty" bson:"requires_capabilities,omitempty" validate:"omitempty,dive"`
 	Required             *bool    `json:"required,omitempty" bson:"required,omitempty"`
 }
@@ -136,8 +137,8 @@ func NewPluginManifestDependencies() PluginManifestDependencies {
 }
 
 type PluginManifestDependency struct {
-	Name     string  `json:"name" bson:"name" validate:"required"`
-	Version  *string `json:"version,omitempty" bson:"version,omitempty"`
+	Name     string  `json:"name" bson:"name" validate:"required,dep_name"`
+	Version  *string `json:"version,omitempty" bson:"version,omitempty" validate:"omitnil,dep_version"`
 	Required *bool   `json:"required,omitempty" bson:"required,omitempty" validate:"required"`
 }
 

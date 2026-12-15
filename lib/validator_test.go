@@ -418,6 +418,8 @@ func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
 	manifest.Metadata.Namespace = "test-ns"
 	manifest.Metadata.Name = "test-svc"
 	manifest.Metadata.Version = "1.0.0"
+	manifest.Metadata.Owner = strPtr("platform-team")
+	manifest.Metadata.Documentation = "https://docs.oneweave.io/services/test-svc"
 
 	manifest.Spec.ImagePullTarget.Name = "test-image"
 	manifest.Spec.ImagePullTarget.BaseURL = "gcr.io/"
@@ -509,6 +511,8 @@ func TestValidateDNS1123Label(t *testing.T) {
 		manifest.Metadata.Namespace = "tenant-a"
 		manifest.Metadata.Name = "projects/other-project/locations/us-central1/services/canary-core-svc"
 		manifest.Metadata.Version = "1.0.0"
+		manifest.Metadata.Owner = strPtr("platform-team")
+		manifest.Metadata.Documentation = "https://docs.oneweave.io/services/canary"
 		manifest.Spec.ImagePullTarget.Name = "test-image"
 		manifest.Spec.ImagePullTarget.BaseURL = "gcr.io/"
 		manifest.Spec.ImagePullTarget.Namespace = "my-project/"
@@ -932,4 +936,355 @@ func TestSafeRelPathBypassRegression(t *testing.T) {
 		assert.Error(err)
 		assert.Contains(err.Error(), "safe_relpath")
 	})
+}
+
+func TestParseSemVer(t *testing.T) {
+	valid := []struct {
+		input      string
+		canonical  string
+		major      int
+		minor      int
+		patch      int
+		prerelease string
+		build      string
+	}{
+		{"1.2.3", "1.2.3", 1, 2, 3, "", ""},
+		{"v1.2.3", "1.2.3", 1, 2, 3, "", ""},
+		{"1.2.3+build.1", "1.2.3", 1, 2, 3, "", "build.1"},
+		{"v1.2.3+build.9", "1.2.3", 1, 2, 3, "", "build.9"},
+		{"0.0.1", "0.0.1", 0, 0, 1, "", ""},
+		{"2.10.4-rc.1+build.42", "2.10.4-rc.1", 2, 10, 4, "rc.1", "build.42"},
+		{"v1.2.3-rc.1+sha.abc", "1.2.3-rc.1", 1, 2, 3, "rc.1", "sha.abc"},
+		{"  1.2.4  ", "1.2.4", 1, 2, 4, "", ""},
+	}
+
+	for _, tc := range valid {
+		sv, err := ParseSemVer(tc.input)
+		require.NoError(t, err, "ParseSemVer(%q)", tc.input)
+		a.Equal(t, tc.major, sv.Major)
+		a.Equal(t, tc.minor, sv.Minor)
+		a.Equal(t, tc.patch, sv.Patch)
+		a.Equal(t, tc.prerelease, sv.Prerelease)
+		a.Equal(t, tc.build, sv.Build)
+		a.Equal(t, tc.canonical, sv.Canonical)
+		a.Equal(t, tc.canonical, sv.String())
+	}
+
+	invalid := []string{
+		"",
+		"   ",
+		"latest",
+		"1.2",
+		"v1",
+		"1.2.3.4",
+		"01.2.3",
+		"1.02.3",
+		"1.2.03",
+		"1.2.3-01",
+		"1.2.3-rc.01",
+		"abc.def.ghi",
+		"99999999999999999999999.0.0",
+		"0.99999999999999999999999.0",
+		"0.0.99999999999999999999999",
+	}
+
+	for _, input := range invalid {
+		_, err := ParseSemVer(input)
+		a.Error(t, err, "expected ParseSemVer(%q) to fail", input)
+	}
+}
+
+func TestSemVerCompare(t *testing.T) {
+	ordered := []string{
+		"1.0.0-alpha",
+		"1.0.0-alpha.1",
+		"1.0.0-alpha.beta",
+		"1.0.0-beta",
+		"1.0.0-beta.2",
+		"1.0.0-beta.11",
+		"1.0.0-rc.1",
+		"1.0.0",
+		"1.2.3-rc.1",
+		"1.2.3-rc.2",
+		"1.2.3-rc.10",
+		"1.2.3",
+		"1.2.4-rc.1",
+		"1.2.4",
+		"1.3.0-alpha.1",
+		"1.3.0",
+		"2.0.0",
+	}
+
+	parsed := make([]SemVer, len(ordered))
+	for i, s := range ordered {
+		sv, err := ParseSemVer(s)
+		require.NoError(t, err)
+		parsed[i] = sv
+	}
+
+	for i := 0; i < len(parsed); i++ {
+		a.Equal(t, 0, parsed[i].Compare(parsed[i]))
+		for j := i + 1; j < len(parsed); j++ {
+			a.Less(t, parsed[i].Compare(parsed[j]), 0, "expected %s < %s", parsed[i], parsed[j])
+			a.Greater(t, parsed[j].Compare(parsed[i]), 0, "expected %s > %s", parsed[j], parsed[i])
+		}
+	}
+
+	svA, _ := ParseSemVer("v1.2.3+build.1")
+	svB, _ := ParseSemVer("1.2.3+build.2")
+	svC, _ := ParseSemVer("1.2.3")
+	a.Equal(t, 0, svA.Compare(svB))
+	a.Equal(t, 0, svB.Compare(svC))
+	a.Equal(t, 0, svA.Compare(svC))
+}
+
+func TestParseAndValidateEnvelope(t *testing.T) {
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	t.Run("returns decoded payload even when payload fails ValidateStruct", func(t *testing.T) {
+		invalidPayload := TestStruct{
+			ID:    "not-an-event-id",
+			Email: "not-an-email",
+		}
+		event := newTestCloudEvent(t, invalidPayload)
+
+		decoded, err := ParseAndValidateEnvelope[TestStruct](event)
+		require.NoError(t, err)
+		a.Equal(t, "not-an-event-id", decoded.ID)
+		a.Equal(t, "not-an-email", decoded.Email)
+
+		// Subsequent payload validation catches the invalid payload.
+		a.Error(t, ValidateStruct(&decoded))
+
+		// Existing ParseAndValidate still rejects it.
+		_, err = ParseAndValidate[TestStruct](event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects invalid CloudEvent envelope", func(t *testing.T) {
+		event := newTestCloudEvent(t, TestStruct{ID: validID, Email: "ok@oneweave.io"})
+		event.SetID("invalid-id")
+
+		_, err := ParseAndValidateEnvelope[TestStruct](event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects missing dataschema", func(t *testing.T) {
+		event := newTestCloudEvent(t, TestStruct{ID: validID, Email: "ok@oneweave.io"})
+		event.SetDataSchema("")
+
+		_, err := ParseAndValidateEnvelope[TestStruct](event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects malformed JSON payload", func(t *testing.T) {
+		event := newTestCloudEvent(t, "not-a-struct")
+
+		_, err := ParseAndValidateEnvelope[TestStruct](event)
+		a.Error(t, err)
+	})
+}
+
+func newValidPluginManifest() PluginManifest {
+	m := NewPluginManifest()
+	m.Metadata.Namespace = "oneweave"
+	m.Metadata.Name = "payments-service"
+	m.Metadata.Version = "1.2.3"
+	m.Metadata.Owner = strPtr("platform-team")
+	m.Metadata.Documentation = "https://docs.oneweave.io/services/payments"
+	m.Spec.ImagePullTarget.Name = "payments-service"
+	m.Spec.ImagePullTarget.BaseURL = "europe-west3-docker.pkg.dev/"
+	m.Spec.ImagePullTarget.Namespace = "oneweave/services/"
+	m.Spec.ImagePullTarget.Tags = []string{"1.2.3"}
+	return m
+}
+
+func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
+	t.Run("accepts minimal valid manifest with omitted interfaces and dependencies", func(t *testing.T) {
+		m := newValidPluginManifest()
+		m.Spec.Interfaces = PluginManifestInterfaces{}
+		m.Spec.Dependencies = PluginManifestDependencies{}
+		a.NoError(t, ValidateStruct(&m))
+	})
+
+	t.Run("accepts manifest with empty interfaces and dependencies slices", func(t *testing.T) {
+		m := newValidPluginManifest()
+		m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
+		m.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
+		m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
+		m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+		m.Spec.Dependencies.Services = []PluginManifestDependency{}
+		a.NoError(t, ValidateStruct(&m))
+	})
+
+	t.Run("accepts valid declared REST, events, and dependencies", func(t *testing.T) {
+		m := newValidPluginManifest()
+		m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+			{Path: "/v1/payments", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}},
+		}
+		m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+			{Name: "payments.charge.completed.v1"},
+		}
+		m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+			{Name: "orders.created.v2"},
+		}
+		m.Spec.Dependencies.Services = []PluginManifestDependency{
+			{Name: "auth-service", Version: strPtr("latest-compatible"), Required: boolPtr(true)},
+			{Name: "ledger.v1", Version: strPtr("2.0.1-rc.1"), Required: boolPtr(false)},
+			{Name: "audit-log", Version: nil, Required: boolPtr(false)},
+		}
+		a.NoError(t, ValidateStruct(&m))
+	})
+
+	t.Run("promotes oneweave.io/documentation annotation in ParseAndConvertManifest", func(t *testing.T) {
+		yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: annotated-service
+  version: 1.0.0
+  owner: platform-team
+  annotations:
+    oneweave.io/documentation: https://docs.oneweave.io/services/annotated
+spec: {}
+`)
+		internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
+		require.NoError(t, err)
+		a.Equal(t, "https://docs.oneweave.io/services/annotated", internal.Metadata.Documentation)
+	})
+
+	t.Run("rejects invalid oneweave.io/documentation annotation URL", func(t *testing.T) {
+		yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: bad-doc-service
+  version: 1.0.0
+  owner: platform-team
+  annotations:
+    oneweave.io/documentation: ftp://docs.oneweave.io/invalid
+spec: {}
+`)
+		_, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
+		a.Error(t, err)
+		a.Contains(t, err.Error(), "http_url")
+	})
+
+	invalidCases := []struct {
+		name      string
+		mutate    func(*PluginManifest)
+		wantToken string
+	}{
+		{
+			name:      "invalid semver version",
+			mutate:    func(m *PluginManifest) { m.Metadata.Version = "v1" },
+			wantToken: "semver",
+		},
+		{
+			name:      "semver integer overflow",
+			mutate:    func(m *PluginManifest) { m.Metadata.Version = "99999999999999999999999.0.0" },
+			wantToken: "semver",
+		},
+		{
+			name:      "missing owner (nil)",
+			mutate:    func(m *PluginManifest) { m.Metadata.Owner = nil },
+			wantToken: "Owner",
+		},
+		{
+			name:      "empty owner",
+			mutate:    func(m *PluginManifest) { m.Metadata.Owner = strPtr("") },
+			wantToken: "Owner",
+		},
+		{
+			name:      "missing documentation",
+			mutate:    func(m *PluginManifest) { m.Metadata.Documentation = "" },
+			wantToken: "Documentation",
+		},
+		{
+			name:      "non-http documentation URL",
+			mutate:    func(m *PluginManifest) { m.Metadata.Documentation = "ftp://docs.oneweave.io/payments" },
+			wantToken: "http_url",
+		},
+		{
+			name:      "invalid documentation URL",
+			mutate:    func(m *PluginManifest) { m.Metadata.Documentation = "not-a-url" },
+			wantToken: "http_url",
+		},
+		{
+			name: "invalid REST HTTP method",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+					{Path: "/v1/payments", Methods: []string{"TRACE"}},
+				}
+			},
+			wantToken: "oneof",
+		},
+		{
+			name: "lowercase REST HTTP method",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{
+					{Path: "/internal/health", Methods: []string{"get"}},
+				}
+			},
+			wantToken: "oneof",
+		},
+		{
+			name: "invalid published event name",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+					{Name: "payments.v1"},
+				}
+			},
+			wantToken: "event_name",
+		},
+		{
+			name: "invalid consumed event version v0",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+					{Name: "payments.charge.completed.v0"},
+				}
+			},
+			wantToken: "event_name",
+		},
+		{
+			name: "invalid dependency name with uppercase",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Dependencies.Services = []PluginManifestDependency{
+					{Name: "AuthService", Version: strPtr("1.0.0"), Required: boolPtr(true)},
+				}
+			},
+			wantToken: "dep_name",
+		},
+		{
+			name: "invalid dependency version",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Dependencies.Services = []PluginManifestDependency{
+					{Name: "auth-service", Version: strPtr("latest"), Required: boolPtr(true)},
+				}
+			},
+			wantToken: "dep_version",
+		},
+		{
+			name: "empty dependency version pointer",
+			mutate: func(m *PluginManifest) {
+				m.Spec.Dependencies.Services = []PluginManifestDependency{
+					{Name: "auth-service", Version: strPtr(""), Required: boolPtr(true)},
+				}
+			},
+			wantToken: "dep_version",
+		},
+	}
+
+	for _, tc := range invalidCases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := newValidPluginManifest()
+			tc.mutate(&m)
+			err := ValidateStruct(&m)
+			require.Error(t, err)
+			a.Contains(t, err.Error(), tc.wantToken)
+		})
+	}
 }

@@ -59,6 +59,8 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				manifest.Metadata.Namespace = "test-ns"
 				manifest.Metadata.Name = "test-plugin"
 				manifest.Metadata.Version = "1.0.0"
+				manifest.Metadata.Owner = strPtr("platform-team")
+				manifest.Metadata.Documentation = "https://docs.oneweave.io/services/test-plugin"
 				return manifest
 			}(),
 		},
@@ -69,6 +71,8 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				manifest.Metadata.Namespace = "test-ns"
 				manifest.Metadata.Name = "test-plugin"
 				manifest.Metadata.Version = "1.0.0"
+				manifest.Metadata.Owner = strPtr("platform-team")
+				manifest.Metadata.Documentation = "https://docs.oneweave.io/services/test-plugin"
 				manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
 				manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
 				manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
@@ -86,10 +90,12 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				manifest.Metadata.Namespace = "test-ns"
 				manifest.Metadata.Name = "test-plugin"
 				manifest.Metadata.Version = "1.0.0"
+				manifest.Metadata.Owner = strPtr("platform-team")
+				manifest.Metadata.Documentation = "https://docs.oneweave.io/services/test-plugin"
 				manifest.Spec.Dependencies.Services = []PluginManifestDependency{
 					{
 						Name:     "optional-cache",
-						Version:  strPtr("v1"),
+						Version:  strPtr("1.0.0"),
 						Required: boolPtr(false),
 					},
 				}
@@ -120,9 +126,10 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 	manifest := NewExtPluginManifest()
 	manifest.Metadata.Namespace = "example"
 	manifest.Metadata.Name = "example-service"
-	manifest.Metadata.Version = "v1"
+	manifest.Metadata.Version = "1.0.0"
 	manifest.Metadata.Description = strPtr("Example plugin manifest with optional fields populated")
 	manifest.Metadata.Owner = strPtr("platform-team")
+	manifest.Metadata.Documentation = "https://docs.oneweave.io/services/example-service"
 	manifest.Metadata.Annotations = map[string]string{
 		"env":  "dev",
 		"team": "core",
@@ -159,7 +166,7 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 	manifest.Spec.Dependencies.Services = []PluginManifestDependency{
 		{
 			Name:     "api-gateway",
-			Version:  strPtr("v1"),
+			Version:  strPtr("1.0.0"),
 			Required: boolPtr(true),
 		},
 	}
@@ -207,7 +214,7 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 
 	assert.Equal("example", deserialized.Metadata.Namespace)
 	assert.Equal("example-service", deserialized.Metadata.Name)
-	assert.Equal("v1", deserialized.Metadata.Version)
+	assert.Equal("1.0.0", deserialized.Metadata.Version)
 	if assert.NotNil(deserialized.Metadata.Description) {
 		assert.Equal("Example plugin manifest with optional fields populated", *deserialized.Metadata.Description)
 	}
@@ -460,7 +467,7 @@ func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	t.Run("optional dependency with required=false validates cleanly", func(t *testing.T) {
 		dep := PluginManifestDependency{
 			Name:     "analytics-service",
-			Version:  strPtr("v1"),
+			Version:  strPtr("1.0.0"),
 			Required: boolPtr(false),
 		}
 		assert.NoError(ValidateStruct(&dep))
@@ -469,7 +476,7 @@ func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	t.Run("dependency with nil required fails validation", func(t *testing.T) {
 		dep := PluginManifestDependency{
 			Name:     "analytics-service",
-			Version:  strPtr("v1"),
+			Version:  strPtr("1.0.0"),
 			Required: nil,
 		}
 		assert.Error(ValidateStruct(&dep))

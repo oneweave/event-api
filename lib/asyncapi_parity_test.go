@@ -304,16 +304,22 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 
 		resolvedProp := resolveSchema(propSchema, allSchemas)
 
-		// Enum parity
+		// Enum parity (check field-level tokens before `dive`, and item-level tokens after `dive`)
+		fieldToks := gf.ValidateToks
+		var itemToks []string
+		if diveIdx := slices.Index(gf.ValidateToks, "dive"); diveIdx >= 0 {
+			fieldToks = gf.ValidateToks[:diveIdx]
+			itemToks = gf.ValidateToks[diveIdx+1:]
+		}
 		if len(resolvedProp.Enum) > 0 {
 			expected := append([]string(nil), resolvedProp.Enum...)
 			slices.Sort(expected)
 
-			if eqVal, ok := hasTokenPrefix(gf.ValidateToks, "eq="); ok {
+			if eqVal, ok := hasTokenPrefix(fieldToks, "eq="); ok {
 				if len(expected) != 1 || expected[0] != eqVal {
 					errs = append(errs, fmt.Sprintf("%s.%s: enum mismatch: asyncapi=%v go eq=%q", schemaName, propName, expected, eqVal))
 				}
-			} else if oneofVal, ok := hasTokenPrefix(gf.ValidateToks, "oneof="); ok {
+			} else if oneofVal, ok := hasTokenPrefix(fieldToks, "oneof="); ok {
 				actual := strings.Fields(oneofVal)
 				slices.Sort(actual)
 				if !slices.Equal(expected, actual) {
@@ -323,11 +329,35 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 				errs = append(errs, fmt.Sprintf("%s.%s: has enum %v in asyncapi.yaml but Go field %s lacks eq=/oneof= validator (validate=%q)", schemaName, propName, expected, gf.GoName, gf.ValidateTag))
 			}
 		} else {
-			if eqVal, ok := hasTokenPrefix(gf.ValidateToks, "eq="); ok {
+			if eqVal, ok := hasTokenPrefix(fieldToks, "eq="); ok {
 				errs = append(errs, fmt.Sprintf("%s.%s: Go field %s has undocumented eq=%q validator not in asyncapi.yaml", schemaName, propName, gf.GoName, eqVal))
 			}
-			if oneofVal, ok := hasTokenPrefix(gf.ValidateToks, "oneof="); ok {
+			if oneofVal, ok := hasTokenPrefix(fieldToks, "oneof="); ok {
 				errs = append(errs, fmt.Sprintf("%s.%s: Go field %s has undocumented oneof=%q validator not in asyncapi.yaml", schemaName, propName, gf.GoName, oneofVal))
+			}
+		}
+		if resolvedProp.Items != nil && len(resolvedProp.Items.Enum) > 0 {
+			expected := append([]string(nil), resolvedProp.Items.Enum...)
+			slices.Sort(expected)
+			if eqVal, ok := hasTokenPrefix(itemToks, "eq="); ok {
+				if len(expected) != 1 || expected[0] != eqVal {
+					errs = append(errs, fmt.Sprintf("%s.%s.items: enum mismatch: asyncapi=%v go eq=%q", schemaName, propName, expected, eqVal))
+				}
+			} else if oneofVal, ok := hasTokenPrefix(itemToks, "oneof="); ok {
+				actual := strings.Fields(oneofVal)
+				slices.Sort(actual)
+				if !slices.Equal(expected, actual) {
+					errs = append(errs, fmt.Sprintf("%s.%s.items: enum mismatch: asyncapi=%v go oneof=%v", schemaName, propName, expected, actual))
+				}
+			} else {
+				errs = append(errs, fmt.Sprintf("%s.%s.items: has enum %v in asyncapi.yaml but Go field %s lacks post-dive eq=/oneof= validator (validate=%q)", schemaName, propName, expected, gf.GoName, gf.ValidateTag))
+			}
+		} else {
+			if eqVal, ok := hasTokenPrefix(itemToks, "eq="); ok {
+				errs = append(errs, fmt.Sprintf("%s.%s.items: Go field %s has undocumented post-dive eq=%q validator not in asyncapi.yaml", schemaName, propName, gf.GoName, eqVal))
+			}
+			if oneofVal, ok := hasTokenPrefix(itemToks, "oneof="); ok {
+				errs = append(errs, fmt.Sprintf("%s.%s.items: Go field %s has undocumented post-dive oneof=%q validator not in asyncapi.yaml", schemaName, propName, gf.GoName, oneofVal))
 			}
 		}
 
@@ -811,6 +841,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	metadata.Version = "1.0.0"
 	metadata.Description = ptr("Example plugin")
 	metadata.Owner = ptr("platform-team")
+	metadata.Documentation = "https://docs.oneweave.io/services/example-plugin"
 	metadata.Annotations = map[string]string{"tier": "core"}
 
 	spec := lib.NewPluginManifestSpec()

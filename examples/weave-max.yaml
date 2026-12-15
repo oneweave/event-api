@@ -3,9 +3,10 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
   description: Example plugin manifest with optional fields populated
   owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
   annotations:
     env: dev
     team: core
@@ -37,7 +38,7 @@ spec:
   dependencies:
     services:
       - name: api-gateway
-        version: v1
+        version: 1.0.0
         required: true
   permissions:
     dataAccess:

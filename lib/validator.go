@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -32,6 +33,9 @@ func isMissingDataschemaWarningMode() bool {
 var (
 	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
 	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	semverRegex       = regexp.MustCompile(`^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$`)
+	eventNameRegex    = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\.v[1-9][0-9]*$`)
+	depNameRegex      = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
 	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
 	thisNetPrefix     = netip.MustParsePrefix("0.0.0.0/8")
 
@@ -59,9 +63,210 @@ func init() {
 	_ = defaultValidator.RegisterValidation("eventid", ValidateEventID)
 	_ = defaultValidator.RegisterValidation("notnil", ValidateNotNil)
 	_ = defaultValidator.RegisterValidation("dns1123label", ValidateDNS1123Label)
+	_ = defaultValidator.RegisterValidation("semver", ValidateSemVer)
+	_ = defaultValidator.RegisterValidation("event_name", ValidateEventName)
+	_ = defaultValidator.RegisterValidation("dep_name", ValidateDependencyName)
+	_ = defaultValidator.RegisterValidation("dep_version", ValidateDependencyVersion)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
 	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
+}
+
+// SemVer represents a parsed Semantic Version 2.0.0 value.
+type SemVer struct {
+	Raw        string
+	Canonical  string
+	Major      int
+	Minor      int
+	Patch      int
+	Prerelease string
+	Build      string
+}
+
+// String returns the canonical SemVer representation (MAJOR.MINOR.PATCH[-PRERELEASE]).
+func (s SemVer) String() string {
+	if s.Canonical != "" {
+		return s.Canonical
+	}
+	return s.FormatCanonical()
+}
+
+// FormatCanonical builds the canonical MAJOR.MINOR.PATCH[-PRERELEASE] string
+// without any leading 'v' prefix or '+build' metadata.
+func (s SemVer) FormatCanonical() string {
+	base := fmt.Sprintf("%d.%d.%d", s.Major, s.Minor, s.Patch)
+	if s.Prerelease != "" {
+		return base + "-" + s.Prerelease
+	}
+	return base
+}
+
+// ParseSemVer parses and validates a Semantic Versioning 2.0.0 string (with optional leading 'v')
+// and populates Canonical as MAJOR.MINOR.PATCH[-PRERELEASE] (stripping leading 'v' and '+build').
+func ParseSemVer(raw string) (SemVer, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return SemVer{}, fmt.Errorf("version must not be empty")
+	}
+
+	matches := semverRegex.FindStringSubmatch(trimmed)
+	if matches == nil {
+		return SemVer{}, fmt.Errorf("invalid semantic version %q: expected MAJOR.MINOR.PATCH (e.g. 1.2.3)", raw)
+	}
+
+	major, err := strconv.Atoi(matches[1])
+	if err != nil {
+		return SemVer{}, fmt.Errorf("invalid major version in %q: %w", raw, err)
+	}
+	minor, err := strconv.Atoi(matches[2])
+	if err != nil {
+		return SemVer{}, fmt.Errorf("invalid minor version in %q: %w", raw, err)
+	}
+	patch, err := strconv.Atoi(matches[3])
+	if err != nil {
+		return SemVer{}, fmt.Errorf("invalid patch version in %q: %w", raw, err)
+	}
+
+	prerelease := matches[4]
+	if prerelease != "" {
+		for _, id := range strings.Split(prerelease, ".") {
+			if isAllDigits(id) && len(id) > 1 && id[0] == '0' {
+				return SemVer{}, fmt.Errorf("invalid semantic version %q: numeric pre-release identifier %q must not include leading zeroes", raw, id)
+			}
+		}
+	}
+
+	sv := SemVer{
+		Raw:        trimmed,
+		Major:      major,
+		Minor:      minor,
+		Patch:      patch,
+		Prerelease: prerelease,
+		Build:      matches[5],
+	}
+	sv.Canonical = sv.FormatCanonical()
+	return sv, nil
+}
+
+// Compare compares s against other according to Semantic Versioning 2.0.0 precedence rules.
+// It returns -1 if s < other, 0 if s == other, and +1 if s > other.
+// Build metadata is ignored per SemVer 2.0.0 §10-11.
+func (s SemVer) Compare(other SemVer) int {
+	if s.Major != other.Major {
+		return cmpInt(s.Major, other.Major)
+	}
+	if s.Minor != other.Minor {
+		return cmpInt(s.Minor, other.Minor)
+	}
+	if s.Patch != other.Patch {
+		return cmpInt(s.Patch, other.Patch)
+	}
+
+	// Stable releases have higher precedence than pre-release versions.
+	if s.Prerelease == other.Prerelease {
+		return 0
+	}
+	if s.Prerelease == "" {
+		return 1
+	}
+	if other.Prerelease == "" {
+		return -1
+	}
+
+	aParts := strings.Split(s.Prerelease, ".")
+	bParts := strings.Split(other.Prerelease, ".")
+	minLen := len(aParts)
+	if len(bParts) < minLen {
+		minLen = len(bParts)
+	}
+
+	for i := 0; i < minLen; i++ {
+		if aParts[i] == bParts[i] {
+			continue
+		}
+		aNum := isAllDigits(aParts[i])
+		bNum := isAllDigits(bParts[i])
+		switch {
+		case aNum && bNum:
+			return cmpNumericString(aParts[i], bParts[i])
+		case aNum && !bNum:
+			// Numeric identifiers always have lower precedence than non-numeric identifiers.
+			return -1
+		case !aNum && bNum:
+			return 1
+		default:
+			if aParts[i] < bParts[i] {
+				return -1
+			}
+			return 1
+		}
+	}
+
+	return cmpInt(len(aParts), len(bParts))
+}
+
+func cmpInt(a, b int) int {
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+func isAllDigits(s string) bool {
+	if s == "" {
+		return false
+	}
+	for i := 0; i < len(s); i++ {
+		if s[i] < '0' || s[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func cmpNumericString(a, b string) int {
+	a = strings.TrimLeft(a, "0")
+	b = strings.TrimLeft(b, "0")
+	if len(a) != len(b) {
+		return cmpInt(len(a), len(b))
+	}
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+// ValidateSemVer validates that a string is a valid Semantic Version 2.0.0 value.
+func ValidateSemVer(fl validator.FieldLevel) bool {
+	_, err := ParseSemVer(fl.Field().String())
+	return err == nil
+}
+
+// ValidateEventName validates that a string follows the OneWeave event naming convention
+// (<domain>.<entity>[.<action>...].v<N>).
+func ValidateEventName(fl validator.FieldLevel) bool {
+	return eventNameRegex.MatchString(fl.Field().String())
+}
+
+// ValidateDependencyName validates that a service dependency name is a valid lowercase identifier.
+func ValidateDependencyName(fl validator.FieldLevel) bool {
+	return depNameRegex.MatchString(fl.Field().String())
+}
+
+// ValidateDependencyVersion validates that a dependency version is either "latest-compatible" or a valid SemVer.
+func ValidateDependencyVersion(fl validator.FieldLevel) bool {
+	v := fl.Field().String()
+	if v == "latest-compatible" {
+		return true
+	}
+	_, err := ParseSemVer(v)
+	return err == nil
 }
 
 // ValidateDNS1123Label validates that a string is a valid RFC 1123 DNS label.
@@ -342,8 +547,11 @@ func ValidateStruct(s any) error {
 	return defaultValidator.Struct(s)
 }
 
-// ParseAndValidate decodes a cloudevents.Event into the target event type and validates both the envelope and payload.
-func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
+// ParseAndValidateEnvelope decodes a cloudevents.Event into the target payload type
+// after validating the CloudEvent and its Envelope, without running struct validation
+// on the decoded payload. Callers can subsequently call ValidateStruct(&incomingData)
+// to handle payload validation errors (for example, to emit *.rejected.v1 events).
+func ParseAndValidateEnvelope[T any](event cloudevents.Event) (T, error) {
 	var incomingData T
 	if err := event.Validate(); err != nil {
 		log.Printf("failed to validate cloud event source=%s id=%s: %v", event.Source(), event.ID(), err)
@@ -370,6 +578,15 @@ func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 	if err != nil {
 		log.Printf("failed to decode event source=%s id=%s: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("decode %s payload: %w", event.Type(), err)
+	}
+	return incomingData, nil
+}
+
+// ParseAndValidate decodes a cloudevents.Event into the target event type and validates both the envelope and payload.
+func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
+	incomingData, err := ParseAndValidateEnvelope[T](event)
+	if err != nil {
+		return incomingData, err
 	}
 	if err := ValidateStruct(&incomingData); err != nil {
 		return incomingData, err

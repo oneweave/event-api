@@ -68,11 +68,16 @@ func ValidateNotNil(fl validator.FieldLevel) bool {
 }
 
 // ValidateSafeRelPath validates that a path is a safe repository-relative path.
-// It rejects empty/whitespace-only values, NUL bytes, control characters, backslashes,
-// absolute paths, and any path containing ".." segments before or after path.Clean.
+// It rejects empty values, leading/trailing Unicode whitespace, leading dashes,
+// NUL bytes, control characters, backslashes, absolute paths, whitespace-only
+// segments, and any path containing ".." segments (even with padding whitespace)
+// before or after path.Clean.
 func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 	s := fl.Field().String()
-	if strings.TrimSpace(s) == "" {
+	if s == "" || strings.TrimSpace(s) != s {
+		return false
+	}
+	if strings.HasPrefix(s, "-") {
 		return false
 	}
 	for _, r := range s {
@@ -84,16 +89,23 @@ func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 		return false
 	}
 	for _, seg := range strings.Split(s, "/") {
-		if seg == ".." {
+		trimmedSeg := strings.TrimSpace(seg)
+		if seg == ".." || trimmedSeg == ".." {
+			return false
+		}
+		if seg != "" && trimmedSeg == "" {
 			return false
 		}
 	}
 	cleaned := path.Clean(s)
-	if cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") {
+	if cleaned == "" || strings.TrimSpace(cleaned) != cleaned {
+		return false
+	}
+	if cleaned == ".." || strings.HasPrefix(cleaned, "../") || strings.HasPrefix(cleaned, "/") || strings.HasPrefix(cleaned, "-") {
 		return false
 	}
 	for _, seg := range strings.Split(cleaned, "/") {
-		if seg == ".." {
+		if seg == ".." || strings.TrimSpace(seg) == ".." {
 			return false
 		}
 	}

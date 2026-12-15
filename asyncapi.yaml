@@ -1,4 +1,16 @@
 asyncapi: 3.1.0
+x-go-packages:
+  release:
+    prefix: rel
+  build:
+    prefix: bld
+  broker:
+    prefix: brk
+  controller:
+    prefix: ctl
+  tenant:
+    prefix: tnt
+  registry: {}
 info:
   title: OneWeave Generic Event API Components
   version: 0.0.1
@@ -300,6 +312,7 @@ components:
 
     # --- CloudEvent Envelopes ---
     ArtifactReleaseRequestedCloudEvent:
+      x-go-package: release
       type: object
       required: &CloudEventRequired
         - id
@@ -341,6 +354,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleaseRequestedData"
 
     ArtifactReleaseValidatedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -352,6 +366,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleaseValidatedData"
 
     ArtifactReleaseRejectedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -363,6 +378,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleaseRejectedData"
 
     ArtifactReleasePublishedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -374,6 +390,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleasePublishedData"
 
     ArtifactReleaseDeprecatedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -385,6 +402,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleaseDeprecatedData"
 
     ArtifactReleaseRetiredCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -396,6 +414,7 @@ components:
           $ref: "#/components/schemas/ArtifactReleaseBaseData"
 
     ArtifactBuildRequestedCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -407,6 +426,7 @@ components:
           $ref: "#/components/schemas/ArtifactBuildRequestedData"
 
     ArtifactBuildStartedCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -418,6 +438,7 @@ components:
           $ref: "#/components/schemas/ArtifactBuildStartedData"
 
     ArtifactBuildSucceededCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -429,6 +450,7 @@ components:
           $ref: "#/components/schemas/ArtifactBuildSucceededData"
 
     ArtifactBuildFailedCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -440,6 +462,7 @@ components:
           $ref: "#/components/schemas/ArtifactBuildFailedData"
 
     BrokerUpdateRequestedCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -451,6 +474,7 @@ components:
           $ref: "#/components/schemas/BrokerUpdateRequestedData"
 
     BrokerUpdateSucceededCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -462,6 +486,7 @@ components:
           $ref: "#/components/schemas/BrokerUpdateSucceededData"
 
     BrokerUpdateFailedCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -473,6 +498,7 @@ components:
           $ref: "#/components/schemas/BrokerUpdateFailedData"
 
     BrokerUpdateRejectedCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -484,6 +510,7 @@ components:
           $ref: "#/components/schemas/BrokerUpdateRejectedData"
 
     ControllerUpdateRequestedCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -495,6 +522,7 @@ components:
           $ref: "#/components/schemas/ControllerUpdateRequestedData"
 
     ControllerUpdateSucceededCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -506,6 +534,7 @@ components:
           $ref: "#/components/schemas/ControllerUpdateSucceededData"
 
     ControllerUpdateFailedCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -517,6 +546,7 @@ components:
           $ref: "#/components/schemas/ControllerUpdateFailedData"
 
     ControllerUpdateRejectedCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -528,6 +558,7 @@ components:
           $ref: "#/components/schemas/ControllerUpdateRejectedData"
 
     TenantRegisteredCloudEvent:
+      x-go-package: tenant
       type: object
       required: *CloudEventRequired
       properties:
@@ -539,6 +570,7 @@ components:
           $ref: "#/components/schemas/TenantRegisteredData"
 
     TenantUpdatedCloudEvent:
+      x-go-package: tenant
       type: object
       required: *CloudEventRequired
       properties:
@@ -554,6 +586,7 @@ components:
     # --- Data Payloads ---
 
     ArtifactReleaseBaseData:
+      x-go-package: release
       type: object
       required:
         - releaseId
@@ -565,6 +598,8 @@ components:
           $ref: "#/components/schemas/EventID"
 
     ArtifactReleaseValidatedData:
+      x-go-package: release
+      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
         - releaseId
@@ -579,6 +614,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     ArtifactReleaseRequestedData:
+      x-go-package: release
+      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
         - releaseId
@@ -596,6 +633,8 @@ components:
           $ref: "#/components/schemas/ReleaseTarget"
 
     ArtifactReleaseRejectedData:
+      x-go-package: release
+      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
         - releaseId
@@ -610,6 +649,8 @@ components:
           type: string
 
     ArtifactReleasePublishedData:
+      x-go-package: release
+      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
         - releaseId
@@ -627,6 +668,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     ArtifactReleaseDeprecatedData:
+      x-go-package: release
+      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
         - releaseId
@@ -652,24 +695,32 @@ components:
           type: string
           minLength: 1
           pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
         sourceRevision:
           type: string
           minLength: 1
           pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
         manifestFilePath:
           type: string
           minLength: 1
           pattern: "^[^/\\\\][^\\\\]*$"
+          x-go-validate: safe_relpath
+          x-go-default: weave.yaml
         dockerContextPath:
           type: string
           nullable: true
           minLength: 1
           pattern: "^[^/\\\\][^\\\\]*$"
+          x-go-validate: safe_relpath
+          x-go-default: "."
         dockerfilePath:
           type: string
           nullable: true
           minLength: 1
           pattern: "^[^/\\\\][^\\\\]*$"
+          x-go-validate: safe_relpath
+          x-go-default: Dockerfile
         buildArgs:
           type: array
           items:
@@ -688,6 +739,7 @@ components:
         protocol:
           type: string
           enum: [https, ssh, git]
+          x-go-default: https
         url:
           type: string
           minLength: 1
@@ -737,9 +789,15 @@ components:
         kind:
           type: string
           enum: [oci-registry]
+          x-go-pointer: true
+          x-go-omitempty: true
+          x-go-default: oci-registry
         protocol:
           type: string
           enum: [oci, https]
+          x-go-pointer: true
+          x-go-omitempty: true
+          x-go-default: oci
         baseUrl:
           type: string
           pattern: "/$"
@@ -749,6 +807,7 @@ components:
         tags:
           type: array
           minItems: 1
+          x-go-default: ["latest"]
           items:
             type: string
         credentialRef:
@@ -756,12 +815,17 @@ components:
           nullable: true
 
     ReleaseImagePushTarget:
+      x-go-bson-inline: true
+      x-go-constructor: NewReleaseSourceImagePushTarget
       $ref: "#/components/schemas/ImageTarget"
 
     ReleaseImagePullTarget:
+      x-go-bson-inline: true
+      x-go-constructor: NewReleaseSourceImagePullTarget
       $ref: "#/components/schemas/ImageTarget"
 
     ArtifactBuildBaseData:
+      x-go-package: build
       type: object
       required:
         - buildId
@@ -775,6 +839,7 @@ components:
           $ref: "#/components/schemas/BuildSourceInfo"
 
     BuildSourceInfo:
+      x-go-package: build
       type: object
       required:
         - revision
@@ -786,6 +851,8 @@ components:
           type: string
 
     ArtifactBuildRequestedData:
+      x-go-package: build
+      x-go-embed: [ArtifactBuildBaseData]
       type: object
       required:
         - buildId
@@ -805,9 +872,12 @@ components:
           $ref: "#/components/schemas/ReleaseTarget"
 
     ArtifactBuildStartedData:
+      x-go-package: build
       $ref: "#/components/schemas/ArtifactBuildBaseData"
 
     ArtifactBuildSucceededData:
+      x-go-package: build
+      x-go-embed: [ArtifactBuildBaseData]
       type: object
       required:
         - buildId
@@ -829,6 +899,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     ArtifactBuildFailedData:
+      x-go-package: build
+      x-go-embed: [ArtifactBuildBaseData, lib.EventFailure]
       type: object
       required:
         - buildId
@@ -848,6 +920,7 @@ components:
           nullable: true
 
     BrokerUpdateBaseData:
+      x-go-package: broker
       type: object
       required:
         - brokerId
@@ -863,6 +936,8 @@ components:
           pattern: "^[a-fA-F0-9]{64}$"
 
     BrokerUpdateRequestedData:
+      x-go-package: broker
+      x-go-embed: [BrokerUpdateBaseData]
       type: object
       required:
         - brokerId
@@ -881,6 +956,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     BrokerUpdateSucceededData:
+      x-go-package: broker
+      x-go-embed: [BrokerUpdateBaseData]
       type: object
       required:
         - brokerId
@@ -898,6 +975,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     BrokerUpdateFailedData:
+      x-go-package: broker
+      x-go-embed: [BrokerUpdateBaseData, lib.EventFailure]
       type: object
       required:
         - brokerId
@@ -919,6 +998,7 @@ components:
           nullable: true
 
     BrokerUpdateRejectedData:
+      x-go-package: broker
       type: object
       required:
         - requestId
@@ -937,9 +1017,13 @@ components:
           $ref: "#/components/schemas/BrokerUpdateBaseData"
 
     ControllerUpdateBaseData:
+      x-go-package: controller
+      x-go-skip-constructor: true
       type: object
 
     ControllerUpdateRequestedData:
+      x-go-package: controller
+      x-go-embed: [ControllerUpdateBaseData]
       type: object
       required:
         - manifest
@@ -948,6 +1032,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     ControllerUpdateSucceededData:
+      x-go-package: controller
+      x-go-embed: [ControllerUpdateBaseData]
       type: object
       required:
         - tags
@@ -957,14 +1043,17 @@ components:
       properties:
         tags:
           type: array
+          x-go-validate: "dive,required"
           items:
             type: string
         mainUri:
           type: string
           format: uri
           pattern: "^https?://"
+          x-go-name: MainUri
         uris:
           type: array
+          x-go-name: Uris
           items:
             type: string
             format: uri
@@ -973,6 +1062,8 @@ components:
           $ref: "#/components/schemas/PluginManifest"
 
     ControllerUpdateFailedData:
+      x-go-package: controller
+      x-go-embed: [ControllerUpdateBaseData, lib.EventFailure]
       type: object
       required:
         - controllerUpdateId
@@ -987,6 +1078,8 @@ components:
           nullable: true
 
     ControllerUpdateRejectedData:
+      x-go-package: controller
+      x-go-embed: [ControllerUpdateBaseData]
       type: object
       required:
         - controllerUpdateId
@@ -995,6 +1088,7 @@ components:
           $ref: "#/components/schemas/EventID"
 
     PluginManifest:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - apiVersion
@@ -1014,6 +1108,7 @@ components:
           $ref: "#/components/schemas/PluginManifestSpec"
 
     PluginManifestMetadata:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - namespace
@@ -1043,6 +1138,7 @@ components:
             type: string
 
     PluginManifestSpec:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - compatibility
@@ -1066,16 +1162,22 @@ components:
           $ref: "#/components/schemas/ReleaseImagePullTarget"
         observability:
           $ref: "#/components/schemas/PluginManifestObservability"
+          x-go-pointer: false
+          x-go-omitempty: false
+          x-go-validate-override: ""
 
     PluginManifestCompatibility:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - pluginApiVersion
       properties:
         pluginApiVersion:
           type: string
+          x-go-default: oneweave/v1alpha
 
     PluginManifestInterfaces:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - rest
@@ -1087,6 +1189,7 @@ components:
           $ref: "#/components/schemas/PluginManifestEvents"
 
     PluginManifestREST:
+      x-go-file: v1alphamanifest
       type: object
       properties:
         openApiRef:
@@ -1095,14 +1198,19 @@ components:
           nullable: true
         public:
           type: array
+          x-go-omitempty: false
+          x-go-init-empty: true
           items:
             $ref: "#/components/schemas/PluginManifestRestEndpoint"
         internal:
           type: array
+          x-go-omitempty: false
+          x-go-init-empty: true
           items:
             $ref: "#/components/schemas/PluginManifestRestEndpoint"
 
     PluginManifestRestEndpoint:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - path
@@ -1114,6 +1222,7 @@ components:
         methods:
           type: array
           minItems: 1
+          x-go-init-empty: false
           items:
             type: string
             minLength: 1
@@ -1122,6 +1231,7 @@ components:
           nullable: true
 
     PluginManifestEvents:
+      x-go-file: v1alphamanifest
       type: object
       properties:
         asyncApiRef:
@@ -1130,14 +1240,19 @@ components:
           nullable: true
         publishes:
           type: array
+          x-go-omitempty: false
+          x-go-init-empty: true
           items:
             $ref: "#/components/schemas/PluginManifestEventDescriptor"
         consumes:
           type: array
+          x-go-omitempty: false
+          x-go-init-empty: true
           items:
             $ref: "#/components/schemas/PluginManifestEventDescriptor"
 
     PluginManifestEventDescriptor:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - name
@@ -1146,6 +1261,7 @@ components:
           type: string
         requiresCapabilities:
           type: array
+          x-go-init-empty: true
           items:
             type: string
         required:
@@ -1153,14 +1269,18 @@ components:
           nullable: true
 
     PluginManifestDependencies:
+      x-go-file: v1alphamanifest
       type: object
       properties:
         services:
           type: array
+          x-go-omitempty: false
+          x-go-init-empty: true
           items:
             $ref: "#/components/schemas/PluginManifestDependency"
 
     PluginManifestDependency:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - name
@@ -1174,8 +1294,11 @@ components:
         required:
           type: boolean
           default: true
+          x-go-pointer: true
+          x-go-omitempty: true
 
     PluginManifestPermissions:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - dataAccess
@@ -1185,6 +1308,8 @@ components:
           $ref: "#/components/schemas/PluginManifestPermissionDataAccess"
         platformProfile:
           type: string
+          x-go-type: PlatformProfile
+          x-go-default: "expr:PlatformProfileTenantUnprivileged"
           enum:
             - ow-core-service-broker
             - ow-core-service-controller
@@ -1192,6 +1317,7 @@ components:
             - ow-tenant-unpriviledged-service
 
     PluginManifestPermissionDataAccess:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - owns
@@ -1207,6 +1333,7 @@ components:
             type: string
 
     PluginManifestConfiguration:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - health
@@ -1231,6 +1358,7 @@ components:
             $ref: "#/components/schemas/PluginManifestEnvironmentVariableFromSecret"
 
     PluginManifestHealthProbes:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - liveness
@@ -1240,14 +1368,18 @@ components:
         liveness:
           type: string
           pattern: "^/"
+          x-go-default: "/live"
         readiness:
           type: string
           pattern: "^/"
+          x-go-default: "/ready"
         startup:
           type: string
           pattern: "^/"
+          x-go-default: "/startup"
 
     ReplicaConfiguration:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - minReplicas
@@ -1256,11 +1388,15 @@ components:
         minReplicas:
           type: integer
           minimum: 0
+          x-go-default: 0
         maxReplicas:
           type: integer
           minimum: 1
+          x-go-validate: gtefield=MinReplicas
+          x-go-default: 5
 
     PluginManifestResources:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - cpu
@@ -1268,10 +1404,13 @@ components:
       properties:
         cpu:
           type: string
+          x-go-default: "1"
         memory:
           type: string
+          x-go-default: "512Mi"
 
     PluginManifestEnvironmentVariable:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - key
@@ -1286,6 +1425,7 @@ components:
           nullable: true
 
     PluginManifestEnvironmentVariableFromSecret:
+      x-go-file: v1alphamanifest
       type: object
       required:
         - key
@@ -1298,25 +1438,37 @@ components:
         version:
           type: string
           default: latest
+          x-go-pointer: false
         description:
           type: string
           nullable: true
 
     PluginManifestObservability:
+      x-go-file: v1alphamanifest
       type: object
       properties:
         logs:
           type: string
+          x-go-pointer: false
+          x-go-omitempty: false
         metrics:
           type: string
+          x-go-pointer: false
+          x-go-omitempty: false
         tracing:
           type: string
+          x-go-pointer: false
+          x-go-omitempty: false
         correlationIdHeader:
           type: string
+          x-go-name: CorrelationIdHeader
+          x-go-pointer: false
+          x-go-omitempty: false
 
     # --- Tenant Domain Data Payloads ---
 
     TenantUser:
+      x-go-package: tenant
       type: object
       required:
         - userId
@@ -1335,6 +1487,8 @@ components:
           format: email
 
     TenantStatus:
+      x-go-package: tenant
+      x-go-skip-constructor: true
       type: object
       required:
         - value
@@ -1346,6 +1500,7 @@ components:
             - retired
 
     TenantBaseData:
+      x-go-package: tenant
       type: object
       required:
         - tenantId
@@ -1356,10 +1511,13 @@ components:
           $ref: "#/components/schemas/EventID"
         status:
           $ref: "#/components/schemas/TenantStatus"
+          x-go-default: "expr:TenantStatusActive"
         name:
           type: string
 
     TenantRegisteredData:
+      x-go-package: tenant
+      x-go-embed: [TenantBaseData]
       type: object
       required:
         - tenantId
@@ -1387,6 +1545,10 @@ components:
           enum: [healthy]
 
     LivenessFailedData:
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+          field: Error
       type: object
       required:
         - status
@@ -1400,6 +1562,7 @@ components:
 
     # --- Liveness CloudEvents ---
     ArtifactBuilderLivenessRequestedCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -1411,6 +1574,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     ArtifactBuilderLivenessPassedCloudEvent:
+      x-go-package: build
       type: object
       required: *CloudEventRequired
       properties:
@@ -1422,6 +1586,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     ArtifactBuilderLivenessFailedCloudEvent:
+      x-go-package: build
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:
@@ -1433,6 +1602,7 @@ components:
           $ref: "#/components/schemas/LivenessFailedData"
 
     ArtifactRegistryLivenessRequestedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -1444,6 +1614,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     ArtifactRegistryLivenessPassedCloudEvent:
+      x-go-package: release
       type: object
       required: *CloudEventRequired
       properties:
@@ -1455,6 +1626,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     ArtifactRegistryLivenessFailedCloudEvent:
+      x-go-package: release
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:
@@ -1466,6 +1642,7 @@ components:
           $ref: "#/components/schemas/LivenessFailedData"
 
     ServiceBrokerLivenessRequestedCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -1477,6 +1654,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     ServiceBrokerLivenessPassedCloudEvent:
+      x-go-package: broker
       type: object
       required: *CloudEventRequired
       properties:
@@ -1488,6 +1666,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     ServiceBrokerLivenessFailedCloudEvent:
+      x-go-package: broker
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:
@@ -1499,6 +1682,7 @@ components:
           $ref: "#/components/schemas/LivenessFailedData"
 
     ServiceControllerLivenessRequestedCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -1510,6 +1694,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     ServiceControllerLivenessPassedCloudEvent:
+      x-go-package: controller
       type: object
       required: *CloudEventRequired
       properties:
@@ -1521,6 +1706,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     ServiceControllerLivenessFailedCloudEvent:
+      x-go-package: controller
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:
@@ -1532,6 +1722,7 @@ components:
           $ref: "#/components/schemas/LivenessFailedData"
 
     ServiceRegistryLivenessRequestedCloudEvent:
+      x-go-package: registry
       type: object
       required: *CloudEventRequired
       properties:
@@ -1543,6 +1734,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     ServiceRegistryLivenessPassedCloudEvent:
+      x-go-package: registry
       type: object
       required: *CloudEventRequired
       properties:
@@ -1554,6 +1746,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     ServiceRegistryLivenessFailedCloudEvent:
+      x-go-package: registry
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:
@@ -1565,6 +1762,7 @@ components:
           $ref: "#/components/schemas/LivenessFailedData"
 
     TenantManagementLivenessRequestedCloudEvent:
+      x-go-package: tenant
       type: object
       required: *CloudEventRequired
       properties:
@@ -1576,6 +1774,7 @@ components:
           $ref: "#/components/schemas/LivenessRequestedData"
 
     TenantManagementLivenessPassedCloudEvent:
+      x-go-package: tenant
       type: object
       required: *CloudEventRequired
       properties:
@@ -1587,6 +1786,11 @@ components:
           $ref: "#/components/schemas/LivenessPassedData"
 
     TenantManagementLivenessFailedCloudEvent:
+      x-go-package: tenant
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
       type: object
       required: *CloudEventRequired
       properties:

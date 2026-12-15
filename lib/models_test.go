@@ -78,6 +78,9 @@ func TestReleaseSourceBuildArg(t *testing.T) {
 		arg.Name = "GO_VERSION"
 		assert.NoError(ValidateStruct(&arg))
 
+		arg.Name = "NODE_ENV"
+		assert.NoError(ValidateStruct(&arg))
+
 		arg.Name = ""
 		assert.Error(ValidateStruct(&arg))
 	})

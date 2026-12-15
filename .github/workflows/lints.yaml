@@ -40,6 +40,27 @@ jobs:
       - name: Lint AsyncAPI contract with Spectral
         run: npx --yes @stoplight/spectral-cli lint --ruleset .spectral.yaml asyncapi.yaml
 
+  codegen-drift:
+    name: Codegen Drift Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: "go.mod"
+          cache: true
+      - name: Regenerate Go models from asyncapi.yaml
+        run: go generate ./...
+      - name: Verify zero uncommitted drift
+        run: |
+          git diff --exit-code
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Uncommitted or untracked generated files detected:"
+            git status --short
+            exit 1
+          fi
+
   asyncapi-diff:
     name: AsyncAPI Breaking-Change Check
     if: github.event_name == 'pull_request'

@@ -23,8 +23,8 @@ type PluginManifestMetadata struct {
 	Name          string            `json:"name" bson:"name" validate:"required,dns1123label"`
 	Version       string            `json:"version" bson:"version" validate:"required,semver"`
 	Description   *string           `json:"description,omitempty" bson:"description,omitempty"`
-	Owner         *string           `json:"owner,omitempty" bson:"owner,omitempty" validate:"required,min=1"`
-	Documentation string            `json:"documentation" bson:"documentation" validate:"required,http_url"`
+	Owner         *string           `json:"owner,omitempty" bson:"owner,omitempty"`
+	Documentation string            `json:"documentation,omitempty" bson:"documentation,omitempty" validate:"omitempty,http_url"`
 	Annotations   map[string]string `json:"annotations" bson:"annotations" validate:"notnil,dive"`
 }
 
@@ -93,7 +93,7 @@ func NewPluginManifestREST() PluginManifestREST {
 
 type PluginManifestRestEndpoint struct {
 	Path           string   `json:"path" bson:"path" validate:"required,startswith=/"`
-	Methods        []string `json:"methods" bson:"methods" validate:"required,min=1,dive,required,oneof=GET POST PUT PATCH DELETE HEAD OPTIONS"`
+	Methods        []string `json:"methods" bson:"methods" validate:"required,min=1,dive,required,http_method"`
 	AllowAnonymous *bool    `json:"allowAnonymous,omitempty" bson:"allow_anonymous,omitempty"`
 }
 

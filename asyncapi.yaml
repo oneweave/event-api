@@ -1114,8 +1114,6 @@ components:
         - namespace
         - name
         - version
-        - owner
-        - documentation
         - annotations
       properties:
         namespace:
@@ -1134,13 +1132,13 @@ components:
           nullable: true
         owner:
           type: string
-          minLength: 1
-          x-go-pointer: true
-          x-go-omitempty: true
+          nullable: true
         documentation:
           type: string
           format: uri
           pattern: "^https?://"
+          x-go-pointer: false
+          x-go-omitempty: true
         annotations:
           type: object
           additionalProperties:
@@ -1242,14 +1240,7 @@ components:
           items:
             type: string
             minLength: 1
-            enum:
-              - GET
-              - POST
-              - PUT
-              - PATCH
-              - DELETE
-              - HEAD
-              - OPTIONS
+            x-go-validate: http_method
         allowAnonymous:
           type: boolean
           nullable: true

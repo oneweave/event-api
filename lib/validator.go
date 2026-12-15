@@ -67,9 +67,11 @@ func init() {
 	_ = defaultValidator.RegisterValidation("event_name", ValidateEventName)
 	_ = defaultValidator.RegisterValidation("dep_name", ValidateDependencyName)
 	_ = defaultValidator.RegisterValidation("dep_version", ValidateDependencyVersion)
+	_ = defaultValidator.RegisterValidation("http_method", ValidateHTTPMethod)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
 	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
+	defaultValidator.RegisterStructValidation(validatePluginManifestMetadata, PluginManifestMetadata{})
 }
 
 // SemVer represents a parsed Semantic Version 2.0.0 value.
@@ -267,6 +269,30 @@ func ValidateDependencyVersion(fl validator.FieldLevel) bool {
 	}
 	_, err := ParseSemVer(v)
 	return err == nil
+}
+
+// ValidateHTTPMethod validates that a string is an uppercase standard HTTP method
+// allowed in plugin manifest REST endpoint declarations.
+func ValidateHTTPMethod(fl validator.FieldLevel) bool {
+	switch fl.Field().String() {
+	case "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS":
+		return true
+	default:
+		return false
+	}
+}
+
+func validatePluginManifestMetadata(sl validator.StructLevel) {
+	meta, ok := sl.Current().Interface().(PluginManifestMetadata)
+	if !ok {
+		return
+	}
+	if meta.Owner == nil || strings.TrimSpace(*meta.Owner) == "" {
+		sl.ReportError(meta.Owner, "Owner", "Owner", "required", "")
+	}
+	if strings.TrimSpace(meta.Documentation) == "" {
+		sl.ReportError(meta.Documentation, "Documentation", "Documentation", "required", "")
+	}
 }
 
 // ValidateDNS1123Label validates that a string is a valid RFC 1123 DNS label.

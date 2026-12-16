@@ -3,6 +3,7 @@ package lib
 import (
 	"fmt"
 	"log"
+	"net"
 	"net/netip"
 	"net/url"
 	"os"
@@ -379,8 +380,21 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 		if endBracket <= 1 {
 			return false
 		}
-		host = afterAt[1:endBracket]
+		authority := afterAt[1:endBracket]
 		repoPath = afterAt[endBracket+2:]
+		if strings.ContainsAny(authority, "/@[]") {
+			return false
+		}
+		if _, err := netip.ParseAddr(authority); err == nil {
+			host = authority
+		} else if splitHost, portStr, err := net.SplitHostPort(authority); err == nil {
+			if splitHost == "" || strings.ContainsAny(splitHost, "/@:[]") || !isValidPort(portStr) {
+				return false
+			}
+			host = splitHost
+		} else {
+			return false
+		}
 	} else {
 		colonIdx := strings.IndexByte(afterAt, ':')
 		if colonIdx <= 0 {
@@ -388,7 +402,7 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 		}
 		host = afterAt[:colonIdx]
 		repoPath = afterAt[colonIdx+1:]
-		if strings.ContainsAny(host, "/@:") {
+		if strings.ContainsAny(host, "/@:[]") {
 			return false
 		}
 	}
@@ -396,6 +410,22 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 		return false
 	}
 	return isSafeRepoHost(host)
+}
+
+func isValidPort(portStr string) bool {
+	if portStr == "" || len(portStr) > 5 || portStr[0] == '0' {
+		return false
+	}
+	for i := 0; i < len(portStr); i++ {
+		if portStr[i] < '0' || portStr[i] > '9' {
+			return false
+		}
+	}
+	port, err := strconv.Atoi(portStr)
+	if err != nil {
+		return false
+	}
+	return port >= 1 && port <= 65535
 }
 
 func isSafeRepoHost(host string) bool {
@@ -425,6 +455,10 @@ func isSafeRepoHost(host string) bool {
 			return false
 		}
 		return true
+	}
+
+	if strings.ContainsAny(host, ":[]") {
+		return false
 	}
 
 	if strings.Contains(host, "..") {

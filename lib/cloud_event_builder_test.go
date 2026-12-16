@@ -30,6 +30,7 @@ func TestNewCloudEventFromEnvelope_Success(t *testing.T) {
 		Dataschema:      dataSchema,
 		CorrelationID:   correlationID,
 		CausationID:     validID,
+		TenantID:        "tnt_test",
 	}
 
 	payload := map[string]string{"message": "hello"}
@@ -43,6 +44,7 @@ func TestNewCloudEventFromEnvelope_Success(t *testing.T) {
 	assert.Equal(cloudevents.ApplicationJSON, event.DataContentType())
 	assert.Equal(correlationID, event.Extensions()[CorrelationIdExtensionKey])
 	assert.Equal(validID, event.Extensions()[CausationIdExtensionKey])
+	assert.Equal("tnt_test", event.Extensions()[TenantIdExtensionKey])
 
 	var actualPayload map[string]string
 	assert.NoError(event.DataAs(&actualPayload))
@@ -66,6 +68,7 @@ func TestNewCloudEventFromEnvelope_InvalidTime(t *testing.T) {
 		Dataschema:      dataSchema,
 		CorrelationID:   validID,
 		CausationID:     validID,
+		TenantID:        "tnt_test",
 	}
 
 	_, err = NewCloudEventFromEnvelope(&envelope, "test.event.v1", envelope.Source, dataSchema, map[string]string{"message": "bad"})
@@ -89,6 +92,7 @@ func TestCloudEventBuilder_Build_UsesEnvelopeSourceWhenUnset(t *testing.T) {
 		Dataschema:      dataSchema,
 		CorrelationID:   validID,
 		CausationID:     validID,
+		TenantID:        "tnt_test",
 	}
 
 	builder := NewCloudEventBuilder(&envelope).
@@ -119,6 +123,7 @@ func TestCloudEventBuilder_WithEventSource_OverridesSource(t *testing.T) {
 		Dataschema:      dataSchema,
 		CorrelationID:   validID,
 		CausationID:     validID,
+		TenantID:        "tnt_test",
 	}
 
 	builder := NewCloudEventBuilder(&envelope).
@@ -147,6 +152,7 @@ func TestCloudEventBuilder_WithSubject_DoesNotMutateEnvelope(t *testing.T) {
 		Time:            time.Now().UTC().Format(time.RFC3339),
 		DataContentType: cloudevents.ApplicationJSON,
 		Dataschema:      "https://example.com/schemas/test",
+		TenantID:        "tnt_test",
 	}
 
 	event, err := NewCloudEventBuilder(&envelope).
@@ -178,8 +184,19 @@ func TestCloudEventBuilder_Build_ValidatesEnvelopeAndPayload(t *testing.T) {
 			Time:            time.Now().UTC().Format(time.RFC3339),
 			DataContentType: cloudevents.ApplicationJSON,
 			Dataschema:      "https://example.com/schemas/test",
+			TenantID:        "tnt_test",
 		}
 	}
+
+	t.Run("rejects empty tenantid", func(t *testing.T) {
+		env := baseEnvelope()
+		env.TenantID = ""
+		_, err := NewCloudEventBuilder(&env).
+			WithEventType("builder.event.v1").
+			WithPayload(ReleaseSourceBuildArg{Name: "GO_VERSION"}).
+			Build()
+		a.Error(t, err)
+	})
 
 	t.Run("rejects empty dataschema", func(t *testing.T) {
 		env := baseEnvelope()
@@ -229,6 +246,7 @@ func TestCloudEventBuilder_WithDataSchema(t *testing.T) {
 		DataContentType: cloudevents.ApplicationJSON,
 		CorrelationID:   validID,
 		CausationID:     validID,
+		TenantID:        "tnt_test",
 	}
 
 	dataSchema := "https://example.com/schemas/builder.v1.json"
@@ -257,6 +275,7 @@ func TestCloudEventBuilder_Build_MissingRequiredFields(t *testing.T) {
 			DataContentType: cloudevents.ApplicationJSON,
 			CorrelationID:   validID,
 			CausationID:     validID,
+			TenantID:        "tnt_test",
 		}
 	}
 
@@ -311,6 +330,7 @@ func TestCloudEventBuilder_DataSchemaResolutionPrecedence(t *testing.T) {
 			Subject:         "rel_01g8z000000000000000000001",
 			Time:            time.Now().UTC().Format(time.RFC3339),
 			DataContentType: cloudevents.ApplicationJSON,
+			TenantID:        "tnt_test",
 		}
 	}
 

@@ -14,6 +14,7 @@ func ExampleParseAndValidate() {
 	env := lib.NewEnvelope()
 	env.Source = "oneweave://europe-west3.artifact-registry"
 	env.Subject = "rel_06bgm7733st2576nx5jht4ecjw"
+	env.TenantID = "tnt_06bgm7733st2576nx5jht4ecjw"
 
 	payload := build.NewArtifactBuildRequestedData()
 	payload.BuildID = "bld_06bgm7733st2576nx5jht4ecjw"

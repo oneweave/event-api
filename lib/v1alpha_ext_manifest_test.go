@@ -95,7 +95,7 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				manifest.Spec.Dependencies.Services = []PluginManifestDependency{
 					{
 						Name:     "optional-cache",
-						Version:  strPtr("1.0.0"),
+						Version:  "1.0.0",
 						Required: boolPtr(false),
 					},
 				}
@@ -165,9 +165,10 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 	}
 	manifest.Spec.Dependencies.Services = []PluginManifestDependency{
 		{
-			Name:     "api-gateway",
-			Version:  strPtr("1.0.0"),
-			Required: boolPtr(true),
+			Name:              "api-gateway",
+			Version:           "1.0.0",
+			Required:          boolPtr(true),
+			CompatibilityRule: strPtr("minor"),
 		},
 	}
 	manifest.Spec.Permissions.DataAccess.Owns = []string{"releases"}
@@ -459,6 +460,7 @@ func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	t.Run("default constructor sets required to true", func(t *testing.T) {
 		dep := NewPluginManifestDependency()
 		dep.Name = "billing-service"
+		dep.Version = "1.0.0"
 		assert.NotNil(dep.Required)
 		assert.True(*dep.Required)
 		assert.NoError(ValidateStruct(&dep))
@@ -467,19 +469,46 @@ func TestPluginManifestDependency_OptionalAndRequiredValidation(t *testing.T) {
 	t.Run("optional dependency with required=false validates cleanly", func(t *testing.T) {
 		dep := PluginManifestDependency{
 			Name:     "analytics-service",
-			Version:  strPtr("1.0.0"),
+			Version:  "1.0.0",
 			Required: boolPtr(false),
 		}
 		assert.NoError(ValidateStruct(&dep))
 	})
 
+	t.Run("dependency with missing version fails validation", func(t *testing.T) {
+		dep := PluginManifestDependency{
+			Name:     "analytics-service",
+			Required: boolPtr(true),
+		}
+		assert.Error(ValidateStruct(&dep))
+	})
+
 	t.Run("dependency with nil required fails validation", func(t *testing.T) {
 		dep := PluginManifestDependency{
 			Name:     "analytics-service",
-			Version:  strPtr("1.0.0"),
+			Version:  "1.0.0",
 			Required: nil,
 		}
 		assert.Error(ValidateStruct(&dep))
+	})
+
+	t.Run("dependency compatibilityRule validates enum values", func(t *testing.T) {
+		for _, rule := range []string{"exact", "minor", "major", "latest-compatible"} {
+			dep := PluginManifestDependency{
+				Name:              "analytics-service",
+				Version:           "1.0.0",
+				Required:          boolPtr(true),
+				CompatibilityRule: strPtr(rule),
+			}
+			assert.NoError(ValidateStruct(&dep))
+		}
+		invalid := PluginManifestDependency{
+			Name:              "analytics-service",
+			Version:           "1.0.0",
+			Required:          boolPtr(true),
+			CompatibilityRule: strPtr("invalid-rule"),
+		}
+		assert.Error(ValidateStruct(&invalid))
 	})
 }
 

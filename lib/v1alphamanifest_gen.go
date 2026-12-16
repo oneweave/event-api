@@ -42,6 +42,7 @@ type PluginManifestSpec struct {
 	Configuration   PluginManifestConfiguration `json:"configuration" bson:"configuration" validate:"required"`
 	ImagePullTarget ReleaseImagePullTarget      `json:"imagePullTarget" bson:"image_pull_target" validate:"required"`
 	Observability   PluginManifestObservability `json:"observability" bson:"observability"`
+	Provenance      *PluginManifestProvenance   `json:"provenance,omitempty" bson:"provenance,omitempty" validate:"omitempty"`
 }
 
 func NewPluginManifestSpec() PluginManifestSpec {
@@ -137,9 +138,10 @@ func NewPluginManifestDependencies() PluginManifestDependencies {
 }
 
 type PluginManifestDependency struct {
-	Name     string  `json:"name" bson:"name" validate:"required,dep_name"`
-	Version  *string `json:"version,omitempty" bson:"version,omitempty" validate:"omitnil,dep_version"`
-	Required *bool   `json:"required,omitempty" bson:"required,omitempty" validate:"required"`
+	Name              string  `json:"name" bson:"name" validate:"required,dep_name"`
+	Version           string  `json:"version" bson:"version" validate:"omitempty,dep_version"`
+	Required          *bool   `json:"required,omitempty" bson:"required,omitempty" validate:"required"`
+	CompatibilityRule *string `json:"compatibilityRule,omitempty" bson:"compatibility_rule,omitempty" validate:"omitnil,oneof=exact minor major latest-compatible"`
 }
 
 func NewPluginManifestDependency() PluginManifestDependency {
@@ -261,4 +263,14 @@ type PluginManifestObservability struct {
 
 func NewPluginManifestObservability() PluginManifestObservability {
 	return PluginManifestObservability{}
+}
+
+type PluginManifestProvenance struct {
+	Signature      *string `json:"signature,omitempty" bson:"signature,omitempty" validate:"omitnil,min=1"`
+	Digest         *string `json:"digest,omitempty" bson:"digest,omitempty" validate:"omitnil,min=1"`
+	SourceRevision *string `json:"sourceRevision,omitempty" bson:"source_revision,omitempty" validate:"omitnil,min=1"`
+}
+
+func NewPluginManifestProvenance() PluginManifestProvenance {
+	return PluginManifestProvenance{}
 }

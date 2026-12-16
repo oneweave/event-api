@@ -14,6 +14,7 @@ const (
 	DataContentTypeJSON       = "application/json"
 	CorrelationIdExtensionKey = "correlationid"
 	CausationIdExtensionKey   = "causationid"
+	TenantIdExtensionKey      = "tenantid"
 )
 
 type Envelope struct {
@@ -28,6 +29,8 @@ type Envelope struct {
 	CorrelationID string `json:"correlationid,omitempty" bson:"correlation_id,omitempty" validate:"omitempty,eventid"`
 	// causation for event sourcing and debugging, use event ID as causation ID for traceability
 	CausationID string `json:"causationid,omitempty" bson:"causation_id,omitempty" validate:"omitempty,eventid"`
+	// tenant identifier required on all platform and service events (enforced via struct-level validation in lib/validator.go)
+	TenantID string `json:"tenantid" bson:"tenant_id"`
 }
 
 func NewEnvelope() Envelope {
@@ -53,6 +56,9 @@ func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 	if correlationID, ok := extensions[CorrelationIdExtensionKey].(string); ok {
 		envelope.CorrelationID = correlationID
 	}
+	if tenantID, ok := extensions[TenantIdExtensionKey].(string); ok {
+		envelope.TenantID = tenantID
+	}
 	envelope.CausationID = event.ID()
 	envelope.Subject = event.Subject()
 	// we expect type to be set by the sender
@@ -67,6 +73,7 @@ func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	envelope := NewEnvelope()
 	envelope.CorrelationID = fromEnvelope.CorrelationID
 	envelope.CausationID = fromEnvelope.ID
+	envelope.TenantID = fromEnvelope.TenantID
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject
@@ -83,6 +90,7 @@ func CloneSiblingEnvelope(fromEnvelope Envelope) Envelope {
 	envelope := NewEnvelope()
 	envelope.CorrelationID = fromEnvelope.CorrelationID
 	envelope.CausationID = fromEnvelope.CausationID
+	envelope.TenantID = fromEnvelope.TenantID
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject
@@ -118,6 +126,13 @@ func envelopeFromCloudEvent(event cloudevents.Event) (Envelope, error) {
 			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", CausationIdExtensionKey, rawCaus)
 		}
 		envelope.CausationID = causID
+	}
+	if rawTenant, exists := extensions[TenantIdExtensionKey]; exists && rawTenant != nil {
+		tenantID, ok := rawTenant.(string)
+		if !ok {
+			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", TenantIdExtensionKey, rawTenant)
+		}
+		envelope.TenantID = tenantID
 	}
 
 	return envelope, nil

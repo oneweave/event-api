@@ -1,0 +1,86 @@
+name: Sync Spec Schemas
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync-spec-schemas:
+    name: Sync vendored schemas from oneweave/spec
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout event-api
+        uses: actions/checkout@v7
+
+      - name: Checkout oneweave/spec
+        uses: actions/checkout@v7
+        with:
+          repository: oneweave/spec
+          ref: main
+          path: _spec
+          token: ${{ secrets.SPEC_READ_TOKEN || github.token }}
+
+      - name: Sync schema snapshots and spec-version.json
+        run: |
+          SPEC_SHA="$(git -C _spec rev-parse HEAD)"
+          mkdir -p schemas/spec
+          cp _spec/schemas/event-catalog.schema.json \
+             _spec/schemas/event-envelope.schema.json \
+             _spec/schemas/release-record.schema.json \
+             _spec/schemas/service-manifest.schema.json \
+             schemas/spec/
+
+          cat > schemas/spec/spec-version.json <<EOF
+          {
+            "repository": "oneweave/spec",
+            "commit": "${SPEC_SHA}",
+            "schemas": [
+              "event-catalog.schema.json",
+              "event-envelope.schema.json",
+              "release-record.schema.json",
+              "service-manifest.schema.json"
+            ]
+          }
+          EOF
+
+          rm -rf _spec
+          echo "SPEC_SHA=${SPEC_SHA}" >> "${GITHUB_ENV}"
+          echo "SPEC_SHORT_SHA=${SPEC_SHA:0:7}" >> "${GITHUB_ENV}"
+
+      - name: Check for schema changes
+        id: diff
+        run: |
+          if git diff --quiet -- schemas/spec/ && [ -z "$(git status --porcelain -- schemas/spec/)" ]; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+          else
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Create or update schema sync pull request
+        if: steps.diff.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/sync-spec-schemas
+          delete-branch: true
+          commit-message: "chore(schemas): sync vendored spec schemas to ${SPEC_SHORT_SHA}"
+          title: "chore(schemas): sync vendored spec schemas (${SPEC_SHORT_SHA})"
+          body: |
+            Automated sync of vendored JSON schemas from `oneweave/spec` commit `${SPEC_SHA}`.
+
+            Updated files under `schemas/spec/`:
+            - `event-catalog.schema.json`
+            - `event-envelope.schema.json`
+            - `release-record.schema.json`
+            - `service-manifest.schema.json`
+            - `spec-version.json`
+
+            Run `go test -race -count=1 ./...` to inspect any model or AsyncAPI alignment changes required by the updated normative schemas.
+          labels: |
+            dependencies
+            schemas

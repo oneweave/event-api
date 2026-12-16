@@ -37,6 +37,7 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = ctlID
 		ev.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.Manifest = validManifest()
 
 		assert.NoError(lib.ValidateStruct(&ev))
@@ -51,6 +52,7 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
 		ev.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.Tags = []string{"v1"}
 		ev.Data.MainUri = "https://example.oneweave.io"
 		ev.Data.Uris = []string{"https://example.oneweave.io"}
@@ -67,6 +69,7 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
 		ev.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ControllerUpdateID = ctlID
 		ev.Data.FailureCode = "ROLLOUT_FAILED"
 
@@ -78,6 +81,7 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
 		ev.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ControllerUpdateID = ctlID
 
 		assert.NoError(lib.ValidateStruct(&ev))
@@ -91,18 +95,21 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		req.Source = "https://oneweave.io/monitor"
 		req.Subject = "service-controller"
 		req.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.requested"
+		req.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&req))
 
 		passed := controller.NewServiceControllerLivenessPassedCloudEvent()
 		passed.Source = "https://oneweave.io/service-controller"
 		passed.Subject = "service-controller"
 		passed.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.passed"
+		passed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&passed))
 
 		failed := controller.NewServiceControllerLivenessFailedCloudEvent("unhealthy")
 		failed.Source = "https://oneweave.io/service-controller"
 		failed.Subject = "service-controller"
 		failed.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.failed"
+		failed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
 }

@@ -16,6 +16,7 @@ func TestServiceRegistryLivenessEvents(t *testing.T) {
 		ev.Source = "https://oneweave.io/monitor"
 		ev.Subject = "service-registry"
 		ev.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.requested"
+		ev.TenantID = "tnt_test"
 		assert.Equal(registry.ServiceRegistryLivenessRequestedType, ev.Type)
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
@@ -25,6 +26,7 @@ func TestServiceRegistryLivenessEvents(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-registry"
 		ev.Subject = "service-registry"
 		ev.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.passed"
+		ev.TenantID = "tnt_test"
 		assert.Equal("healthy", ev.Data.Status)
 		assert.NoError(lib.ValidateStruct(&ev))
 
@@ -37,6 +39,7 @@ func TestServiceRegistryLivenessEvents(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-registry"
 		ev.Subject = "service-registry"
 		ev.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.failed"
+		ev.TenantID = "tnt_test"
 		assert.Equal("unhealthy", ev.Data.Status)
 		assert.Equal("db unreachable", ev.Data.Error)
 		assert.NoError(lib.ValidateStruct(&ev))

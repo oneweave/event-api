@@ -1,5 +1,86 @@
 # Changelog
 
+## [1.23.0](https://github.com/oneweave/event-api/compare/v2.2.0...v1.23.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* port PR #36 validation fixes and align SourceRevisionRef pointer
+* align Go models and envelope with AsyncAPI contract and parity tests
+
+### Features
+
+* add artifact build request ([053c3dd](https://github.com/oneweave/event-api/commit/053c3dd2b86d506cfe6e94963d657bd79a87e5c9))
+* add artifact source type ([b6752c5](https://github.com/oneweave/event-api/commit/b6752c5ee765828963d3a12b272c8f48f796d3f7))
+* add async api components ([677923c](https://github.com/oneweave/event-api/commit/677923c8ef6c75fa0d8f795c3f471932d5c0d099))
+* add broker and controller events ([9566cda](https://github.com/oneweave/event-api/commit/9566cdaa205d1fb34889db425e371bee1c1350ef))
+* add build info to build events ([0cd1cbe](https://github.com/oneweave/event-api/commit/0cd1cbe7d1eb1644576040c2ef31d7d14b27258a))
+* add builder method for event subject ([fcc8149](https://github.com/oneweave/event-api/commit/fcc8149fbcf49000d5f8e645d7ffb3c52f10b17f))
+* add cloud event builder ([55c89ed](https://github.com/oneweave/event-api/commit/55c89ed9b3313254727131ef3575732450589e58))
+* add fn to parse and validate ([a9fdacf](https://github.com/oneweave/event-api/commit/a9fdacf2d2fe204bc9dd8fe77d138b26fb865eee))
+* add function to create envelope from cloud event ([58007ca](https://github.com/oneweave/event-api/commit/58007ca9bf200eb9697f07618d23284c823914e1))
+* add helper for pull target from push target creation ([495de05](https://github.com/oneweave/event-api/commit/495de05d291570c4dbe3a08236399a0498934aae))
+* add kind property to manifest ([6b22e9a](https://github.com/oneweave/event-api/commit/6b22e9a069ed357a06851d2ce93112320e9fdfd8))
+* add liveness events ([a6fd964](https://github.com/oneweave/event-api/commit/a6fd964aff5069b0626d5e5fb8aaae7b7e1b9025))
+* add manifest to controller update event ([623e067](https://github.com/oneweave/event-api/commit/623e06708692e8bc3c3f604692132ebaa06cd8d1))
+* add method to create envelope from an existing envelope ([e6fe541](https://github.com/oneweave/event-api/commit/e6fe54139665a94512cdc33a3f1ebfdede595c68))
+* add min and max replica configuration ([872bea5](https://github.com/oneweave/event-api/commit/872bea5ce813e1b2d0aa4b916b48bd96c214c1dc))
+* add platform profile ([3bab561](https://github.com/oneweave/event-api/commit/3bab5610632e3d2f7eadaf258abb26f037d1a2f2))
+* add release events and data ([66a1fa4](https://github.com/oneweave/event-api/commit/66a1fa46d3f4eae8b221619f580ec7f99b59e01c))
+* add tenant events and data ([fd4b25c](https://github.com/oneweave/event-api/commit/fd4b25ce6c1728ede1158fe6eee4f5ba146b3aee))
+* add tenant status enum ([d196913](https://github.com/oneweave/event-api/commit/d196913b735cbf34260c42bf6cb29a27e1a05e67))
+* align Go models and envelope with AsyncAPI contract and parity tests ([bb97c50](https://github.com/oneweave/event-api/commit/bb97c50ce10e82fb187da9f6e6bde5891e22bf53))
+* ensure arrays are serialized also when empty ([1adfaff](https://github.com/oneweave/event-api/commit/1adfaffe76cc5465296157eb9a04b08494e85e43))
+* ensure we use cloudevent v2 sdk apis ([f0842a8](https://github.com/oneweave/event-api/commit/f0842a8a2d316c5a49ad6e35eccd2ee16c1caf49))
+* harden dual-model manifest pipeline, fix BSON inline, and align AsyncAPI ([e546487](https://github.com/oneweave/event-api/commit/e5464873921e5afaab9c1679019898af8a7c5578))
+* improve validation ([652c63f](https://github.com/oneweave/event-api/commit/652c63fb693b45a18989553a1fa88544c3fcfaae))
+* **lib:** harden envelope helpers with subject propagation, sibling cloning, and canonical dataschema fallback ([6be63d2](https://github.com/oneweave/event-api/commit/6be63d28f0dd4d51dc7b587b2e4307a16c24d19d))
+* **lib:** harden envelope helpers with subject propagation, sibling cloning, and canonical dataschema fallback ([ee5e190](https://github.com/oneweave/event-api/commit/ee5e190adaefebb28dd597452aa65139b043538d))
+* **manifest:** add manifest validator tags, SemVer, and ParseAndValidateEnvelope ([708a27c](https://github.com/oneweave/event-api/commit/708a27c019695b62e22bb68cd272d27d0c26fcc7))
+* **manifest:** add optional openApiRef and asyncApiRef fields ([9bb7316](https://github.com/oneweave/event-api/commit/9bb7316fefacf34972d34fe7deb19da7cbafe0a4))
+* port PR [#36](https://github.com/oneweave/event-api/issues/36) validation fixes and align SourceRevisionRef pointer ([8955d86](https://github.com/oneweave/event-api/commit/8955d860c1062b30021258bb4dc4cfd8e0b77461))
+* remove artifact id, not needed ([799df78](https://github.com/oneweave/event-api/commit/799df786168f6fe1d84dfe9a13f69d646d471c34))
+* remove duplicated fields from build event data ([d138f60](https://github.com/oneweave/event-api/commit/d138f60813d7984fcd527044ef9f74a2605a9a9d))
+* remove source revision fields, add release id ([fe73b5a](https://github.com/oneweave/event-api/commit/fe73b5aee1b17df45d62a6b0a43d201036a54bd3))
+* rename method ([0c540c5](https://github.com/oneweave/event-api/commit/0c540c5ecbd6be71dc79fbbbf768208a83ec2b06))
+* schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([d4d1b82](https://github.com/oneweave/event-api/commit/d4d1b825f7b77b15d2436b21217472a98b18fcf8))
+* schema-first AsyncAPI Go code generation with hardened runtime and CI drift gate ([4ebcac4](https://github.com/oneweave/event-api/commit/4ebcac447351da58b33e2502b4e6f0ac1e454bef))
+* set default for manifest file ([984c74c](https://github.com/oneweave/event-api/commit/984c74cb9431fb3cafca020f596c02f2792fe66f))
+* support secrets as env vars ([134e778](https://github.com/oneweave/event-api/commit/134e778b07d2817f2ac6da54e15b447801f971ee))
+* support secrets as env vars ([a5b243d](https://github.com/oneweave/event-api/commit/a5b243d625760750c03d5cc78597332c8aa2aaa6))
+* update asyncapi spec ([c0c003e](https://github.com/oneweave/event-api/commit/c0c003e3c8d742bd10a5aabbd04b06ea58daf613))
+* update broker event names and data ([8bcf1fb](https://github.com/oneweave/event-api/commit/8bcf1fbe44dd97224c67b7bcc274aff7d871d56e))
+* update cloud event building ([e386983](https://github.com/oneweave/event-api/commit/e386983718831c76e5ac1d75f6dfd529e36cb7cf))
+* update controller update events ([3a179f1](https://github.com/oneweave/event-api/commit/3a179f1215d5b514f78378d35053c5574bf478d7))
+* update controller update succeeded event ([f478c97](https://github.com/oneweave/event-api/commit/f478c973a16a446250cbf3bbd6bf528468566ae8))
+* update event payloads ([3d7bed4](https://github.com/oneweave/event-api/commit/3d7bed4502c8ffeec17c91b341bb42a5ec7b0bbb))
+* update manifest ([c10a4dc](https://github.com/oneweave/event-api/commit/c10a4dc069dc3d04026219fb6996e2e9ec8882fe))
+* update schema and structs ([4e36fef](https://github.com/oneweave/event-api/commit/4e36fefd5d06e5b2154c8bcc40df847d24032fb6))
+* use internal and external manifests ([d0e0c96](https://github.com/oneweave/event-api/commit/d0e0c967b49eb6acbc0cdcbc400981fc69b45d0c))
+* use our event-id instead of uuids ([7616ca3](https://github.com/oneweave/event-api/commit/7616ca3a0d69e585d907b97095f273a507f6175f))
+
+
+### Bug Fixes
+
+* add manifest to controller update request ([a813e56](https://github.com/oneweave/event-api/commit/a813e56c1f468c2a57a98cde18c75efa2a4b7e3d))
+* add missing release fields to build succeeded ([5e3def4](https://github.com/oneweave/event-api/commit/5e3def47b13e3bc5ad88a4a7fbbf3580ed8f102c))
+* **codegen:** preserve post-dive required validator tag ([f4b9b47](https://github.com/oneweave/event-api/commit/f4b9b47acbaaefbb741cff1ad4febb7fe5910c05))
+* **codegen:** use tagged switches to satisfy staticcheck QF1003 ([5119bc2](https://github.com/oneweave/event-api/commit/5119bc2af17091052bf9c3e2a7904865b07a17ab))
+* ensure we return a pull target array ([50a3a58](https://github.com/oneweave/event-api/commit/50a3a58d061e963933af6244a4a5f7f5347c5555))
+* **lib:** fix validation bugs, envelope constructors, and add negative tests ([c23327b](https://github.com/oneweave/event-api/commit/c23327b298bb9c03f5553a97cc90432c1dbd72e9))
+* **manifest:** keep asyncapi.yaml wire-compatible while enforcing governance validation ([612f8cb](https://github.com/oneweave/event-api/commit/612f8cbda04e45106a57d4a403050afcaa8f3e30))
+* **manifest:** reject untrimmed semver in validator and remove documentation annotation ([5a0d801](https://github.com/oneweave/event-api/commit/5a0d801550a458c11d8c8cc85b807bb2d91365a2))
+* **manifest:** remove legacy ow-tenant-unpriviledged-service platformProfile ([10c745d](https://github.com/oneweave/event-api/commit/10c745d57a7b575a12c1cf127899ddecaee0f275))
+* remove broken validators ([4ed9a41](https://github.com/oneweave/event-api/commit/4ed9a41dde7d898b57ad6118db978d07366ee5cd))
+* remove dive tags from structs ([1f23dfb](https://github.com/oneweave/event-api/commit/1f23dfbac055ff66a7002241225064fa387ce478))
+* **validator:** parse and validate bracketed hosts in SCP-style SSH URLs ([3d40700](https://github.com/oneweave/event-api/commit/3d40700fc8b158d2fd1764b61fa2967394780262))
+* **validator:** parse and validate bracketed hosts in SCP-style SSH URLs ([5aa7a21](https://github.com/oneweave/event-api/commit/5aa7a21575944beda76b90bd8414b154a227c45a))
+
+
+### Miscellaneous Chores
+
+* trigger release ([acb2bfe](https://github.com/oneweave/event-api/commit/acb2bfec7eff02a757cf118aa107542bf1ee6e22))
+
 ## [2.2.0](https://github.com/oneweave/event-api/compare/v2.1.0...v2.2.0) (2026-12-15)
 
 

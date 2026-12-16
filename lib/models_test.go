@@ -292,15 +292,18 @@ func TestReleaseTarget(t *testing.T) {
 		assert.NoError(ValidateStruct(&target))
 	})
 
-	t.Run("invalid platform fails validation", func(t *testing.T) {
+	t.Run("accepts any non-empty platform and rejects empty platform", func(t *testing.T) {
 		assert := a.New(t)
 
 		target := NewReleaseTarget()
 		target.PublicVersion = "1.0.0"
-		target.Platform = "darwin/arm64"
+		target.Platform = "linux/arm64"
 		target.ImagePushTarget.Name = "example-service"
 		target.ImagePushTarget.BaseURL = "ghcr.io/"
 		target.ImagePushTarget.Namespace = "oneweave/"
+		assert.NoError(ValidateStruct(&target))
+
+		target.Platform = ""
 		assert.Error(ValidateStruct(&target))
 	})
 }

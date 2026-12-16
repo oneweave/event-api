@@ -96,6 +96,7 @@ func TestParseAndValidate(t *testing.T) {
 		event.SetType("test.event.v1")
 		event.SetTime(time.Now().UTC())
 		event.SetDataSchema("https://oneweave.io/schemas/test.event.v1")
+		event.SetExtension(TenantIdExtensionKey, "tnt_test")
 		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
 		return event
 	}
@@ -373,6 +374,18 @@ func TestParseAndValidate(t *testing.T) {
 					e.SetDataSchema("")
 				},
 			},
+			{
+				name: "missing tenantid",
+				mutate: func(e *cloudevents.Event) {
+					e.SetExtension(TenantIdExtensionKey, nil)
+				},
+			},
+			{
+				name: "non-string tenantid",
+				mutate: func(e *cloudevents.Event) {
+					e.SetExtension(TenantIdExtensionKey, 12345)
+				},
+			},
 		}
 
 		for _, tc := range cases {
@@ -525,6 +538,7 @@ func TestValidateDNS1123Label(t *testing.T) {
 		event.SetType("test.manifest.v1")
 		event.SetTime(time.Now().UTC())
 		event.SetDataSchema("https://oneweave.io/schemas/test.manifest.v1")
+		event.SetExtension(TenantIdExtensionKey, "tnt_test")
 		require.NoError(t, event.SetData(cloudevents.ApplicationJSON, manifest))
 
 		_, err = ParseAndValidate[PluginManifest](event)
@@ -545,6 +559,7 @@ func newTestCloudEvent(t *testing.T, payload any) cloudevents.Event {
 	event.SetType("test.event.v1")
 	event.SetTime(time.Now().UTC())
 	event.SetDataSchema("https://oneweave.io/schemas/test.event.v1")
+	event.SetExtension(TenantIdExtensionKey, "tnt_test")
 	require.NoError(t, event.SetData(cloudevents.ApplicationJSON, payload))
 	return event
 }
@@ -1185,9 +1200,9 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 			{Name: "orders.created.v2"},
 		}
 		m.Spec.Dependencies.Services = []PluginManifestDependency{
-			{Name: "auth-service", Version: strPtr("latest-compatible"), Required: boolPtr(true)},
-			{Name: "ledger.v1", Version: strPtr("2.0.1-rc.1"), Required: boolPtr(false)},
-			{Name: "audit-log", Version: nil, Required: boolPtr(false)},
+			{Name: "auth-service", Version: "latest-compatible", Required: boolPtr(true)},
+			{Name: "ledger.v1", Version: "2.0.1-rc.1", Required: boolPtr(false)},
+			{Name: "audit-log", Version: "1.0.0", Required: boolPtr(false), CompatibilityRule: strPtr("minor")},
 		}
 		a.NoError(t, ValidateStruct(&m))
 	})
@@ -1196,7 +1211,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		m := newValidPluginManifest()
 		m.Metadata.Version = "v1.2.3"
 		m.Spec.Dependencies.Services = []PluginManifestDependency{
-			{Name: "ledger.v1", Version: strPtr("v2.0.1-rc.1"), Required: boolPtr(false)},
+			{Name: "ledger.v1", Version: "v2.0.1-rc.1", Required: boolPtr(false)},
 		}
 		a.NoError(t, ValidateStruct(&m))
 	})
@@ -1291,7 +1306,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 			name: "invalid dependency name with uppercase",
 			mutate: func(m *PluginManifest) {
 				m.Spec.Dependencies.Services = []PluginManifestDependency{
-					{Name: "AuthService", Version: strPtr("1.0.0"), Required: boolPtr(true)},
+					{Name: "AuthService", Version: "1.0.0", Required: boolPtr(true)},
 				}
 			},
 			wantToken: "dep_name",
@@ -1300,25 +1315,25 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 			name: "invalid dependency version",
 			mutate: func(m *PluginManifest) {
 				m.Spec.Dependencies.Services = []PluginManifestDependency{
-					{Name: "auth-service", Version: strPtr("latest"), Required: boolPtr(true)},
+					{Name: "auth-service", Version: "latest", Required: boolPtr(true)},
 				}
 			},
 			wantToken: "dep_version",
 		},
 		{
-			name: "empty dependency version pointer",
+			name: "empty dependency version",
 			mutate: func(m *PluginManifest) {
 				m.Spec.Dependencies.Services = []PluginManifestDependency{
-					{Name: "auth-service", Version: strPtr(""), Required: boolPtr(true)},
+					{Name: "auth-service", Version: "", Required: boolPtr(true)},
 				}
 			},
-			wantToken: "dep_version",
+			wantToken: "required",
 		},
 		{
 			name: "dependency version with whitespace",
 			mutate: func(m *PluginManifest) {
 				m.Spec.Dependencies.Services = []PluginManifestDependency{
-					{Name: "auth-service", Version: strPtr(" 1.0.0 "), Required: boolPtr(true)},
+					{Name: "auth-service", Version: " 1.0.0 ", Required: boolPtr(true)},
 				}
 			},
 			wantToken: "dep_version",

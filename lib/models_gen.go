@@ -49,7 +49,7 @@ func NewReleaseSourceBuildArg() ReleaseSourceBuildArg {
 
 type ReleaseTarget struct {
 	PublicVersion   string                 `json:"publicVersion" bson:"public_version" validate:"required"`
-	Platform        string                 `json:"platform" bson:"platform" validate:"required,eq=linux/amd64"`
+	Platform        string                 `json:"platform" bson:"platform" validate:"required"`
 	ImagePushTarget ReleaseImagePushTarget `json:"imagePushTarget" bson:"image_push_target" validate:"required"`
 }
 

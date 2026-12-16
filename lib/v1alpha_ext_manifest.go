@@ -20,6 +20,7 @@ type ExtPluginManifestSpec struct {
 	Permissions   *PluginManifestPermissions   `json:"permissions,omitempty" bson:"permissions,omitempty"`
 	Configuration *PluginManifestConfiguration `json:"configuration,omitempty" bson:"configuration,omitempty"`
 	Observability *PluginManifestObservability `json:"observability,omitempty" bson:"observability,omitempty"`
+	Provenance    *PluginManifestProvenance    `json:"provenance,omitempty" bson:"provenance,omitempty"`
 }
 
 func NewExtPluginManifestSpec() ExtPluginManifestSpec {

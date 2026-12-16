@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oneweave.io/schemas/event-envelope.schema.json",
+  "title": "OneWeave CloudEvents 1.0 Event Envelope",
+  "description": "Normative JSON Schema for CloudEvents 1.0 JSON event envelopes. See spec/3-03-event-model-and-delivery.md.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "specversion",
+    "source",
+    "subject",
+    "time",
+    "datacontenttype",
+    "dataschema",
+    "tenantid",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Globally unique event identifier."
+    },
+    "type": {
+      "type": "string",
+      "oneOf": [
+        {
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+\\.v[1-9][0-9]*$",
+          "description": "Canonical versioned event type following <bounded-context>.<entity>.<action>.v<major> or <platform-area>.<resource>.<action>.v<major>."
+        },
+        {
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*\\.liveness\\.(requested|passed|failed)$",
+          "description": "Unversioned operational liveness probe event type following <service>.liveness.{requested,passed,failed}."
+        }
+      ],
+      "description": "Canonical versioned event type (<bounded-context>.<entity>.<action>.v<major> or <platform-area>.<resource>.<action>.v<major>) or unversioned operational liveness probe event type (<service>.liveness.{requested,passed,failed})."
+    },
+    "specversion": {
+      "type": "string",
+      "const": "1.0",
+      "description": "CloudEvents specification version (MUST be 1.0)."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Producing service or platform component identifier."
+    },
+    "subject": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Domain entity or resource reference."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "RFC 3339 timestamp in UTC."
+    },
+    "datacontenttype": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Payload content type (e.g., application/json)."
+    },
+    "dataschema": {
+      "type": "string",
+      "format": "uri",
+      "description": "URI of the event payload schema."
+    },
+    "correlationid": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Cross-service transaction correlation identifier."
+    },
+    "causationid": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Triggering event or request identifier."
+    },
+    "tenantid": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Tenant identifier."
+    },
+    "data": {
+      "type": "object",
+      "description": "Event payload object."
+    }
+  },
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false
+}

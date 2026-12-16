@@ -42,6 +42,7 @@ func TestEnvelope_Validation(t *testing.T) {
 			Time:            now,
 			DataContentType: DataContentTypeJSON,
 			Dataschema:      "https://oneweave.io/schemas/artifact.release.requested.v1",
+			TenantID:        "tnt_test",
 		}
 	}
 
@@ -54,6 +55,13 @@ func TestEnvelope_Validation(t *testing.T) {
 			name:      "valid with non-eventid subject and omitted correlation/causation",
 			mutate:    func(e *Envelope) {},
 			expectErr: false,
+		},
+		{
+			name: "fails with empty tenantid",
+			mutate: func(e *Envelope) {
+				e.TenantID = ""
+			},
+			expectErr: true,
 		},
 		{
 			name: "valid with correlationid and causationid",
@@ -134,16 +142,18 @@ func TestNewEnvelopeFromCloudEvent(t *testing.T) {
 	corrID, err := eventid.New(Prefix)
 	require.NoError(t, err)
 
-	t.Run("copies correlationid, subject, and sets causationid to parent event ID", func(t *testing.T) {
+	t.Run("copies correlationid, tenantid, subject, and sets causationid to parent event ID", func(t *testing.T) {
 		assert := a.New(t)
 		event := cloudevents.NewEvent()
 		event.SetID(parentID)
 		event.SetSubject("rel_01j9example")
 		event.SetExtension(CorrelationIdExtensionKey, corrID)
+		event.SetExtension(TenantIdExtensionKey, "tnt_01j9example")
 
 		env := NewEnvelopeFromCloudEvent(event)
 		assert.NotEqual(parentID, env.ID)
 		assert.Equal(corrID, env.CorrelationID)
+		assert.Equal("tnt_01j9example", env.TenantID)
 		assert.Equal(parentID, env.CausationID)
 		assert.Equal("rel_01j9example", env.Subject)
 	})
@@ -211,12 +221,14 @@ func TestNewEnvelopeFromEnvelope(t *testing.T) {
 		Dataschema:      "https://oneweave.io/schemas/test.v1",
 		CorrelationID:   corrID,
 		CausationID:     grandparentID,
+		TenantID:        "tnt_parent",
 	}
 
 	child := NewEnvelopeFromEnvelope(parent)
 	assert.NotEqual(parent.ID, child.ID)
 	assert.Equal(parent.CorrelationID, child.CorrelationID)
 	assert.Equal(parent.ID, child.CausationID, "CausationID must be set to parent ID, not parent CausationID")
+	assert.Equal(parent.TenantID, child.TenantID)
 	assert.Equal(parent.Dataschema, child.Dataschema)
 	assert.Equal(parent.Source, child.Source)
 	assert.Equal(parent.Subject, child.Subject)
@@ -242,6 +254,7 @@ func TestCloneSiblingEnvelope(t *testing.T) {
 		Dataschema:      "uri://oneweave/schemas/events/artifact.release.validated.v1",
 		CorrelationID:   corrID,
 		CausationID:     incomingID,
+		TenantID:        "tnt_sibling",
 	}
 
 	siblingA := CloneSiblingEnvelope(template)
@@ -254,6 +267,8 @@ func TestCloneSiblingEnvelope(t *testing.T) {
 	assert.Equal(corrID, siblingB.CorrelationID)
 	assert.Equal(incomingID, siblingA.CausationID, "sibling must preserve original CausationID")
 	assert.Equal(incomingID, siblingB.CausationID, "sibling must preserve original CausationID")
+	assert.Equal(template.TenantID, siblingA.TenantID)
+	assert.Equal(template.TenantID, siblingB.TenantID)
 	assert.Equal(template.Dataschema, siblingA.Dataschema)
 	assert.Equal(template.Source, siblingA.Source)
 	assert.Equal(template.Subject, siblingA.Subject)

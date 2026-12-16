@@ -69,6 +69,9 @@ func NewCloudEventFromEnvelope(envelope *Envelope, eventType, eventSource, datas
 	if env.CausationID != "" {
 		event.SetExtension(CausationIdExtensionKey, env.CausationID)
 	}
+	if env.TenantID != "" {
+		event.SetExtension(TenantIdExtensionKey, env.TenantID)
+	}
 	if err := event.SetData(env.DataContentType, payload); err != nil {
 		log.Printf("failed to set event data type=%s id=%s: %v", eventType, env.ID, err)
 		return nil, fmt.Errorf("set %s data: %w", eventType, err)
@@ -86,6 +89,7 @@ type CloudEventBuilder struct {
 	eventSource  string
 	eventSubject string
 	eventType    string
+	tenantID     string
 	data         interface{}
 }
 
@@ -120,6 +124,11 @@ func (b CloudEventBuilder) WithSubject(subject string) CloudEventBuilder {
 	return b
 }
 
+func (b CloudEventBuilder) WithTenantID(tenantID string) CloudEventBuilder {
+	b.tenantID = tenantID
+	return b
+}
+
 func (b CloudEventBuilder) Build() (*cloudevents.Event, error) {
 	if b.envelope == nil {
 		return nil, fmt.Errorf("envelope is required to build a cloud event")
@@ -142,6 +151,9 @@ func (b CloudEventBuilder) Build() (*cloudevents.Event, error) {
 	}
 	if b.dataschema != "" {
 		env.Dataschema = b.dataschema
+	}
+	if b.tenantID != "" {
+		env.TenantID = b.tenantID
 	}
 
 	return NewCloudEventFromEnvelope(&env, b.eventType, env.Source, env.Dataschema, b.data)

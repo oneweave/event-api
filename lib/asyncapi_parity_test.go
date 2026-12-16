@@ -537,6 +537,7 @@ func registeredSchemas() map[string]reflect.Type {
 		"PluginManifestEnvironmentVariable":           reflect.TypeOf(lib.PluginManifestEnvironmentVariable{}),
 		"PluginManifestEnvironmentVariableFromSecret": reflect.TypeOf(lib.PluginManifestEnvironmentVariableFromSecret{}),
 		"PluginManifestObservability":                 reflect.TypeOf(lib.PluginManifestObservability{}),
+		"PluginManifestProvenance":                    reflect.TypeOf(lib.PluginManifestProvenance{}),
 
 		// Data Payloads - Tenant
 		"TenantUser":           reflect.TypeOf(tenant.TenantUser{}),
@@ -789,7 +790,8 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 
 	dep := lib.NewPluginManifestDependency()
 	dep.Name = "artifact-registry"
-	dep.Version = ptr("1.0.0")
+	dep.Version = "1.0.0"
+	dep.CompatibilityRule = ptr("minor")
 
 	dataAccess := lib.NewPluginManifestPermissionDataAccess()
 	dataAccess.Owns = []string{"releases"}
@@ -844,6 +846,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	metadata.Documentation = "https://docs.oneweave.io/services/example-plugin"
 	metadata.Annotations = map[string]string{"tier": "core"}
 
+	provenance := lib.NewPluginManifestProvenance()
+	provenance.Signature = ptr("sig-base64")
+	provenance.Digest = ptr("sha256:" + parityTestSHA256)
+	provenance.SourceRevision = ptr("abc1234")
+
 	spec := lib.NewPluginManifestSpec()
 	spec.Compatibility = compat
 	spec.Interfaces = interfaces
@@ -852,6 +859,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	spec.Configuration = cfg
 	spec.ImagePullTarget = pullTarget
 	spec.Observability = observability
+	spec.Provenance = &provenance
 
 	manifest := lib.NewPluginManifest()
 	manifest.Metadata = metadata
@@ -888,36 +896,42 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	relReqEv.Source = "https://oneweave.io/artifact-registry"
 	relReqEv.Subject = releaseID
 	relReqEv.Dataschema = "https://oneweave.io/schemas/artifact.release.requested.v1"
+	relReqEv.TenantID = tenantID
 	relReqEv.Data = relReqData
 
 	relValEv := release.NewArtifactReleaseValidatedCloudEvent()
 	relValEv.Source = "https://oneweave.io/artifact-registry"
 	relValEv.Subject = releaseID
 	relValEv.Dataschema = "https://oneweave.io/schemas/artifact.release.validated.v1"
+	relValEv.TenantID = tenantID
 	relValEv.Data = relValData
 
 	relRejEv := release.NewArtifactReleaseRejectedCloudEvent()
 	relRejEv.Source = "https://oneweave.io/artifact-registry"
 	relRejEv.Subject = releaseID
 	relRejEv.Dataschema = "https://oneweave.io/schemas/artifact.release.rejected.v1"
+	relRejEv.TenantID = tenantID
 	relRejEv.Data = relRejData
 
 	relPubEv := release.NewArtifactReleasePublishedCloudEvent()
 	relPubEv.Source = "https://oneweave.io/artifact-registry"
 	relPubEv.Subject = releaseID
 	relPubEv.Dataschema = "https://oneweave.io/schemas/artifact.release.published.v1"
+	relPubEv.TenantID = tenantID
 	relPubEv.Data = relPubData
 
 	relDepEv := release.NewArtifactReleaseDeprecatedCloudEvent()
 	relDepEv.Source = "https://oneweave.io/artifact-registry"
 	relDepEv.Subject = releaseID
 	relDepEv.Dataschema = "https://oneweave.io/schemas/artifact.release.deprecated.v1"
+	relDepEv.TenantID = tenantID
 	relDepEv.Data = relDepData
 
 	relRetEv := release.NewArtifactReleaseRetiredCloudEvent()
 	relRetEv.Source = "https://oneweave.io/artifact-registry"
 	relRetEv.Subject = releaseID
 	relRetEv.Dataschema = "https://oneweave.io/schemas/artifact.release.retired.v1"
+	relRetEv.TenantID = tenantID
 	relRetEv.Data = relBase
 
 	// Build payloads & envelopes
@@ -953,24 +967,28 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	buildReqEv.Source = "https://oneweave.io/artifact-registry"
 	buildReqEv.Subject = releaseID
 	buildReqEv.Dataschema = "https://oneweave.io/schemas/artifact.build.requested.v1"
+	buildReqEv.TenantID = tenantID
 	buildReqEv.Data = buildReqData
 
 	buildStartedEv := build.NewArtifactBuildStartedCloudEvent()
 	buildStartedEv.Source = "https://oneweave.io/artifact-builder"
 	buildStartedEv.Subject = buildID
 	buildStartedEv.Dataschema = "https://oneweave.io/schemas/artifact.build.started.v1"
+	buildStartedEv.TenantID = tenantID
 	buildStartedEv.Data = buildStartedData
 
 	buildSuccEv := build.NewArtifactBuildSucceededCloudEvent()
 	buildSuccEv.Source = "https://oneweave.io/artifact-builder"
 	buildSuccEv.Subject = buildID
 	buildSuccEv.Dataschema = "https://oneweave.io/schemas/artifact.build.succeeded.v1"
+	buildSuccEv.TenantID = tenantID
 	buildSuccEv.Data = buildSuccData
 
 	buildFailEv := build.NewArtifactBuildFailedCloudEvent()
 	buildFailEv.Source = "https://oneweave.io/artifact-builder"
 	buildFailEv.Subject = buildID
 	buildFailEv.Dataschema = "https://oneweave.io/schemas/artifact.build.failed.v1"
+	buildFailEv.TenantID = tenantID
 	buildFailEv.Data = buildFailData
 
 	// Broker payloads & envelopes
@@ -1002,24 +1020,28 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	brokerReqEv.Source = "https://oneweave.io/service-broker"
 	brokerReqEv.Subject = brokerID
 	brokerReqEv.Dataschema = "https://oneweave.io/schemas/broker.update.requested.v1"
+	brokerReqEv.TenantID = tenantID
 	brokerReqEv.Data = brokerReqData
 
 	brokerSuccEv := broker.NewBrokerUpdateSucceededCloudEvent()
 	brokerSuccEv.Source = "https://oneweave.io/service-broker"
 	brokerSuccEv.Subject = brokerID
 	brokerSuccEv.Dataschema = "https://oneweave.io/schemas/broker.update.succeeded.v1"
+	brokerSuccEv.TenantID = tenantID
 	brokerSuccEv.Data = brokerSuccData
 
 	brokerFailEv := broker.NewBrokerUpdateFailedCloudEvent()
 	brokerFailEv.Source = "https://oneweave.io/service-broker"
 	brokerFailEv.Subject = brokerID
 	brokerFailEv.Dataschema = "https://oneweave.io/schemas/broker.update.failed.v1"
+	brokerFailEv.TenantID = tenantID
 	brokerFailEv.Data = brokerFailData
 
 	brokerRejEv := broker.NewBrokerUpdateRejectedCloudEvent()
 	brokerRejEv.Source = "https://oneweave.io/service-broker"
 	brokerRejEv.Subject = brokerID
 	brokerRejEv.Dataschema = "https://oneweave.io/schemas/broker.update.rejected.v1"
+	brokerRejEv.TenantID = tenantID
 	brokerRejEv.Data = brokerRejData
 
 	// Controller payloads & envelopes
@@ -1046,24 +1068,28 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	ctlReqEv.Source = "https://oneweave.io/service-broker"
 	ctlReqEv.Subject = ctlID
 	ctlReqEv.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+	ctlReqEv.TenantID = tenantID
 	ctlReqEv.Data = ctlReqData
 
 	ctlSuccEv := controller.NewControllerUpdateSucceededCloudEvent()
 	ctlSuccEv.Source = "https://oneweave.io/service-controller"
 	ctlSuccEv.Subject = ctlID
 	ctlSuccEv.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+	ctlSuccEv.TenantID = tenantID
 	ctlSuccEv.Data = ctlSuccData
 
 	ctlFailEv := controller.NewControllerUpdateFailedCloudEvent()
 	ctlFailEv.Source = "https://oneweave.io/service-controller"
 	ctlFailEv.Subject = ctlID
 	ctlFailEv.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+	ctlFailEv.TenantID = tenantID
 	ctlFailEv.Data = ctlFailData
 
 	ctlRejEv := controller.NewControllerUpdateRejectedCloudEvent()
 	ctlRejEv.Source = "https://oneweave.io/service-controller"
 	ctlRejEv.Subject = ctlID
 	ctlRejEv.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+	ctlRejEv.TenantID = tenantID
 	ctlRejEv.Data = ctlRejData
 
 	// Tenant payloads & envelopes
@@ -1087,12 +1113,14 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	tenantRegEv.Source = "https://oneweave.io/tenant-management"
 	tenantRegEv.Subject = tenantID
 	tenantRegEv.Dataschema = "https://oneweave.io/schemas/tenant.registered.v1"
+	tenantRegEv.TenantID = tenantID
 	tenantRegEv.Data = tenantRegData
 
 	tenantUpdEv := tenant.NewTenantUpdatedCloudEvent()
 	tenantUpdEv.Source = "https://oneweave.io/tenant-management"
 	tenantUpdEv.Subject = tenantID
 	tenantUpdEv.Dataschema = "https://oneweave.io/schemas/tenant.updated.v1"
+	tenantUpdEv.TenantID = tenantID
 	tenantUpdEv.Data = tenantBase
 
 	// Liveness payloads & envelopes
@@ -1104,91 +1132,109 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	abLiveReq.Source = "https://oneweave.io/monitor"
 	abLiveReq.Subject = "artifact-builder"
 	abLiveReq.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.requested"
+	abLiveReq.TenantID = tenantID
 
 	abLivePass := build.NewArtifactBuilderLivenessPassedCloudEvent()
 	abLivePass.Source = "https://oneweave.io/artifact-builder"
 	abLivePass.Subject = "artifact-builder"
 	abLivePass.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.passed"
+	abLivePass.TenantID = tenantID
 
 	abLiveFail := build.NewArtifactBuilderLivenessFailedCloudEvent("disk full")
 	abLiveFail.Source = "https://oneweave.io/artifact-builder"
 	abLiveFail.Subject = "artifact-builder"
 	abLiveFail.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.failed"
+	abLiveFail.TenantID = tenantID
 
 	arLiveReq := release.NewArtifactRegistryLivenessRequestedCloudEvent()
 	arLiveReq.Source = "https://oneweave.io/monitor"
 	arLiveReq.Subject = "artifact-registry"
 	arLiveReq.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.requested"
+	arLiveReq.TenantID = tenantID
 
 	arLivePass := release.NewArtifactRegistryLivenessPassedCloudEvent()
 	arLivePass.Source = "https://oneweave.io/artifact-registry"
 	arLivePass.Subject = "artifact-registry"
 	arLivePass.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.passed"
+	arLivePass.TenantID = tenantID
 
 	arLiveFail := release.NewArtifactRegistryLivenessFailedCloudEvent("storage down")
 	arLiveFail.Source = "https://oneweave.io/artifact-registry"
 	arLiveFail.Subject = "artifact-registry"
 	arLiveFail.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.failed"
+	arLiveFail.TenantID = tenantID
 
 	sbLiveReq := broker.NewServiceBrokerLivenessRequestedCloudEvent()
 	sbLiveReq.Source = "https://oneweave.io/monitor"
 	sbLiveReq.Subject = "service-broker"
 	sbLiveReq.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.requested"
+	sbLiveReq.TenantID = tenantID
 
 	sbLivePass := broker.NewServiceBrokerLivenessPassedCloudEvent()
 	sbLivePass.Source = "https://oneweave.io/service-broker"
 	sbLivePass.Subject = "service-broker"
 	sbLivePass.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.passed"
+	sbLivePass.TenantID = tenantID
 
 	sbLiveFail := broker.NewServiceBrokerLivenessFailedCloudEvent("timeout")
 	sbLiveFail.Source = "https://oneweave.io/service-broker"
 	sbLiveFail.Subject = "service-broker"
 	sbLiveFail.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.failed"
+	sbLiveFail.TenantID = tenantID
 
 	scLiveReq := controller.NewServiceControllerLivenessRequestedCloudEvent()
 	scLiveReq.Source = "https://oneweave.io/monitor"
 	scLiveReq.Subject = "service-controller"
 	scLiveReq.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.requested"
+	scLiveReq.TenantID = tenantID
 
 	scLivePass := controller.NewServiceControllerLivenessPassedCloudEvent()
 	scLivePass.Source = "https://oneweave.io/service-controller"
 	scLivePass.Subject = "service-controller"
 	scLivePass.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.passed"
+	scLivePass.TenantID = tenantID
 
 	scLiveFail := controller.NewServiceControllerLivenessFailedCloudEvent("unhealthy")
 	scLiveFail.Source = "https://oneweave.io/service-controller"
 	scLiveFail.Subject = "service-controller"
 	scLiveFail.Dataschema = "https://oneweave.io/schemas/service.controller.liveness.failed"
+	scLiveFail.TenantID = tenantID
 
 	srLiveReq := registry.NewServiceRegistryLivenessRequestedCloudEvent()
 	srLiveReq.Source = "https://oneweave.io/monitor"
 	srLiveReq.Subject = "service-registry"
 	srLiveReq.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.requested"
+	srLiveReq.TenantID = tenantID
 
 	srLivePass := registry.NewServiceRegistryLivenessPassedCloudEvent()
 	srLivePass.Source = "https://oneweave.io/service-registry"
 	srLivePass.Subject = "service-registry"
 	srLivePass.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.passed"
+	srLivePass.TenantID = tenantID
 
 	srLiveFail := registry.NewServiceRegistryLivenessFailedCloudEvent("db unreachable")
 	srLiveFail.Source = "https://oneweave.io/service-registry"
 	srLiveFail.Subject = "service-registry"
 	srLiveFail.Dataschema = "https://oneweave.io/schemas/service.registry.liveness.failed"
+	srLiveFail.TenantID = tenantID
 
 	tmLiveReq := tenant.NewTenantManagementLivenessRequestedCloudEvent()
 	tmLiveReq.Source = "https://oneweave.io/monitor"
 	tmLiveReq.Subject = "tenant-management"
 	tmLiveReq.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.requested"
+	tmLiveReq.TenantID = tenantID
 
 	tmLivePass := tenant.NewTenantManagementLivenessPassedCloudEvent()
 	tmLivePass.Source = "https://oneweave.io/tenant-management"
 	tmLivePass.Subject = "tenant-management"
 	tmLivePass.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.passed"
+	tmLivePass.TenantID = tenantID
 
 	tmLiveFail := tenant.NewTenantManagementLivenessFailedCloudEvent("auth error")
 	tmLiveFail.Source = "https://oneweave.io/tenant-management"
 	tmLiveFail.Subject = "tenant-management"
 	tmLiveFail.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.failed"
+	tmLiveFail.TenantID = tenantID
 
 	return map[string]any{
 		// CloudEvent Envelopes - Release
@@ -1301,6 +1347,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"PluginManifestEnvironmentVariable":           envVar,
 		"PluginManifestEnvironmentVariableFromSecret": envSecret,
 		"PluginManifestObservability":                 observability,
+		"PluginManifestProvenance":                    provenance,
 
 		// Data Payloads - Tenant
 		"TenantUser":           tenantUser,
@@ -1511,4 +1558,310 @@ func TestAsyncAPI_CanonicalDataSchemaRegistryParity(t *testing.T) {
 		}
 	}
 	require.GreaterOrEqual(t, checked, 38, "expected all canonical AsyncAPI event types to be verified")
+}
+
+func compileVendoredSpecSchema(t *testing.T, schemaFile string, fragment string) *jsonschema.Schema {
+	t.Helper()
+	path := filepath.Join("..", "schemas", "spec", schemaFile)
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err, "read vendored spec schema %s", schemaFile)
+
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	require.NoError(t, err, "decode vendored spec schema %s", schemaFile)
+
+	compiler := jsonschema.NewCompiler()
+	compiler.AssertFormat()
+	resourceURI := "https://oneweave.io/schemas/" + schemaFile
+	require.NoError(t, compiler.AddResource(resourceURI, doc), "register vendored spec schema %s", schemaFile)
+
+	target := resourceURI
+	if fragment != "" {
+		target += "#" + fragment
+	}
+	compiled, err := compiler.Compile(target)
+	require.NoError(t, err, "compile vendored spec schema %s", target)
+	return compiled
+}
+
+func TestVendoredSpecSchemas_Metadata(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "schemas", "spec", "spec-version.json"))
+	require.NoError(t, err, "read schemas/spec/spec-version.json")
+
+	var meta struct {
+		Repository string   `json:"repository"`
+		Commit     string   `json:"commit"`
+		Schemas    []string `json:"schemas"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &meta), "unmarshal spec-version.json")
+
+	assert := a.New(t)
+	assert.Equal("oneweave/spec", meta.Repository)
+	assert.NotEmpty(meta.Commit)
+
+	expectedSchemas := []string{
+		"event-catalog.schema.json",
+		"event-envelope.schema.json",
+		"release-record.schema.json",
+		"service-manifest.schema.json",
+	}
+	assert.ElementsMatch(expectedSchemas, meta.Schemas)
+
+	for _, schemaFile := range meta.Schemas {
+		t.Run("compile/"+schemaFile, func(t *testing.T) {
+			_ = compileVendoredSpecSchema(t, schemaFile, "")
+		})
+	}
+}
+
+func TestVendoredSpecSchemas_EventEnvelope(t *testing.T) {
+	schema := compileVendoredSpecSchema(t, "event-envelope.schema.json", "")
+	fixtures := validSchemaFixtures(t)
+
+	checked := 0
+	for name, fixture := range fixtures {
+		if !strings.HasSuffix(name, "CloudEvent") {
+			continue
+		}
+		t.Run("valid/"+name, func(t *testing.T) {
+			a.NoError(t, validateValueAgainstSchema(t, schema, fixture),
+				"CloudEvent fixture %s must satisfy vendored event-envelope.schema.json", name)
+		})
+		checked++
+	}
+	require.GreaterOrEqual(t, checked, 38, "expected all CloudEvent fixtures to be validated against event-envelope.schema.json")
+
+	t.Run("rejects missing tenantid", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRetiredCloudEvent"].(release.ArtifactReleaseRetiredCloudEvent)
+		ev.TenantID = ""
+		a.Error(t, lib.ValidateStruct(&ev), "missing tenantid must fail Go struct validation")
+
+		raw, err := json.Marshal(ev)
+		require.NoError(t, err)
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		delete(payload, "tenantid")
+		a.Error(t, validateValueAgainstSchema(t, schema, payload), "missing tenantid must fail event-envelope.schema.json")
+	})
+
+	t.Run("rejects removed partitionkey extension", func(t *testing.T) {
+		ev := fixtures["ArtifactReleaseRetiredCloudEvent"].(release.ArtifactReleaseRetiredCloudEvent)
+		raw, err := json.Marshal(ev)
+		require.NoError(t, err)
+		var payload map[string]any
+		require.NoError(t, json.Unmarshal(raw, &payload))
+		payload["partitionkey"] = "some-key"
+		a.Error(t, validateValueAgainstSchema(t, schema, payload), "partitionkey must be rejected by event-envelope.schema.json")
+	})
+}
+
+func TestVendoredSpecSchemas_ServiceManifest(t *testing.T) {
+	schema := compileVendoredSpecSchema(t, "service-manifest.schema.json", "")
+	fixtures := validSchemaFixtures(t)
+
+	t.Run("valid internal PluginManifest", func(t *testing.T) {
+		manifest := fixtures["PluginManifest"].(lib.PluginManifest)
+		a.NoError(t, lib.ValidateStruct(&manifest))
+		a.NoError(t, validateValueAgainstSchema(t, schema, manifest))
+	})
+
+	t.Run("valid external ExtPluginManifest", func(t *testing.T) {
+		ext := lib.NewExtPluginManifest()
+		ext.Metadata = fixtures["PluginManifestMetadata"].(lib.PluginManifestMetadata)
+		ext.Spec.Interfaces = ptr(fixtures["PluginManifestInterfaces"].(lib.PluginManifestInterfaces))
+		ext.Spec.Dependencies = ptr(fixtures["PluginManifestDependencies"].(lib.PluginManifestDependencies))
+		ext.Spec.Provenance = ptr(fixtures["PluginManifestProvenance"].(lib.PluginManifestProvenance))
+		a.NoError(t, lib.ValidateStruct(&ext))
+		a.NoError(t, validateValueAgainstSchema(t, schema, ext))
+
+		yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  dependencies:
+    services:
+      - name: artifact-registry
+        version: 1.2.0
+        required: true
+        compatibilityRule: minor
+  provenance:
+    signature: sig-base64
+    digest: sha256:` + parityTestSHA256 + `
+    sourceRevision: abc1234
+`)
+		converted, err := lib.ParseAndConvertManifest(yamlData, fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget))
+		require.NoError(t, err)
+		a.NoError(t, validateValueAgainstSchema(t, schema, converted))
+	})
+
+	t.Run("rejects dependency missing version", func(t *testing.T) {
+		manifest := fixtures["PluginManifest"].(lib.PluginManifest)
+		manifest.Spec.Dependencies.Services = []lib.PluginManifestDependency{
+			{Name: "artifact-registry", Required: ptr(true)},
+		}
+		a.Error(t, lib.ValidateStruct(&manifest))
+		a.Error(t, validateValueAgainstSchema(t, schema, manifest))
+	})
+
+	t.Run("rejects invalid compatibilityRule", func(t *testing.T) {
+		manifest := fixtures["PluginManifest"].(lib.PluginManifest)
+		manifest.Spec.Dependencies.Services = []lib.PluginManifestDependency{
+			{
+				Name:              "artifact-registry",
+				Version:           "1.0.0",
+				Required:          ptr(true),
+				CompatibilityRule: ptr("patch"),
+			},
+		}
+		a.Error(t, lib.ValidateStruct(&manifest))
+		a.Error(t, validateValueAgainstSchema(t, schema, manifest))
+	})
+
+	t.Run("rejects invalid kind ServiceManifest", func(t *testing.T) {
+		manifest := fixtures["PluginManifest"].(lib.PluginManifest)
+		manifest.Kind = "ServiceManifest"
+		a.Error(t, lib.ValidateStruct(&manifest))
+		a.Error(t, validateValueAgainstSchema(t, schema, manifest))
+	})
+}
+
+func TestVendoredSpecSchemas_ReleaseRecord(t *testing.T) {
+	sourceSchema := compileVendoredSpecSchema(t, "release-record.schema.json", "/$defs/ReleaseSource")
+	targetSchema := compileVendoredSpecSchema(t, "release-record.schema.json", "/$defs/ReleaseTarget")
+	fixtures := validSchemaFixtures(t)
+
+	t.Run("valid ReleaseSource without BuildArgs", func(t *testing.T) {
+		// Note: ReleaseSource.BuildArgs is currently retained on lib.ReleaseSource because
+		// artifact-builder in oneweave/core consumes it; it is omitted in JSON when empty.
+		src := fixtures["ReleaseSource"].(lib.ReleaseSource)
+		src.BuildArgs = nil
+		a.NoError(t, lib.ValidateStruct(&src))
+		a.NoError(t, validateValueAgainstSchema(t, sourceSchema, src))
+	})
+
+	t.Run("valid ReleaseTarget with default and non-default platforms", func(t *testing.T) {
+		target := fixtures["ReleaseTarget"].(lib.ReleaseTarget)
+		a.Equal(t, "linux/amd64", target.Platform)
+		a.NoError(t, lib.ValidateStruct(&target))
+		a.NoError(t, validateValueAgainstSchema(t, targetSchema, target))
+
+		target.Platform = "linux/arm64"
+		a.NoError(t, lib.ValidateStruct(&target))
+		a.NoError(t, validateValueAgainstSchema(t, targetSchema, target))
+	})
+
+	t.Run("rejects empty ReleaseTarget platform", func(t *testing.T) {
+		target := fixtures["ReleaseTarget"].(lib.ReleaseTarget)
+		target.Platform = ""
+		a.Error(t, lib.ValidateStruct(&target))
+		a.Error(t, validateValueAgainstSchema(t, targetSchema, target))
+	})
+}
+
+func TestVendoredSpecSchemas_EventCatalog(t *testing.T) {
+	catalogSchema := compileVendoredSpecSchema(t, "event-catalog.schema.json", "")
+
+	rawYAML, err := os.ReadFile(filepath.Join("..", "asyncapi.yaml"))
+	require.NoError(t, err, "read asyncapi.yaml")
+
+	var root map[string]any
+	require.NoError(t, yaml.Unmarshal(rawYAML, &root), "unmarshal asyncapi.yaml")
+
+	rawChannels, ok := root["channels"].(map[string]any)
+	require.True(t, ok, "asyncapi.yaml must define top-level channels")
+
+	components, ok := root["components"].(map[string]any)
+	require.True(t, ok)
+	rawMessages, ok := components["messages"].(map[string]any)
+	require.True(t, ok)
+
+	assert := a.New(t)
+	assert.Len(rawChannels, len(rawMessages), "every component message must have a corresponding channel")
+
+	referencedMessages := map[string]bool{}
+	var catalogChannels []map[string]any
+
+	for channelKey, rawCh := range rawChannels {
+		ch, ok := rawCh.(map[string]any)
+		require.True(t, ok, "channel %s must be a map", channelKey)
+
+		address := asString(ch["address"])
+		require.NotEmpty(t, address, "channel %s must define address", channelKey)
+
+		profile := asString(ch["x-event-profile"])
+		assert.Contains([]string{"restricted", "unrestricted"}, profile,
+			"channel %s must declare x-event-profile as restricted or unrestricted", channelKey)
+
+		chMsgs, ok := ch["messages"].(map[string]any)
+		require.True(t, ok, "channel %s must define messages map", channelKey)
+		require.NotEmpty(t, chMsgs, "channel %s must reference at least one message", channelKey)
+
+		var firstMsgName string
+		for msgKey, rawRef := range chMsgs {
+			refMap, ok := rawRef.(map[string]any)
+			require.True(t, ok, "channel %s message %s must be a $ref object", channelKey, msgKey)
+			ref := asString(refMap["$ref"])
+			msgName := strings.TrimPrefix(ref, "#/components/messages/")
+			require.NotEqual(t, ref, msgName, "channel %s message %s must reference #/components/messages/...", channelKey, msgKey)
+			_, exists := rawMessages[msgName]
+			assert.True(exists, "channel %s references unknown message %s", channelKey, msgName)
+			referencedMessages[msgName] = true
+			if firstMsgName == "" {
+				firstMsgName = msgName
+			}
+		}
+
+		version := "v1"
+		if strings.Contains(address, ".liveness.") {
+			version = "unversioned"
+		}
+		summary := asString(ch["description"])
+		if summary == "" {
+			summary = "Channel for " + address
+		}
+
+		catalogChannels = append(catalogChannels, map[string]any{
+			"name":         address,
+			"version":      version,
+			"eventProfile": profile,
+			"messageName":  firstMsgName,
+			"publisher":    "platform",
+			"subscribers":  []any{},
+			"summary":      summary,
+		})
+	}
+
+	for msgName := range rawMessages {
+		assert.True(referencedMessages[msgName], "component message %s is not referenced by any channel", msgName)
+	}
+
+	catalogDoc := map[string]any{
+		"catalogVersion": "2.3.0",
+		"sourceContract": "github.com/oneweave/event-api/v2/asyncapi.yaml",
+		"channels":       catalogChannels,
+	}
+	assert.NoError(validateValueAgainstSchema(t, catalogSchema, catalogDoc),
+		"asyncapi.yaml channels must satisfy vendored event-catalog.schema.json")
+
+	t.Run("rejects invalid eventProfile", func(t *testing.T) {
+		badCatalog := map[string]any{
+			"catalogVersion": "2.3.0",
+			"channels": []map[string]any{
+				{
+					"name":         "tenant.registered.v1",
+					"version":      "v1",
+					"eventProfile": "public",
+					"publisher":    "tenant-management",
+					"subscribers":  []any{},
+					"summary":      "Invalid profile test",
+				},
+			},
+		}
+		a.Error(t, validateValueAgainstSchema(t, catalogSchema, badCatalog))
+	})
 }

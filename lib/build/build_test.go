@@ -65,6 +65,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.build.requested.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ReleaseSource = validReleaseSource()
@@ -93,6 +94,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-builder"
 		ev.Subject = buildID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.build.started.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		ev.Data.SourceInfo = &build.BuildSourceInfo{
@@ -112,6 +114,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-builder"
 		ev.Subject = buildID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.build.succeeded.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		pullTarget := lib.NewReleaseSourceImagePullTarget()
@@ -134,6 +137,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-builder"
 		ev.Subject = buildID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.build.failed.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		ev.Data.FailureCode = "DOCKER_BUILD_FAILED"
@@ -148,18 +152,21 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		req.Source = "https://oneweave.io/monitor"
 		req.Subject = "artifact-builder"
 		req.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.requested"
+		req.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&req))
 
 		passed := build.NewArtifactBuilderLivenessPassedCloudEvent()
 		passed.Source = "https://oneweave.io/artifact-builder"
 		passed.Subject = "artifact-builder"
 		passed.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.passed"
+		passed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&passed))
 
 		failed := build.NewArtifactBuilderLivenessFailedCloudEvent("disk full")
 		failed.Source = "https://oneweave.io/artifact-builder"
 		failed.Subject = "artifact-builder"
 		failed.Dataschema = "https://oneweave.io/schemas/artifact.builder.liveness.failed"
+		failed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
 }
@@ -181,6 +188,7 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 		ev.SetType(build.ArtifactBuildRequestedV1Type)
 		ev.SetTime(time.Now().UTC())
 		ev.SetDataSchema("https://oneweave.io/schemas/artifact.build.requested.v1")
+		ev.SetExtension(lib.TenantIdExtensionKey, "tnt_test")
 		require.NoError(t, ev.SetData(cloudevents.ApplicationJSON, data))
 		return ev
 	}

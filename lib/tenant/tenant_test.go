@@ -38,6 +38,7 @@ func TestTenantEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/tenant-management"
 		ev.Subject = tenantID
 		ev.Dataschema = "https://oneweave.io/schemas/tenant.registered.v1"
+		ev.TenantID = tenantID
 		ev.Data.TenantID = tenantID
 		ev.Data.Name = "Acme Corp"
 
@@ -52,6 +53,7 @@ func TestTenantEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/tenant-management"
 		ev.Subject = tenantID
 		ev.Dataschema = "https://oneweave.io/schemas/tenant.updated.v1"
+		ev.TenantID = tenantID
 		ev.Data.TenantID = tenantID
 		ev.Data.Name = "Acme Corp"
 		ev.Data.Status = tenant.TenantStatusRetired
@@ -64,18 +66,21 @@ func TestTenantEvents_ConstructorsAndValidation(t *testing.T) {
 		req.Source = "https://oneweave.io/monitor"
 		req.Subject = "tenant-management"
 		req.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.requested"
+		req.TenantID = tenantID
 		assert.NoError(lib.ValidateStruct(&req))
 
 		passed := tenant.NewTenantManagementLivenessPassedCloudEvent()
 		passed.Source = "https://oneweave.io/tenant-management"
 		passed.Subject = "tenant-management"
 		passed.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.passed"
+		passed.TenantID = tenantID
 		assert.NoError(lib.ValidateStruct(&passed))
 
 		failed := tenant.NewTenantManagementLivenessFailedCloudEvent("auth error")
 		failed.Source = "https://oneweave.io/tenant-management"
 		failed.Subject = "tenant-management"
 		failed.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.failed"
+		failed.TenantID = tenantID
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
 }

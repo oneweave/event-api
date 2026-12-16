@@ -137,8 +137,7 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 
 	req.Len(internal.Spec.Dependencies.Services, 1)
 	assert.Equal("api-gateway", internal.Spec.Dependencies.Services[0].Name)
-	req.NotNil(internal.Spec.Dependencies.Services[0].Version)
-	assert.Equal("1.0.0", *internal.Spec.Dependencies.Services[0].Version)
+	assert.Equal("1.0.0", internal.Spec.Dependencies.Services[0].Version)
 	if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
 		assert.True(*internal.Spec.Dependencies.Services[0].Required)
 	}
@@ -428,6 +427,7 @@ spec:
   dependencies:
     services:
       - name: optional-service
+        version: 1.0.0
         required: false
 `)
 	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())

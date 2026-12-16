@@ -18,6 +18,274 @@ info:
     Event contract for OneWeave artifact-builder release requests, build results,
     broker updates, controller updates, and tenant registration lifecycle events.
 
+channels:
+  artifact.release.requested.v1:
+    address: artifact.release.requested.v1
+    summary: Release creation request is ready for artifact builder processing.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseRequestedV1:
+        $ref: "#/components/messages/ArtifactReleaseRequestedV1"
+  artifact.release.validated.v1:
+    address: artifact.release.validated.v1
+    summary: Release has passed validation and remains build eligible.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseValidatedV1:
+        $ref: "#/components/messages/ArtifactReleaseValidatedV1"
+  artifact.release.rejected.v1:
+    address: artifact.release.rejected.v1
+    summary: Release creation request was rejected.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseRejectedV1:
+        $ref: "#/components/messages/ArtifactReleaseRejectedV1"
+  artifact.release.published.v1:
+    address: artifact.release.published.v1
+    summary: Release has been published.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleasePublishedV1:
+        $ref: "#/components/messages/ArtifactReleasePublishedV1"
+  artifact.release.deprecated.v1:
+    address: artifact.release.deprecated.v1
+    summary: Release has been deprecated.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseDeprecatedV1:
+        $ref: "#/components/messages/ArtifactReleaseDeprecatedV1"
+  artifact.release.retired.v1:
+    address: artifact.release.retired.v1
+    summary: Release has been retired.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseRetiredV1:
+        $ref: "#/components/messages/ArtifactReleaseRetiredV1"
+  artifact.build.requested.v1:
+    address: artifact.build.requested.v1
+    summary: Build request has been submitted.
+    x-event-profile: restricted
+    messages:
+      ArtifactBuildRequestedV1:
+        $ref: "#/components/messages/ArtifactBuildRequestedV1"
+  artifact.build.started.v1:
+    address: artifact.build.started.v1
+    summary: Build submission began after source verification.
+    x-event-profile: restricted
+    messages:
+      ArtifactBuildStartedV1:
+        $ref: "#/components/messages/ArtifactBuildStartedV1"
+  artifact.build.succeeded.v1:
+    address: artifact.build.succeeded.v1
+    summary: Build chain produced a usable artifact.
+    x-event-profile: restricted
+    messages:
+      ArtifactBuildSucceededV1:
+        $ref: "#/components/messages/ArtifactBuildSucceededV1"
+  artifact.build.failed.v1:
+    address: artifact.build.failed.v1
+    summary: Build request failed during verification or build execution.
+    x-event-profile: restricted
+    messages:
+      ArtifactBuildFailedV1:
+        $ref: "#/components/messages/ArtifactBuildFailedV1"
+  broker.update.requested.v1:
+    address: broker.update.requested.v1
+    summary: Broker update request has been submitted.
+    x-event-profile: restricted
+    messages:
+      BrokerUpdateRequestedV1:
+        $ref: "#/components/messages/BrokerUpdateRequestedV1"
+  broker.update.succeeded.v1:
+    address: broker.update.succeeded.v1
+    summary: Broker update succeeded.
+    x-event-profile: restricted
+    messages:
+      BrokerUpdateSucceededV1:
+        $ref: "#/components/messages/BrokerUpdateSucceededV1"
+  broker.update.failed.v1:
+    address: broker.update.failed.v1
+    summary: Broker update failed.
+    x-event-profile: restricted
+    messages:
+      BrokerUpdateFailedV1:
+        $ref: "#/components/messages/BrokerUpdateFailedV1"
+  broker.update.rejected.v1:
+    address: broker.update.rejected.v1
+    summary: Broker update was rejected.
+    x-event-profile: restricted
+    messages:
+      BrokerUpdateRejectedV1:
+        $ref: "#/components/messages/BrokerUpdateRejectedV1"
+  controller.update.requested.v1:
+    address: controller.update.requested.v1
+    summary: Controller update request has been submitted.
+    x-event-profile: restricted
+    messages:
+      ControllerUpdateRequestedV1:
+        $ref: "#/components/messages/ControllerUpdateRequestedV1"
+  controller.update.succeeded.v1:
+    address: controller.update.succeeded.v1
+    summary: Controller update succeeded.
+    x-event-profile: restricted
+    messages:
+      ControllerUpdateSucceededV1:
+        $ref: "#/components/messages/ControllerUpdateSucceededV1"
+  controller.update.failed.v1:
+    address: controller.update.failed.v1
+    summary: Controller update failed.
+    x-event-profile: restricted
+    messages:
+      ControllerUpdateFailedV1:
+        $ref: "#/components/messages/ControllerUpdateFailedV1"
+  controller.update.rejected.v1:
+    address: controller.update.rejected.v1
+    summary: Controller update was rejected.
+    x-event-profile: restricted
+    messages:
+      ControllerUpdateRejectedV1:
+        $ref: "#/components/messages/ControllerUpdateRejectedV1"
+  tenant.registered.v1:
+    address: tenant.registered.v1
+    summary: A new tenant has been registered in the platform.
+    x-event-profile: unrestricted
+    messages:
+      TenantRegisteredV1:
+        $ref: "#/components/messages/TenantRegisteredV1"
+  tenant.updated.v1:
+    address: tenant.updated.v1
+    summary: A tenant has been updated on the platform.
+    x-event-profile: unrestricted
+    messages:
+      TenantUpdatedV1:
+        $ref: "#/components/messages/TenantUpdatedV1"
+  artifact.builder.liveness.requested:
+    address: artifact.builder.liveness.requested
+    summary: Liveness check requested for artifact-builder.
+    x-event-profile: restricted
+    messages:
+      ArtifactBuilderLivenessRequested:
+        $ref: "#/components/messages/ArtifactBuilderLivenessRequested"
+  artifact.builder.liveness.passed:
+    address: artifact.builder.liveness.passed
+    summary: Liveness check passed for artifact-builder.
+    x-event-profile: unrestricted
+    messages:
+      ArtifactBuilderLivenessPassed:
+        $ref: "#/components/messages/ArtifactBuilderLivenessPassed"
+  artifact.builder.liveness.failed:
+    address: artifact.builder.liveness.failed
+    summary: Liveness check failed for artifact-builder.
+    x-event-profile: unrestricted
+    messages:
+      ArtifactBuilderLivenessFailed:
+        $ref: "#/components/messages/ArtifactBuilderLivenessFailed"
+  artifact.registry.liveness.requested:
+    address: artifact.registry.liveness.requested
+    summary: Liveness check requested for artifact-registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactRegistryLivenessRequested:
+        $ref: "#/components/messages/ArtifactRegistryLivenessRequested"
+  artifact.registry.liveness.passed:
+    address: artifact.registry.liveness.passed
+    summary: Liveness check passed for artifact-registry.
+    x-event-profile: unrestricted
+    messages:
+      ArtifactRegistryLivenessPassed:
+        $ref: "#/components/messages/ArtifactRegistryLivenessPassed"
+  artifact.registry.liveness.failed:
+    address: artifact.registry.liveness.failed
+    summary: Liveness check failed for artifact-registry.
+    x-event-profile: unrestricted
+    messages:
+      ArtifactRegistryLivenessFailed:
+        $ref: "#/components/messages/ArtifactRegistryLivenessFailed"
+  service.broker.liveness.requested:
+    address: service.broker.liveness.requested
+    summary: Liveness check requested for service-broker.
+    x-event-profile: restricted
+    messages:
+      ServiceBrokerLivenessRequested:
+        $ref: "#/components/messages/ServiceBrokerLivenessRequested"
+  service.broker.liveness.passed:
+    address: service.broker.liveness.passed
+    summary: Liveness check passed for service-broker.
+    x-event-profile: unrestricted
+    messages:
+      ServiceBrokerLivenessPassed:
+        $ref: "#/components/messages/ServiceBrokerLivenessPassed"
+  service.broker.liveness.failed:
+    address: service.broker.liveness.failed
+    summary: Liveness check failed for service-broker.
+    x-event-profile: unrestricted
+    messages:
+      ServiceBrokerLivenessFailed:
+        $ref: "#/components/messages/ServiceBrokerLivenessFailed"
+  service.controller.liveness.requested:
+    address: service.controller.liveness.requested
+    summary: Liveness check requested for service-controller.
+    x-event-profile: restricted
+    messages:
+      ServiceControllerLivenessRequested:
+        $ref: "#/components/messages/ServiceControllerLivenessRequested"
+  service.controller.liveness.passed:
+    address: service.controller.liveness.passed
+    summary: Liveness check passed for service-controller.
+    x-event-profile: unrestricted
+    messages:
+      ServiceControllerLivenessPassed:
+        $ref: "#/components/messages/ServiceControllerLivenessPassed"
+  service.controller.liveness.failed:
+    address: service.controller.liveness.failed
+    summary: Liveness check failed for service-controller.
+    x-event-profile: unrestricted
+    messages:
+      ServiceControllerLivenessFailed:
+        $ref: "#/components/messages/ServiceControllerLivenessFailed"
+  service.registry.liveness.requested:
+    address: service.registry.liveness.requested
+    summary: Liveness check requested for service-registry.
+    x-event-profile: restricted
+    messages:
+      ServiceRegistryLivenessRequested:
+        $ref: "#/components/messages/ServiceRegistryLivenessRequested"
+  service.registry.liveness.passed:
+    address: service.registry.liveness.passed
+    summary: Liveness check passed for service-registry.
+    x-event-profile: unrestricted
+    messages:
+      ServiceRegistryLivenessPassed:
+        $ref: "#/components/messages/ServiceRegistryLivenessPassed"
+  service.registry.liveness.failed:
+    address: service.registry.liveness.failed
+    summary: Liveness check failed for service-registry.
+    x-event-profile: unrestricted
+    messages:
+      ServiceRegistryLivenessFailed:
+        $ref: "#/components/messages/ServiceRegistryLivenessFailed"
+  tenant.management.liveness.requested:
+    address: tenant.management.liveness.requested
+    summary: Liveness check requested for tenant-management.
+    x-event-profile: restricted
+    messages:
+      TenantManagementLivenessRequested:
+        $ref: "#/components/messages/TenantManagementLivenessRequested"
+  tenant.management.liveness.passed:
+    address: tenant.management.liveness.passed
+    summary: Liveness check passed for tenant-management.
+    x-event-profile: unrestricted
+    messages:
+      TenantManagementLivenessPassed:
+        $ref: "#/components/messages/TenantManagementLivenessPassed"
+  tenant.management.liveness.failed:
+    address: tenant.management.liveness.failed
+    summary: Liveness check failed for tenant-management.
+    x-event-profile: unrestricted
+    messages:
+      TenantManagementLivenessFailed:
+        $ref: "#/components/messages/TenantManagementLivenessFailed"
+
 components:
   messages:
     # --- Release Domain ---
@@ -323,6 +591,7 @@ components:
         - time
         - datacontenttype
         - dataschema
+        - tenantid
         - data
       properties: &CloudEventProperties
         id:
@@ -350,6 +619,9 @@ components:
           $ref: "#/components/schemas/EventID"
         causationid:
           $ref: "#/components/schemas/EventID"
+        tenantid:
+          type: string
+          minLength: 1
         data:
           $ref: "#/components/schemas/ArtifactReleaseRequestedData"
 
@@ -770,7 +1042,8 @@ components:
           type: string
         platform:
           type: string
-          enum: ["linux/amd64"]
+          minLength: 1
+          x-go-default: "linux/amd64"
         imagePushTarget:
           $ref: "#/components/schemas/ReleaseImagePushTarget"
 
@@ -1176,6 +1449,8 @@ components:
           x-go-pointer: false
           x-go-omitempty: false
           x-go-validate-override: ""
+        provenance:
+          $ref: "#/components/schemas/PluginManifestProvenance"
 
     PluginManifestCompatibility:
       x-go-file: v1alphamanifest
@@ -1300,6 +1575,7 @@ components:
       type: object
       required:
         - name
+        - version
         - required
       properties:
         name:
@@ -1307,13 +1583,19 @@ components:
           x-go-validate: dep_name
         version:
           type: string
-          nullable: true
           x-go-validate: dep_version
         required:
           type: boolean
           default: true
           x-go-pointer: true
           x-go-omitempty: true
+        compatibilityRule:
+          type: string
+          enum:
+            - exact
+            - minor
+            - major
+            - latest-compatible
 
     PluginManifestPermissions:
       x-go-file: v1alphamanifest
@@ -1481,6 +1763,20 @@ components:
           x-go-name: CorrelationIdHeader
           x-go-pointer: false
           x-go-omitempty: false
+
+    PluginManifestProvenance:
+      x-go-file: v1alphamanifest
+      type: object
+      properties:
+        signature:
+          type: string
+          minLength: 1
+        digest:
+          type: string
+          minLength: 1
+        sourceRevision:
+          type: string
+          minLength: 1
 
     # --- Tenant Domain Data Payloads ---
 

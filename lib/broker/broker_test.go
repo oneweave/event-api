@@ -44,6 +44,7 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = brokerID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.requested.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BrokerID = brokerID
 		ev.Data.ServiceID = serviceID
 		ev.Data.ServiceVersionHash = validSHA256
@@ -60,6 +61,7 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = brokerID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.succeeded.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BrokerID = brokerID
 		ev.Data.ServiceID = serviceID
 		ev.Data.ServiceVersionHash = validSHA256
@@ -77,6 +79,7 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = brokerID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.failed.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.BrokerID = brokerID
 		ev.Data.ServiceID = serviceID
 		ev.Data.ServiceVersionHash = validSHA256
@@ -93,6 +96,7 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = brokerID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.rejected.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.RequestID = requestID
 		reason := "invalid manifest"
 		ev.Data.RejectionReason = &reason
@@ -114,18 +118,21 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 		req.Source = "https://oneweave.io/monitor"
 		req.Subject = "service-broker"
 		req.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.requested"
+		req.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&req))
 
 		passed := broker.NewServiceBrokerLivenessPassedCloudEvent()
 		passed.Source = "https://oneweave.io/service-broker"
 		passed.Subject = "service-broker"
 		passed.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.passed"
+		passed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&passed))
 
 		failed := broker.NewServiceBrokerLivenessFailedCloudEvent("timeout")
 		failed.Source = "https://oneweave.io/service-broker"
 		failed.Subject = "service-broker"
 		failed.Dataschema = "https://oneweave.io/schemas/service.broker.liveness.failed"
+		failed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
 }

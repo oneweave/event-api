@@ -1,0 +1,10 @@
+{
+  "repository": "oneweave/spec",
+  "commit": "3c5bc07085e87c80377aa7b93edf07bf61e7046d",
+  "schemas": [
+    "event-catalog.schema.json",
+    "event-envelope.schema.json",
+    "release-record.schema.json",
+    "service-manifest.schema.json"
+  ]
+}

@@ -68,6 +68,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.requested.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.ReleaseSource = validReleaseSource()
@@ -81,6 +82,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.validated.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.Manifest = validManifest()
@@ -93,6 +95,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.rejected.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.Reason = "policy violation"
@@ -105,6 +108,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.published.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.ReleaseTarget = validReleaseTarget()
@@ -118,6 +122,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.deprecated.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.Reason = "superseded by v2"
@@ -130,6 +135,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Source = "https://oneweave.io/artifact-registry"
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.retired.v1"
+		ev.TenantID = "tnt_test"
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 
@@ -141,18 +147,21 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		req.Source = "https://oneweave.io/monitor"
 		req.Subject = "artifact-registry"
 		req.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.requested"
+		req.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&req))
 
 		passed := release.NewArtifactRegistryLivenessPassedCloudEvent()
 		passed.Source = "https://oneweave.io/artifact-registry"
 		passed.Subject = "artifact-registry"
 		passed.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.passed"
+		passed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&passed))
 
 		failed := release.NewArtifactRegistryLivenessFailedCloudEvent("storage down")
 		failed.Source = "https://oneweave.io/artifact-registry"
 		failed.Subject = "artifact-registry"
 		failed.Dataschema = "https://oneweave.io/schemas/artifact.registry.liveness.failed"
+		failed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
 }

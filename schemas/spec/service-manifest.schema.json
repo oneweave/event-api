@@ -1,0 +1,671 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oneweave.io/schemas/service-manifest.schema.json",
+  "title": "OneWeave Service Manifest",
+  "description": "Normative JSON Schema for service manifests (weave.yaml) eligible for publication in the artifact registry. See spec/2-05-service-package-and-artifact-eligibility.md and spec/3-08-dependency-management.md.",
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*/v[0-9]+((alpha|beta)[0-9]*)?$",
+      "description": "Manifest API version (for example, oneweave/v1alpha)."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "Manifest",
+        "InternalManifest"
+      ],
+      "description": "Manifest resource kind: Manifest (external weave.yaml / ExtPluginManifest) or InternalManifest (internal PluginManifest)."
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/ServiceSpec"
+    }
+  },
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Metadata": {
+      "type": "object",
+      "required": [
+        "namespace",
+        "name",
+        "version"
+      ],
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(v?[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?|v[0-9]+(\\.[0-9]+)?)$",
+          "description": "Semantic version of the service release (e.g., 1.0.0)."
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "owner": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "annotations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "documentation": {
+          "type": "string",
+          "format": "uri",
+          "description": "URI to customer-facing service documentation."
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "ServiceSpec": {
+      "type": "object",
+      "required": [
+        "interfaces",
+        "dependencies"
+      ],
+      "properties": {
+        "compatibility": {
+          "$ref": "#/$defs/Compatibility"
+        },
+        "imagePullTarget": {
+          "$ref": "#/$defs/ImageTarget"
+        },
+        "interfaces": {
+          "$ref": "#/$defs/Interfaces"
+        },
+        "dependencies": {
+          "$ref": "#/$defs/Dependencies"
+        },
+        "permissions": {
+          "$ref": "#/$defs/Permissions"
+        },
+        "configuration": {
+          "$ref": "#/$defs/Configuration"
+        },
+        "observability": {
+          "$ref": "#/$defs/Observability"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Compatibility": {
+      "type": "object",
+      "required": [
+        "pluginApiVersion"
+      ],
+      "properties": {
+        "pluginApiVersion": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "ImageTarget": {
+      "type": "object",
+      "required": [
+        "name",
+        "kind",
+        "protocol",
+        "baseUrl",
+        "namespace",
+        "tags"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "oci-registry"
+          ]
+        },
+        "protocol": {
+          "type": "string",
+          "enum": [
+            "oci",
+            "https"
+          ]
+        },
+        "baseUrl": {
+          "type": "string",
+          "minLength": 1
+        },
+        "namespace": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "credentialRef": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Interfaces": {
+      "type": "object",
+      "required": [
+        "rest",
+        "events"
+      ],
+      "properties": {
+        "rest": {
+          "$ref": "#/$defs/RestInterface"
+        },
+        "events": {
+          "$ref": "#/$defs/EventInterface"
+        },
+        "soap": {
+          "$ref": "#/$defs/SoapInterface"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "RestInterface": {
+      "type": "object",
+      "properties": {
+        "openApiRef": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Optional relative path to the service OpenAPI 3.1 contract file. When omitted or null, OpenAPI contract file resolution MUST be skipped without falling back to a default filename."
+        },
+        "public": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RestEndpoint"
+          }
+        },
+        "internal": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RestEndpoint"
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "RestEndpoint": {
+      "type": "object",
+      "required": [
+        "path",
+        "methods"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "methods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE",
+              "HEAD",
+              "OPTIONS"
+            ]
+          }
+        },
+        "allowAnonymous": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "EventInterface": {
+      "type": "object",
+      "properties": {
+        "asyncApiRef": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Optional relative path to the service AsyncAPI 3.x contract file. When omitted or null, AsyncAPI contract file resolution MUST be skipped without falling back to a default filename."
+        },
+        "publishes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EventDescriptor"
+          }
+        },
+        "consumes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EventDescriptor"
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "EventDescriptor": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+\\.v[1-9][0-9]*$"
+        },
+        "requiresCapabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "SoapInterface": {
+      "type": "object",
+      "properties": {
+        "wsdlRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "endpoints": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Dependencies": {
+      "type": "object",
+      "required": [
+        "services"
+      ],
+      "properties": {
+        "services": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ServiceDependency"
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "ServiceDependency": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "required"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[a-z0-9][a-z0-9.-]*$"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(latest-compatible|v?[0-9]+(\\.[0-9]+(\\.[0-9]+(-[0-9A-Za-z.-]+)?)?)?)$",
+          "description": "Explicit semantic version, major.minor selector, major-only selector, or latest-compatible."
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "compatibilityRule": {
+          "type": "string",
+          "enum": [
+            "exact",
+            "minor",
+            "major",
+            "latest-compatible"
+          ],
+          "description": "Version compatibility rule used to resolve the dependency."
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Permissions": {
+      "type": "object",
+      "required": [
+        "dataAccess"
+      ],
+      "properties": {
+        "dataAccess": {
+          "$ref": "#/$defs/DataAccessPermissions"
+        },
+        "platformProfile": {
+          "type": "string",
+          "enum": [
+            "ow-core-service-broker",
+            "ow-core-service-controller",
+            "ow-tenant-unprivileged-service"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "DataAccessPermissions": {
+      "type": "object",
+      "properties": {
+        "owns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Configuration": {
+      "type": "object",
+      "properties": {
+        "health": {
+          "$ref": "#/$defs/HealthProbes"
+        },
+        "replicas": {
+          "$ref": "#/$defs/ReplicaConfiguration"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceConfiguration"
+        },
+        "environmentVariables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EnvironmentVariable"
+          }
+        },
+        "environmentVariablesFromSecrets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EnvironmentVariableFromSecret"
+          }
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "HealthProbes": {
+      "type": "object",
+      "required": [
+        "liveness",
+        "readiness",
+        "startup"
+      ],
+      "properties": {
+        "liveness": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "readiness": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "startup": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "ReplicaConfiguration": {
+      "type": "object",
+      "required": [
+        "minReplicas",
+        "maxReplicas"
+      ],
+      "properties": {
+        "minReplicas": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxReplicas": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "ResourceConfiguration": {
+      "type": "object",
+      "required": [
+        "cpu",
+        "memory"
+      ],
+      "properties": {
+        "cpu": {
+          "type": "string",
+          "minLength": 1
+        },
+        "memory": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "EnvironmentVariable": {
+      "type": "object",
+      "required": [
+        "key"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "EnvironmentVariableFromSecret": {
+      "type": "object",
+      "required": [
+        "key",
+        "secret"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "secret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Observability": {
+      "type": "object",
+      "properties": {
+        "logs": {
+          "type": "string"
+        },
+        "metrics": {
+          "type": "string"
+        },
+        "tracing": {
+          "type": "string"
+        },
+        "correlationIdHeader": {
+          "type": "string"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "Provenance": {
+      "type": "object",
+      "properties": {
+        "signature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceRevision": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

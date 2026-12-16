@@ -1,0 +1,170 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://oneweave.io/schemas/event-catalog.schema.json",
+  "title": "OneWeave Platform Event Catalog",
+  "description": "Normative JSON Schema for machine-readable platform and service event catalogs. See spec/1-05-platform-signals-and-events.md and spec/1-06-platform-event-channels.md.",
+  "type": "object",
+  "required": [
+    "catalogVersion",
+    "channels"
+  ],
+  "properties": {
+    "catalogVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$",
+      "description": "Semantic version of the event catalog."
+    },
+    "sourceContract": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Reference to the authoritative AsyncAPI or specification source."
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Optional authoritative list of core platform services participating in this catalog."
+    },
+    "channels": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/ChannelDefinition"
+      }
+    }
+  },
+  "patternProperties": {
+    "^x-": {}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ChannelDefinition": {
+      "type": "object",
+      "required": [
+        "name",
+        "version",
+        "eventProfile",
+        "publisher",
+        "subscribers",
+        "summary"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^([a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+\\.v[1-9][0-9]*|[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*\\.liveness\\.(requested|passed|failed))$",
+          "description": "Canonical versioned channel identifier or unversioned operational liveness probe channel (<service>.liveness.{requested,passed,failed})."
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(v[1-9][0-9]*|unversioned)$",
+          "description": "Channel major contract version (v<major>), or \"unversioned\" exclusively for <service>.liveness.{requested,passed,failed} channels."
+        },
+        "eventProfile": {
+          "type": "string",
+          "enum": [
+            "restricted",
+            "unrestricted"
+          ],
+          "description": "Event delivery and authorization profile per spec/1-05-platform-signals-and-events.md."
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional logical domain grouping for contract verification tooling."
+        },
+        "messageName": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional canonical AsyncAPI message identifier in github.com/oneweave/event-api."
+        },
+        "eventApiPackage": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Optional Go package path within github.com/oneweave/event-api defining the event type constant."
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Authoritative publishing component or service."
+        },
+        "subscribers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SubscriberRule"
+          }
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "contentType": {
+          "type": "string",
+          "const": "application/cloudevents+json; version=1.0"
+        },
+        "payloadSchemaRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deprecated": {
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "name": {
+              "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+\\.v[1-9][0-9]*$"
+            },
+            "version": {
+              "pattern": "^v[1-9][0-9]*$"
+            }
+          }
+        },
+        {
+          "properties": {
+            "name": {
+              "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*\\.liveness\\.(requested|passed|failed)$"
+            },
+            "version": {
+              "const": "unversioned"
+            }
+          }
+        }
+      ],
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "SubscriberRule": {
+      "type": "object",
+      "required": [
+        "component",
+        "requirement"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirement": {
+          "type": "string",
+          "enum": [
+            "MUST",
+            "SHOULD",
+            "MAY"
+          ]
+        },
+        "purpose": {
+          "type": "string"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    }
+  }
+}

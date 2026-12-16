@@ -37,7 +37,7 @@ The generated structs preserve full Go API compatibility (package paths, struct/
 | Service | Event Packages Used | Notes |
 | --- | --- | --- |
 | `artifact-builder` | `lib`, `lib/build` | Uses `ArtifactBuildSucceededData.ImagePullTargets` and `NewReleaseSourceImagePullTargetFromPushTarget` (single-tag pull targets preserving `CredentialRef`). |
-| `artifact-registry` | `lib`, `lib/build`, `lib/release` | Uses flattened BSON tags on `ReleaseImagePushTarget`/`ReleaseImagePullTarget` (with legacy read compatibility) and `CloneSiblingEnvelope`. |
+| `artifact-registry` | `lib`, `lib/build`, `lib/release` | Uses flattened BSON tags on `ReleaseImagePushTarget`/`ReleaseImagePullTarget` and `CloneSiblingEnvelope`. |
 | `service-broker` | `lib`, `lib/broker`, `lib/controller` | Uses `lib.NewEnvelopeFromCloudEvent` safely without panicking on omitted `correlationid`. |
 | `service-controller` | `lib`, `lib/controller` | Uses `ControllerUpdate*` generated structs and `CloneSiblingEnvelope`. |
 | `service-registry` | `lib`, `lib/registry` | Uses `ServiceRegistryLiveness*` generated structs and `CloneSiblingEnvelope`. |

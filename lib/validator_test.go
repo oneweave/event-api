@@ -567,6 +567,8 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "valid ssh URL with port", protocol: "ssh", url: "ssh://git@github.com:22/oneweave/example.git", expectError: false},
 		{name: "valid SCP-style ssh URL", protocol: "ssh", url: "git@github.com:oneweave/example.git", expectError: false},
 		{name: "valid SCP-style ssh URL with bracketed host and port", protocol: "ssh", url: "git@[github.com:22]:org/repo.git", expectError: false},
+		{name: "valid SCP-style ssh URL with bracketed host and min port", protocol: "ssh", url: "git@[github.com:1]:org/repo.git", expectError: false},
+		{name: "valid SCP-style ssh URL with bracketed host and max port", protocol: "ssh", url: "git@[github.com:65535]:org/repo.git", expectError: false},
 		{name: "valid SCP-style ssh URL with bracketed public IPv4", protocol: "ssh", url: "git@[93.184.216.34]:org/repo.git", expectError: false},
 		{name: "valid SCP-style ssh URL with bracketed public IPv4 and port", protocol: "ssh", url: "git@[93.184.216.34:2222]:org/repo.git", expectError: false},
 		{name: "valid SCP-style ssh URL with public IPv6", protocol: "ssh", url: "git@[2606:2800:220:1:248:1893:25c8:1946]:oneweave/example.git", expectError: false},
@@ -682,6 +684,7 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "SCP-style SSH with full-form IPv6 loopback", protocol: "ssh", url: "git@[0:0:0:0:0:0:0:1]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with full-form IPv4-mapped IPv6 loopback", protocol: "ssh", url: "git@[0:0:0:0:0:ffff:127.0.0.1]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with full-form IPv6 link-local", protocol: "ssh", url: "git@[fe80:0:0:0:0:0:0:1]:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with full-form IPv6 link-local and zone ID", protocol: "ssh", url: "git@[fe80:0:0:0:0:0:0:1%eth0]:org/repo.git", expectError: true},
 
 		// Malformed bracketed SCP-style SSH authorities and ports
 		{name: "SCP-style SSH with empty port", protocol: "ssh", url: "git@[github.com:]:org/repo.git", expectError: true},
@@ -689,6 +692,7 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "SCP-style SSH with leading-zero port", protocol: "ssh", url: "git@[github.com:022]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with signed port", protocol: "ssh", url: "git@[github.com:+22]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with out-of-range port", protocol: "ssh", url: "git@[github.com:99999]:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with port 65536", protocol: "ssh", url: "git@[github.com:65536]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with non-numeric port", protocol: "ssh", url: "git@[github.com:ssh]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with empty bracketed host", protocol: "ssh", url: "git@[:22]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with bare bracketed hostname", protocol: "ssh", url: "git@[github.com]:org/repo.git", expectError: true},
@@ -698,6 +702,8 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "SCP-style SSH with slash in bracketed host", protocol: "ssh", url: "git@[github.com/path:22]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with unparseable colons in bracketed host", protocol: "ssh", url: "git@[a:b:c]:org/repo.git", expectError: true},
 		{name: "SCP-style SSH with whitespace in bracketed host", protocol: "ssh", url: "git@[github.com :22]:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with stray closing bracket in host", protocol: "ssh", url: "git@github.com]:org/repo.git", expectError: true},
+		{name: "SCP-style SSH with stray opening bracket in host", protocol: "ssh", url: "git@foo[bar.com:org/repo.git", expectError: true},
 	}
 
 	for _, tc := range tests {

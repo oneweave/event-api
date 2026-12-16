@@ -385,11 +385,6 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 		if strings.ContainsAny(authority, "/@[]") {
 			return false
 		}
-		for _, r := range authority {
-			if unicode.IsSpace(r) {
-				return false
-			}
-		}
 		if _, err := netip.ParseAddr(authority); err == nil {
 			host = authority
 		} else if splitHost, portStr, err := net.SplitHostPort(authority); err == nil {
@@ -407,7 +402,7 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 		}
 		host = afterAt[:colonIdx]
 		repoPath = afterAt[colonIdx+1:]
-		if strings.ContainsAny(host, "/@:") {
+		if strings.ContainsAny(host, "/@:[]") {
 			return false
 		}
 	}

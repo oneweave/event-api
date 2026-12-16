@@ -14,8 +14,3 @@ const (
 	PlatformProfileCoreServiceController PlatformProfile = "ow-core-service-controller"
 	PlatformProfileTenantUnprivileged    PlatformProfile = "ow-tenant-unprivileged-service"
 )
-
-// NewV1AlphaPluginManifest returns a new PluginManifest initialized with v1alpha defaults.
-func NewV1AlphaPluginManifest() PluginManifest {
-	return NewPluginManifest()
-}

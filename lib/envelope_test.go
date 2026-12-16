@@ -258,34 +258,3 @@ func TestCloneSiblingEnvelope(t *testing.T) {
 	assert.Equal(template.Source, siblingA.Source)
 	assert.Equal(template.Subject, siblingA.Subject)
 }
-
-func TestCloneEnvelope(t *testing.T) {
-	assert := a.New(t)
-
-	incomingID, err := eventid.New(Prefix)
-	require.NoError(t, err)
-	templateID, err := eventid.New(Prefix)
-	require.NoError(t, err)
-	corrID, err := eventid.New(Prefix)
-	require.NoError(t, err)
-
-	template := Envelope{
-		SpecVersion:     EnvelopeSpecVersion,
-		ID:              templateID,
-		Source:          "oneweave://europe-west3.artifact-registry",
-		Subject:         "rel_123",
-		Time:            time.Now().UTC().Format(time.RFC3339),
-		DataContentType: DataContentTypeJSON,
-		Dataschema:      "uri://oneweave/schemas/events/artifact.release.validated.v1",
-		CorrelationID:   corrID,
-		CausationID:     incomingID,
-	}
-
-	cloned := CloneEnvelope(template)
-	assert.NotEqual(template.ID, cloned.ID)
-	assert.Equal(corrID, cloned.CorrelationID)
-	assert.Equal(incomingID, cloned.CausationID)
-	assert.Equal(template.Dataschema, cloned.Dataschema)
-	assert.Equal(template.Source, cloned.Source)
-	assert.Equal(template.Subject, cloned.Subject)
-}

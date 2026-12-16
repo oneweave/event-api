@@ -74,13 +74,6 @@ func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	return envelope
 }
 
-// CloneEnvelope creates a new Envelope by cloning metadata from an existing
-// Envelope while generating a fresh event ID and timestamp and preserving both
-// CorrelationID and CausationID.
-func CloneEnvelope(fromEnvelope Envelope) Envelope {
-	return CloneSiblingEnvelope(fromEnvelope)
-}
-
 // CloneSiblingEnvelope creates a new Envelope by cloning metadata from an
 // existing (typically unpublished) template Envelope while generating a fresh
 // event ID and timestamp and preserving both CorrelationID and CausationID.

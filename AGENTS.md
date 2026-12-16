@@ -28,7 +28,7 @@
 - `cmd/asyncapi-gen/main.go` — deterministic AsyncAPI-to-Go code generator invoked via `go generate ./...`.
 - `lib/generate.go` — `//go:generate` entrypoint for regenerating all `*_gen.go` files.
 - `lib/models_gen.go` & `lib/models_helpers.go` — generated shared release source/target, image target, and liveness models plus handwritten pull-target/model helpers.
-- `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition and `CloneEnvelope`/`CloneSiblingEnvelope` helpers.
+- `lib/envelope.go` — shared `Envelope` CloudEvent envelope definition and `CloneSiblingEnvelope` helper.
 - `lib/validator.go` — `ValidateStruct` and `ParseAndValidate` helpers.
 - `lib/cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` helpers.
 - `lib/dataschema.go` — canonical `DefaultDataSchema` event-type-to-dataschema URI registry.

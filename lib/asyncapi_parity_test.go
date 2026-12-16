@@ -1744,15 +1744,20 @@ func TestVendoredSpecSchemas_ReleaseRecord(t *testing.T) {
 		a.NoError(t, validateValueAgainstSchema(t, sourceSchema, src))
 	})
 
-	t.Run("valid ReleaseTarget with default and non-default platforms", func(t *testing.T) {
+	t.Run("valid ReleaseTarget with linux/amd64 platform", func(t *testing.T) {
 		target := fixtures["ReleaseTarget"].(lib.ReleaseTarget)
 		a.Equal(t, "linux/amd64", target.Platform)
 		a.NoError(t, lib.ValidateStruct(&target))
 		a.NoError(t, validateValueAgainstSchema(t, targetSchema, target))
+	})
 
+	t.Run("rejects non-linux/amd64 ReleaseTarget platform", func(t *testing.T) {
+		target := fixtures["ReleaseTarget"].(lib.ReleaseTarget)
 		target.Platform = "linux/arm64"
-		a.NoError(t, lib.ValidateStruct(&target))
-		a.NoError(t, validateValueAgainstSchema(t, targetSchema, target))
+		a.Error(t, lib.ValidateStruct(&target))
+
+		target.Platform = "darwin/arm64"
+		a.Error(t, lib.ValidateStruct(&target))
 	})
 
 	t.Run("rejects empty ReleaseTarget platform", func(t *testing.T) {
@@ -1820,7 +1825,10 @@ func TestVendoredSpecSchemas_EventCatalog(t *testing.T) {
 		if strings.Contains(address, ".liveness.") {
 			version = "unversioned"
 		}
-		summary := asString(ch["description"])
+		summary := asString(ch["summary"])
+		if summary == "" {
+			summary = asString(ch["description"])
+		}
 		if summary == "" {
 			summary = "Channel for " + address
 		}

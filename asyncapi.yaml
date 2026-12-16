@@ -1041,7 +1041,7 @@ components:
           type: string
         platform:
           type: string
-          x-go-default: "linux/amd64"
+          enum: ["linux/amd64"]
         imagePushTarget:
           $ref: "#/components/schemas/ReleaseImagePushTarget"
 

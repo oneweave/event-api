@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.3.0](https://github.com/oneweave/event-api/compare/v2.2.0...v2.3.0) (2026-12-16)
+
+
+### Features
+
+* **manifest:** add manifest validator tags, SemVer, and ParseAndValidateEnvelope ([708a27c](https://github.com/oneweave/event-api/commit/708a27c019695b62e22bb68cd272d27d0c26fcc7))
+
+
+### Bug Fixes
+
+* **manifest:** keep asyncapi.yaml wire-compatible while enforcing governance validation ([612f8cb](https://github.com/oneweave/event-api/commit/612f8cbda04e45106a57d4a403050afcaa8f3e30))
+* **manifest:** reject untrimmed semver in validator and remove documentation annotation ([5a0d801](https://github.com/oneweave/event-api/commit/5a0d801550a458c11d8c8cc85b807bb2d91365a2))
+* **validator:** parse and validate bracketed hosts in SCP-style SSH URLs ([3d40700](https://github.com/oneweave/event-api/commit/3d40700fc8b158d2fd1764b61fa2967394780262))
+* **validator:** parse and validate bracketed hosts in SCP-style SSH URLs ([5aa7a21](https://github.com/oneweave/event-api/commit/5aa7a21575944beda76b90bd8414b154a227c45a))
+
 ## [2.2.0](https://github.com/oneweave/event-api/compare/v2.1.0...v2.2.0) (2026-12-15)
 
 

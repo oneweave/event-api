@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"reflect"
@@ -20,17 +19,6 @@ import (
 	eventid "github.com/oneweave/event-id"
 	"golang.org/x/mod/semver"
 )
-
-// WarnMissingDataschemaEnvVar enables a temporary rolling-deploy warning mode
-// when set to "true" or "1": incoming CloudEvents missing dataschema log a
-// warning instead of failing envelope validation. All other required envelope
-// attributes and non-empty invalid dataschema values remain strictly validated.
-const WarnMissingDataschemaEnvVar = "ONEWEAVE_WARN_MISSING_DATASCHEMA"
-
-func isMissingDataschemaWarningMode() bool {
-	v := strings.TrimSpace(os.Getenv(WarnMissingDataschemaEnvVar))
-	return strings.EqualFold(v, "true") || v == "1"
-}
 
 var (
 	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
@@ -539,14 +527,6 @@ func ParseAndValidateEnvelope[T any](event cloudevents.Event) (T, error) {
 	if err != nil {
 		log.Printf("failed to extract envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("extract %s envelope: %w", event.Type(), err)
-	}
-	if envelope.Dataschema == "" && isMissingDataschemaWarningMode() {
-		log.Printf("WARNING: incoming event missing dataschema (warning mode enabled) type=%s source=%s id=%s", event.Type(), event.Source(), event.ID())
-		if fallback, ok := DefaultDataSchema(event.Type()); ok {
-			envelope.Dataschema = fallback
-		} else {
-			envelope.Dataschema = DefaultDataSchemaPrefix + "unknown"
-		}
 	}
 	if err := ValidateStruct(&envelope); err != nil {
 		log.Printf("failed to validate envelope source=%s id=%s: %v", event.Source(), event.ID(), err)

@@ -1,7 +1,5 @@
 package lib
 
-import "go.mongodb.org/mongo-driver/v2/bson"
-
 // EventFailure carries structured failure details embedded in failed lifecycle events.
 type EventFailure struct {
 	FailureCode    string  `json:"failureCode" bson:"failure_code" validate:"required"`
@@ -10,38 +8,6 @@ type EventFailure struct {
 
 func NewEventFailure() EventFailure {
 	return EventFailure{}
-}
-
-// UnmarshalBSON decodes flattened BSON documents and preserves read compatibility
-// with legacy records that stored embedded fields under a nested "imagetarget" key.
-func (t *ReleaseImagePushTarget) UnmarshalBSON(data []byte) error {
-	return unmarshalImageTargetBSON(data, &t.ImageTarget)
-}
-
-// UnmarshalBSON decodes flattened BSON documents and preserves read compatibility
-// with legacy records that stored embedded fields under a nested "imagetarget" key.
-func (t *ReleaseImagePullTarget) UnmarshalBSON(data []byte) error {
-	return unmarshalImageTargetBSON(data, &t.ImageTarget)
-}
-
-type legacyImageTargetBSON struct {
-	ImageTarget *ImageTarget `bson:"imagetarget"`
-}
-
-func unmarshalImageTargetBSON(data []byte, target *ImageTarget) error {
-	var flat ImageTarget
-	if err := bson.Unmarshal(data, &flat); err != nil {
-		return err
-	}
-	if flat.Name == "" && flat.BaseURL == "" && flat.Namespace == "" && len(flat.Tags) == 0 && flat.Kind == nil && flat.Protocol == nil && flat.CredentialRef == nil {
-		var legacy legacyImageTargetBSON
-		if err := bson.Unmarshal(data, &legacy); err == nil && legacy.ImageTarget != nil {
-			*target = *legacy.ImageTarget
-			return nil
-		}
-	}
-	*target = flat
-	return nil
 }
 
 // NewReleaseSourceImagePullTargetFromPushTarget expands a push target into one

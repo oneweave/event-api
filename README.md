@@ -26,7 +26,7 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
   - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality/cloning helpers (`NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneSiblingEnvelope`).
   - `validator.go` — Core validation registration and `ParseAndValidate` (validates both envelope and payload).
   - `cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with envelope and payload validation.
-  - `models_gen.go` & `models_helpers.go` — Generated shared schemas and handwritten BSON/pull-target helpers.
+  - `models_gen.go` & `models_helpers.go` — Generated shared schemas and handwritten pull-target/model helpers.
   - `build/` — Build lifecycle and liveness event payloads and types (`models_gen.go`).
   - `release/` — Release lifecycle and liveness event payloads and types (`models_gen.go`).
   - `broker/` — Broker update and liveness event payloads and types (`models_gen.go`).

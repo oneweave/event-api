@@ -192,7 +192,9 @@
         },
         "platform": {
           "type": "string",
-          "minLength": 1
+          "enum": [
+            "linux/amd64"
+          ]
         },
         "imagePushTarget": {
           "type": "object",

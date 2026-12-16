@@ -1755,9 +1755,11 @@ func TestVendoredSpecSchemas_ReleaseRecord(t *testing.T) {
 		target := fixtures["ReleaseTarget"].(lib.ReleaseTarget)
 		target.Platform = "linux/arm64"
 		a.Error(t, lib.ValidateStruct(&target))
+		a.Error(t, validateValueAgainstSchema(t, targetSchema, target))
 
 		target.Platform = "darwin/arm64"
 		a.Error(t, lib.ValidateStruct(&target))
+		a.Error(t, validateValueAgainstSchema(t, targetSchema, target))
 	})
 
 	t.Run("rejects empty ReleaseTarget platform", func(t *testing.T) {

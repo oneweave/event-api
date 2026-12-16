@@ -591,7 +591,6 @@ components:
         - time
         - datacontenttype
         - dataschema
-        - tenantid
         - data
       properties: &CloudEventProperties
         id:
@@ -1042,7 +1041,6 @@ components:
           type: string
         platform:
           type: string
-          minLength: 1
           x-go-default: "linux/amd64"
         imagePushTarget:
           $ref: "#/components/schemas/ReleaseImagePushTarget"
@@ -1575,7 +1573,6 @@ components:
       type: object
       required:
         - name
-        - version
         - required
       properties:
         name:
@@ -1583,6 +1580,9 @@ components:
           x-go-validate: dep_name
         version:
           type: string
+          nullable: true
+          x-go-pointer: false
+          x-go-omitempty: false
           x-go-validate: dep_version
         required:
           type: boolean

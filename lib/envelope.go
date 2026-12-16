@@ -29,8 +29,8 @@ type Envelope struct {
 	CorrelationID string `json:"correlationid,omitempty" bson:"correlation_id,omitempty" validate:"omitempty,eventid"`
 	// causation for event sourcing and debugging, use event ID as causation ID for traceability
 	CausationID string `json:"causationid,omitempty" bson:"causation_id,omitempty" validate:"omitempty,eventid"`
-	// tenant identifier required on all platform and service events
-	TenantID string `json:"tenantid" bson:"tenant_id" validate:"required"`
+	// tenant identifier required on all platform and service events (enforced via struct-level validation in lib/validator.go)
+	TenantID string `json:"tenantid" bson:"tenant_id"`
 }
 
 func NewEnvelope() Envelope {

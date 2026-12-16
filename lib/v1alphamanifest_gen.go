@@ -139,7 +139,7 @@ func NewPluginManifestDependencies() PluginManifestDependencies {
 
 type PluginManifestDependency struct {
 	Name              string  `json:"name" bson:"name" validate:"required,dep_name"`
-	Version           string  `json:"version" bson:"version" validate:"required,dep_version"`
+	Version           string  `json:"version" bson:"version" validate:"omitempty,dep_version"`
 	Required          *bool   `json:"required,omitempty" bson:"required,omitempty" validate:"required"`
 	CompatibilityRule *string `json:"compatibilityRule,omitempty" bson:"compatibility_rule,omitempty" validate:"omitnil,oneof=exact minor major latest-compatible"`
 }

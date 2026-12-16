@@ -72,8 +72,10 @@ func init() {
 	_ = defaultValidator.RegisterValidation("http_method", ValidateHTTPMethod)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
+	defaultValidator.RegisterStructValidation(validateEnvelope, Envelope{})
 	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
 	defaultValidator.RegisterStructValidation(validatePluginManifestMetadata, PluginManifestMetadata{})
+	defaultValidator.RegisterStructValidation(validatePluginManifestDependency, PluginManifestDependency{})
 }
 
 // SemVer represents a parsed Semantic Version 2.0.0 value.
@@ -201,6 +203,16 @@ func ValidateHTTPMethod(fl validator.FieldLevel) bool {
 	}
 }
 
+func validateEnvelope(sl validator.StructLevel) {
+	env, ok := sl.Current().Interface().(Envelope)
+	if !ok {
+		return
+	}
+	if strings.TrimSpace(env.TenantID) == "" {
+		sl.ReportError(env.TenantID, "TenantID", "TenantID", "required", "")
+	}
+}
+
 func validatePluginManifestMetadata(sl validator.StructLevel) {
 	meta, ok := sl.Current().Interface().(PluginManifestMetadata)
 	if !ok {
@@ -211,6 +223,16 @@ func validatePluginManifestMetadata(sl validator.StructLevel) {
 	}
 	if strings.TrimSpace(meta.Documentation) == "" {
 		sl.ReportError(meta.Documentation, "Documentation", "Documentation", "required", "")
+	}
+}
+
+func validatePluginManifestDependency(sl validator.StructLevel) {
+	dep, ok := sl.Current().Interface().(PluginManifestDependency)
+	if !ok {
+		return
+	}
+	if strings.TrimSpace(dep.Version) == "" {
+		sl.ReportError(dep.Version, "Version", "Version", "required", "")
 	}
 }
 

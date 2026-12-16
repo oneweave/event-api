@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.4.0](https://github.com/oneweave/event-api/compare/v2.3.0...v2.4.0) (2026-12-16)
+
+
+### Features
+
+* vendor spec schemas and align event-api v2 models ([fcb5430](https://github.com/oneweave/event-api/commit/fcb5430768dccb62099b8084bd36a1931c6b1a09))
+
+
+### Bug Fixes
+
+* **asyncapi:** keep contract wire-compatible while enforcing tenantid and dependency version validation ([8a558d9](https://github.com/oneweave/event-api/commit/8a558d9bbdf291f1ba993adfa62ed7476829b08c))
+* **models:** restore linux/amd64 enum constraint on ReleaseTarget.Platform ([5cf9616](https://github.com/oneweave/event-api/commit/5cf96169f828b49d96d1521f82fc48591d2ad28b))
+
 ## [2.3.0](https://github.com/oneweave/event-api/compare/v2.2.0...v2.3.0) (2026-12-16)
 
 

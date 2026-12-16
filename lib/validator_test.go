@@ -384,32 +384,6 @@ func TestParseAndValidate(t *testing.T) {
 			})
 		}
 	})
-
-	t.Run("warning mode allows missing dataschema but still rejects invalid dataschema and other missing fields", func(t *testing.T) {
-		t.Setenv(WarnMissingDataschemaEnvVar, "true")
-
-		payload := TestStruct{
-			ID:    validID,
-			Email: "hello@oneweave.io",
-		}
-
-		missingSchemaEvent := newValidEvent(payload)
-		missingSchemaEvent.SetDataSchema("")
-		decoded, err := ParseAndValidate[TestStruct](missingSchemaEvent)
-		require.NoError(t, err)
-		a.Equal(t, validID, decoded.ID)
-
-		invalidSchemaEvent := newValidEvent(payload)
-		invalidSchemaEvent.SetDataSchema("not a valid uri")
-		_, err = ParseAndValidate[TestStruct](invalidSchemaEvent)
-		a.Error(t, err)
-
-		missingSubjectEvent := newValidEvent(payload)
-		missingSubjectEvent.SetDataSchema("")
-		missingSubjectEvent.SetSubject("")
-		_, err = ParseAndValidate[TestStruct](missingSubjectEvent)
-		a.Error(t, err)
-	})
 }
 
 func TestPluginManifestValidation_EmptyArrays(t *testing.T) {

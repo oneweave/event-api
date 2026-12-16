@@ -23,7 +23,7 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
 - `cmd/asyncapi-diff/` — AsyncAPI backward-compatibility checker run in CI on pull requests.
 - `docs/upgrade-guide.md` — Upgrade guide for `oneweave/core` services adopting the generated models and hardened runtime.
 - `lib/` — Separated into a **handwritten runtime layer** (`envelope.go`, `cloud_event_builder.go`, `validator.go`, `dataschema.go`, `models_helpers.go`, `v1alpha_manifest_converter.go`) and a **generated model layer** (`models_gen.go`, `v1alphamanifest_gen.go`, and `lib/<domain>/models_gen.go`):
-  - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality/cloning helpers (`NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneEnvelope`, `CloneSiblingEnvelope`).
+  - `envelope.go` — CloudEvent envelope definition (`Envelope`) and causality/cloning helpers (`NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneSiblingEnvelope`).
   - `validator.go` — Core validation registration and `ParseAndValidate` (validates both envelope and payload).
   - `cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with envelope and payload validation.
   - `models_gen.go` & `models_helpers.go` — Generated shared schemas and handwritten BSON/pull-target helpers.

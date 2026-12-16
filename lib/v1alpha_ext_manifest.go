@@ -46,17 +46,13 @@ type ExtPluginManifest struct {
 	Spec       ExtPluginManifestSpec  `json:"spec" bson:"spec" validate:"required"`
 }
 
-func NewV1ExtAlphaPluginManifest() ExtPluginManifest {
+func NewExtPluginManifest() ExtPluginManifest {
 	return ExtPluginManifest{
 		APIVersion: v1alphaPluginManifestAPIVersion,
 		Kind:       extPluginManifestKind,
 		Metadata:   NewPluginManifestMetadata(),
 		Spec:       NewExtPluginManifestSpec(),
 	}
-}
-
-func NewExtPluginManifest() ExtPluginManifest {
-	return NewV1ExtAlphaPluginManifest()
 }
 
 // ToInternal converts the external ExtPluginManifest to the internal PluginManifest.

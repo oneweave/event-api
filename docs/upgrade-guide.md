@@ -7,7 +7,7 @@ This guide explains the two-layer architecture introduced in `event-api` and how
 `event-api` is separated into two distinct layers:
 
 1. **Handwritten runtime & helper layer**
-   - `lib/envelope.go` — `Envelope`, `NewEnvelope`, `NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneEnvelope`, `CloneSiblingEnvelope`.
+   - `lib/envelope.go` — `Envelope`, `NewEnvelope`, `NewEnvelopeFromCloudEvent`, `NewEnvelopeFromEnvelope`, `CloneSiblingEnvelope`.
    - `lib/cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with nil safety and immutable envelope handling.
    - `lib/validator.go` — `ValidateStruct`, `ParseAndValidate`, and custom validators (`eventid`, `notnil`, `dns1123label`, `safe_relpath`, `safe_gitref`, `safe_repo_url`).
    - `lib/dataschema.go` — canonical `DefaultDataSchema` registry.
@@ -37,14 +37,14 @@ The generated structs preserve full Go API compatibility (package paths, struct/
 | Service | Event Packages Used | Notes |
 | --- | --- | --- |
 | `artifact-builder` | `lib`, `lib/build` | Uses `ArtifactBuildSucceededData.ImagePullTargets` and `NewReleaseSourceImagePullTargetFromPushTarget` (single-tag pull targets preserving `CredentialRef`). |
-| `artifact-registry` | `lib`, `lib/build`, `lib/release` | Uses flattened BSON tags on `ReleaseImagePushTarget`/`ReleaseImagePullTarget` (with legacy read compatibility) and `CloneEnvelope`/`CloneSiblingEnvelope`. |
+| `artifact-registry` | `lib`, `lib/build`, `lib/release` | Uses flattened BSON tags on `ReleaseImagePushTarget`/`ReleaseImagePullTarget` (with legacy read compatibility) and `CloneSiblingEnvelope`. |
 | `service-broker` | `lib`, `lib/broker`, `lib/controller` | Uses `lib.NewEnvelopeFromCloudEvent` safely without panicking on omitted `correlationid`. |
-| `service-controller` | `lib`, `lib/controller` | Uses `ControllerUpdate*` generated structs and `CloneEnvelope`/`CloneSiblingEnvelope`. |
-| `service-registry` | `lib`, `lib/registry` | Uses `ServiceRegistryLiveness*` generated structs and `CloneEnvelope`/`CloneSiblingEnvelope`. |
+| `service-controller` | `lib`, `lib/controller` | Uses `ControllerUpdate*` generated structs and `CloneSiblingEnvelope`. |
+| `service-registry` | `lib`, `lib/registry` | Uses `ServiceRegistryLiveness*` generated structs and `CloneSiblingEnvelope`. |
 | `tenant-management` | `lib`, `lib/tenant` | Uses `TenantRegistered*`/`TenantUpdated*` generated structs and `TenantStatusActive`/`TenantStatusRetired`. |
 
 ### Envelope Causation & Cloning Best Practices
 
 - **Incoming event -> outgoing event**: Use `lib.NewEnvelopeFromCloudEvent(event)`. Missing or non-string `correlationid` extensions are safely ignored without panicking, and `CausationID` is set to `event.ID()`.
 - **Parent event -> child event**: Use `lib.NewEnvelopeFromEnvelope(parent)`. `CausationID` is set to `parent.ID` (preserving causal chains).
-- **Multiple sibling events caused by the same incoming event**: Create one base envelope with `lib.NewEnvelopeFromCloudEvent(event)` and clone per emission with `lib.CloneEnvelope(base)` (or `lib.CloneSiblingEnvelope(base)`), which generates a fresh `ID` and `Time` while preserving both `CorrelationID` and `CausationID`.
+- **Multiple sibling events caused by the same incoming event**: Create one base envelope with `lib.NewEnvelopeFromCloudEvent(event)` and clone per emission with `lib.CloneSiblingEnvelope(base)`, which generates a fresh `ID` and `Time` while preserving both `CorrelationID` and `CausationID`.

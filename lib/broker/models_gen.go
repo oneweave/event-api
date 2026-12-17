@@ -99,9 +99,8 @@ func NewBrokerUpdateRejectedCloudEvent() BrokerUpdateRejectedCloudEvent {
 }
 
 type BrokerUpdateBaseData struct {
-	BrokerID           string `json:"brokerId" bson:"broker_id" validate:"required,eventid"`
-	ServiceID          string `json:"serviceId" bson:"service_id" validate:"required,eventid"`
-	ServiceVersionHash string `json:"serviceVersionHash" bson:"service_version_hash" validate:"required,sha256"`
+	ReleaseID string `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ServiceID string `json:"serviceId" bson:"service_id" validate:"required,eventid"`
 }
 
 func NewBrokerUpdateBaseData() BrokerUpdateBaseData {
@@ -109,15 +108,12 @@ func NewBrokerUpdateBaseData() BrokerUpdateBaseData {
 }
 
 type BrokerUpdateRequestedData struct {
-	BrokerUpdateBaseData `json:",inline" yaml:",inline"`
-	Manifest             lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+	ReleaseID string  `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ServiceID *string `json:"serviceId,omitempty" bson:"service_id,omitempty" validate:"omitempty,eventid"`
 }
 
 func NewBrokerUpdateRequestedData() BrokerUpdateRequestedData {
-	return BrokerUpdateRequestedData{
-		BrokerUpdateBaseData: NewBrokerUpdateBaseData(),
-		Manifest:             lib.NewPluginManifest(),
-	}
+	return BrokerUpdateRequestedData{}
 }
 
 type BrokerUpdateSucceededData struct {

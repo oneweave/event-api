@@ -1274,54 +1274,37 @@ components:
       x-go-package: broker
       type: object
       required:
-        - brokerId
+        - releaseId
         - serviceId
-        - serviceVersionHash
       properties:
-        brokerId:
+        releaseId:
           $ref: "#/components/schemas/EventID"
         serviceId:
           $ref: "#/components/schemas/EventID"
-        serviceVersionHash:
-          type: string
-          pattern: "^[a-fA-F0-9]{64}$"
 
     BrokerUpdateRequestedData:
       x-go-package: broker
-      x-go-embed: [BrokerUpdateBaseData]
       type: object
       required:
-        - brokerId
-        - serviceId
-        - serviceVersionHash
-        - manifest
+        - releaseId
       properties:
-        brokerId:
+        releaseId:
           $ref: "#/components/schemas/EventID"
         serviceId:
           $ref: "#/components/schemas/EventID"
-        serviceVersionHash:
-          type: string
-          pattern: "^[a-fA-F0-9]{64}$"
-        manifest:
-          $ref: "#/components/schemas/PluginManifest"
 
     BrokerUpdateSucceededData:
       x-go-package: broker
       x-go-embed: [BrokerUpdateBaseData]
       type: object
       required:
-        - brokerId
+        - releaseId
         - serviceId
-        - serviceVersionHash
       properties:
-        brokerId:
+        releaseId:
           $ref: "#/components/schemas/EventID"
         serviceId:
           $ref: "#/components/schemas/EventID"
-        serviceVersionHash:
-          type: string
-          pattern: "^[a-fA-F0-9]{64}$"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
@@ -1330,18 +1313,14 @@ components:
       x-go-embed: [BrokerUpdateBaseData, lib.EventFailure]
       type: object
       required:
-        - brokerId
+        - releaseId
         - serviceId
-        - serviceVersionHash
         - failureCode
       properties:
-        brokerId:
+        releaseId:
           $ref: "#/components/schemas/EventID"
         serviceId:
           $ref: "#/components/schemas/EventID"
-        serviceVersionHash:
-          type: string
-          pattern: "^[a-fA-F0-9]{64}$"
         failureCode:
           type: string
         failureMessage:

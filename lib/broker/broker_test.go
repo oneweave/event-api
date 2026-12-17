@@ -32,7 +32,7 @@ func validManifest() lib.PluginManifest {
 func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 	assert := a.New(t)
 
-	brokerID, err := eventid.New(broker.Prefix)
+	releaseID, err := eventid.New("rel")
 	require.NoError(t, err)
 	serviceID, err := eventid.New("svc")
 	require.NoError(t, err)
@@ -42,29 +42,29 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 	t.Run("BrokerUpdateRequestedCloudEvent valid and invalid", func(t *testing.T) {
 		ev := broker.NewBrokerUpdateRequestedCloudEvent()
 		ev.Source = "https://oneweave.io/service-broker"
-		ev.Subject = brokerID
+		ev.Subject = serviceID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.requested.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.BrokerID = brokerID
-		ev.Data.ServiceID = serviceID
-		ev.Data.ServiceVersionHash = validSHA256
-		ev.Data.Manifest = validManifest()
+		ev.Data.ReleaseID = releaseID
+		ev.Data.ServiceID = &serviceID
 
 		assert.NoError(lib.ValidateStruct(&ev))
 
-		ev.Data.ServiceVersionHash = "not-a-sha256"
+		ev.Data.ServiceID = nil
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.ReleaseID = "not-an-eventid"
 		assert.Error(lib.ValidateStruct(&ev))
 	})
 
 	t.Run("BrokerUpdateSucceededCloudEvent valid", func(t *testing.T) {
 		ev := broker.NewBrokerUpdateSucceededCloudEvent()
 		ev.Source = "https://oneweave.io/service-broker"
-		ev.Subject = brokerID
+		ev.Subject = serviceID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.succeeded.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.BrokerID = brokerID
+		ev.Data.ReleaseID = releaseID
 		ev.Data.ServiceID = serviceID
-		ev.Data.ServiceVersionHash = validSHA256
 
 		// Optional manifest defaults to nil and passes validation.
 		assert.NoError(lib.ValidateStruct(&ev))
@@ -77,12 +77,11 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 	t.Run("BrokerUpdateFailedCloudEvent valid and missing failureCode", func(t *testing.T) {
 		ev := broker.NewBrokerUpdateFailedCloudEvent()
 		ev.Source = "https://oneweave.io/service-broker"
-		ev.Subject = brokerID
+		ev.Subject = serviceID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.failed.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.BrokerID = brokerID
+		ev.Data.ReleaseID = releaseID
 		ev.Data.ServiceID = serviceID
-		ev.Data.ServiceVersionHash = validSHA256
 		ev.Data.FailureCode = "DEPLOY_ERR"
 
 		assert.NoError(lib.ValidateStruct(&ev))
@@ -94,15 +93,14 @@ func TestBrokerEvents_ConstructorsAndValidation(t *testing.T) {
 	t.Run("BrokerUpdateRejectedCloudEvent valid JSON roundtrip", func(t *testing.T) {
 		ev := broker.NewBrokerUpdateRejectedCloudEvent()
 		ev.Source = "https://oneweave.io/service-broker"
-		ev.Subject = brokerID
+		ev.Subject = serviceID
 		ev.Dataschema = "https://oneweave.io/schemas/broker.update.rejected.v1"
 		ev.TenantID = "tnt_test"
 		ev.Data.RequestID = requestID
 		reason := "invalid manifest"
 		ev.Data.RejectionReason = &reason
-		ev.Data.Payload.BrokerID = brokerID
+		ev.Data.Payload.ReleaseID = releaseID
 		ev.Data.Payload.ServiceID = serviceID
-		ev.Data.Payload.ServiceVersionHash = validSHA256
 
 		assert.NoError(lib.ValidateStruct(&ev))
 

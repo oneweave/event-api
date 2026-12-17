@@ -1004,13 +1004,12 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 
 	// Broker payloads & envelopes
 	brokerBase := broker.NewBrokerUpdateBaseData()
-	brokerBase.BrokerID = brokerID
+	brokerBase.ReleaseID = releaseID
 	brokerBase.ServiceID = serviceID
-	brokerBase.ServiceVersionHash = parityTestSHA256
 
 	brokerReqData := broker.NewBrokerUpdateRequestedData()
-	brokerReqData.BrokerUpdateBaseData = brokerBase
-	brokerReqData.Manifest = manifest
+	brokerReqData.ReleaseID = releaseID
+	brokerReqData.ServiceID = &serviceID
 
 	brokerSuccData := broker.NewBrokerUpdateSucceededData()
 	brokerSuccData.BrokerUpdateBaseData = brokerBase
@@ -1519,9 +1518,9 @@ func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
 		a.Error(t, validateValueAgainstSchema(t, schema, base))
 	})
 
-	t.Run("invalid sha256 pattern on BrokerUpdateBaseData", func(t *testing.T) {
+	t.Run("invalid EventID pattern on BrokerUpdateBaseData", func(t *testing.T) {
 		base := fixtures["BrokerUpdateBaseData"].(broker.BrokerUpdateBaseData)
-		base.ServiceVersionHash = "not-a-sha256"
+		base.ReleaseID = "not-an-eventid"
 		schema := compileAsyncAPISchema(t, compiler, "BrokerUpdateBaseData")
 		a.Error(t, validateValueAgainstSchema(t, schema, base))
 	})

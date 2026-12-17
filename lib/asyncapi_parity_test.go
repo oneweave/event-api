@@ -457,6 +457,10 @@ func registeredSchemas() map[string]reflect.Type {
 		"TenantRegisteredCloudEvent": reflect.TypeOf(tenant.TenantRegisteredCloudEvent{}),
 		"TenantUpdatedCloudEvent":    reflect.TypeOf(tenant.TenantUpdatedCloudEvent{}),
 
+		// CloudEvent Envelopes - Registry
+		"RegistryServiceUpdatedCloudEvent": reflect.TypeOf(registry.RegistryServiceUpdatedCloudEvent{}),
+		"RegistryServiceRetiredCloudEvent": reflect.TypeOf(registry.RegistryServiceRetiredCloudEvent{}),
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   reflect.TypeOf(build.ArtifactBuilderLivenessRequestedCloudEvent{}),
 		"ArtifactBuilderLivenessPassedCloudEvent":      reflect.TypeOf(build.ArtifactBuilderLivenessPassedCloudEvent{}),
@@ -544,6 +548,11 @@ func registeredSchemas() map[string]reflect.Type {
 		"TenantStatus":         reflect.TypeOf(tenant.TenantStatus{}),
 		"TenantBaseData":       reflect.TypeOf(tenant.TenantBaseData{}),
 		"TenantRegisteredData": reflect.TypeOf(tenant.TenantRegisteredData{}),
+
+		// Data Payloads - Registry
+		"RegistryServiceVersion":     reflect.TypeOf(registry.RegistryServiceVersion{}),
+		"RegistryServiceUpdatedData": reflect.TypeOf(registry.RegistryServiceUpdatedData{}),
+		"RegistryServiceRetiredData": reflect.TypeOf(registry.RegistryServiceRetiredData{}),
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
@@ -1123,6 +1132,35 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	tenantUpdEv.TenantID = tenantID
 	tenantUpdEv.Data = tenantBase
 
+	// Registry payloads & envelopes
+	oldVer := "1.0.0"
+	regSvcVersion := registry.NewRegistryServiceVersion()
+	regSvcVersion.New = "1.1.0"
+	regSvcVersion.Old = &oldVer
+
+	regSvcUpdatedData := registry.NewRegistryServiceUpdatedData()
+	regSvcUpdatedData.ServiceID = "auth-service"
+	regSvcUpdatedData.ServiceName = "auth-service"
+	regSvcUpdatedData.Version = regSvcVersion
+
+	regSvcRetiredData := registry.NewRegistryServiceRetiredData()
+	regSvcRetiredData.ServiceID = "auth-service"
+	regSvcRetiredData.ServiceName = "auth-service"
+
+	regSvcUpdEv := registry.NewRegistryServiceUpdatedCloudEvent()
+	regSvcUpdEv.Source = "https://oneweave.io/service-registry"
+	regSvcUpdEv.Subject = "auth-service"
+	regSvcUpdEv.Dataschema = "https://oneweave.io/schemas/registry.service.updated.v1"
+	regSvcUpdEv.TenantID = tenantID
+	regSvcUpdEv.Data = regSvcUpdatedData
+
+	regSvcRetEv := registry.NewRegistryServiceRetiredCloudEvent()
+	regSvcRetEv.Source = "https://oneweave.io/service-registry"
+	regSvcRetEv.Subject = "auth-service"
+	regSvcRetEv.Dataschema = "https://oneweave.io/schemas/registry.service.retired.v1"
+	regSvcRetEv.TenantID = tenantID
+	regSvcRetEv.Data = regSvcRetiredData
+
 	// Liveness payloads & envelopes
 	liveReqData := build.NewLivenessRequestedData()
 	livePassData := build.NewLivenessPassedData()
@@ -1267,6 +1305,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"TenantRegisteredCloudEvent": tenantRegEv,
 		"TenantUpdatedCloudEvent":    tenantUpdEv,
 
+		// CloudEvent Envelopes - Registry
+		"RegistryServiceUpdatedCloudEvent": regSvcUpdEv,
+		"RegistryServiceRetiredCloudEvent": regSvcRetEv,
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   abLiveReq,
 		"ArtifactBuilderLivenessPassedCloudEvent":      abLivePass,
@@ -1354,6 +1396,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"TenantStatus":         tenantStatus,
 		"TenantBaseData":       tenantBase,
 		"TenantRegisteredData": tenantRegData,
+
+		// Data Payloads - Registry
+		"RegistryServiceVersion":     regSvcVersion,
+		"RegistryServiceUpdatedData": regSvcUpdatedData,
+		"RegistryServiceRetiredData": regSvcRetiredData,
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,

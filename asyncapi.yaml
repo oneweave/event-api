@@ -159,6 +159,20 @@ channels:
     messages:
       TenantUpdatedV1:
         $ref: "#/components/messages/TenantUpdatedV1"
+  registry.service.updated.v1:
+    address: registry.service.updated.v1
+    summary: A registered service has been updated in the service registry.
+    x-event-profile: restricted
+    messages:
+      RegistryServiceUpdatedV1:
+        $ref: "#/components/messages/RegistryServiceUpdatedV1"
+  registry.service.retired.v1:
+    address: registry.service.retired.v1
+    summary: A registered service has been retired from the service registry.
+    x-event-profile: restricted
+    messages:
+      RegistryServiceRetiredV1:
+        $ref: "#/components/messages/RegistryServiceRetiredV1"
   artifact.builder.liveness.requested:
     address: artifact.builder.liveness.requested
     summary: Liveness check requested for artifact-builder.
@@ -437,6 +451,22 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/TenantUpdatedCloudEvent"
+
+    # --- Registry Domain ---
+    RegistryServiceUpdatedV1:
+      name: RegistryServiceUpdatedV1
+      title: registry.service.updated.v1
+      summary: A registered service has been updated in the service registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/RegistryServiceUpdatedCloudEvent"
+    RegistryServiceRetiredV1:
+      name: RegistryServiceRetiredV1
+      title: registry.service.retired.v1
+      summary: A registered service has been retired from the service registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/RegistryServiceRetiredCloudEvent"
 
     # --- Liveness Domain ---
     ArtifactBuilderLivenessRequested:
@@ -851,6 +881,30 @@ components:
           enum: [tenant.updated.v1]
         data:
           $ref: "#/components/schemas/TenantBaseData"
+
+    RegistryServiceUpdatedCloudEvent:
+      x-go-package: registry
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [registry.service.updated.v1]
+        data:
+          $ref: "#/components/schemas/RegistryServiceUpdatedData"
+
+    RegistryServiceRetiredCloudEvent:
+      x-go-package: registry
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [registry.service.retired.v1]
+        data:
+          $ref: "#/components/schemas/RegistryServiceRetiredData"
 
 
 
@@ -1842,6 +1896,48 @@ components:
         status:
           $ref: "#/components/schemas/TenantStatus"
         name:
+          type: string
+
+    # --- Registry Domain Data Payloads ---
+    RegistryServiceVersion:
+      x-go-package: registry
+      type: object
+      required:
+        - new
+      properties:
+        new:
+          type: string
+          x-go-validate: semver
+        old:
+          type: string
+          nullable: true
+          x-go-validate: semver
+
+    RegistryServiceUpdatedData:
+      x-go-package: registry
+      type: object
+      required:
+        - serviceId
+        - serviceName
+        - version
+      properties:
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        version:
+          $ref: "#/components/schemas/RegistryServiceVersion"
+
+    RegistryServiceRetiredData:
+      x-go-package: registry
+      type: object
+      required:
+        - serviceId
+        - serviceName
+      properties:
+        serviceId:
+          type: string
+        serviceName:
           type: string
 
     # --- Liveness Domain Data Payloads ---

@@ -7,6 +7,8 @@ import (
 )
 
 const (
+	RegistryServiceUpdatedV1Type         = "registry.service.updated.v1"
+	RegistryServiceRetiredV1Type         = "registry.service.retired.v1"
 	ServiceRegistryLivenessRequestedType = "service.registry.liveness.requested"
 	ServiceRegistryLivenessPassedType    = "service.registry.liveness.passed"
 	ServiceRegistryLivenessFailedType    = "service.registry.liveness.failed"
@@ -34,6 +36,64 @@ type LivenessFailedData = lib.LivenessFailedData
 // NewLivenessFailedData returns a new LivenessFailedData.
 func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
+}
+
+type RegistryServiceUpdatedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=registry.service.updated.v1"`
+	Data         RegistryServiceUpdatedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewRegistryServiceUpdatedCloudEvent() RegistryServiceUpdatedCloudEvent {
+	return RegistryServiceUpdatedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     RegistryServiceUpdatedV1Type,
+		Data:     NewRegistryServiceUpdatedData(),
+	}
+}
+
+type RegistryServiceRetiredCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=registry.service.retired.v1"`
+	Data         RegistryServiceRetiredData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewRegistryServiceRetiredCloudEvent() RegistryServiceRetiredCloudEvent {
+	return RegistryServiceRetiredCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     RegistryServiceRetiredV1Type,
+		Data:     NewRegistryServiceRetiredData(),
+	}
+}
+
+type RegistryServiceVersion struct {
+	New string  `json:"new" bson:"new" validate:"required,semver"`
+	Old *string `json:"old,omitempty" bson:"old,omitempty" validate:"omitnil,semver"`
+}
+
+func NewRegistryServiceVersion() RegistryServiceVersion {
+	return RegistryServiceVersion{}
+}
+
+type RegistryServiceUpdatedData struct {
+	ServiceID   string                 `json:"serviceId" bson:"service_id" validate:"required"`
+	ServiceName string                 `json:"serviceName" bson:"service_name" validate:"required"`
+	Version     RegistryServiceVersion `json:"version" bson:"version" validate:"required"`
+}
+
+func NewRegistryServiceUpdatedData() RegistryServiceUpdatedData {
+	return RegistryServiceUpdatedData{
+		Version: NewRegistryServiceVersion(),
+	}
+}
+
+type RegistryServiceRetiredData struct {
+	ServiceID   string `json:"serviceId" bson:"service_id" validate:"required"`
+	ServiceName string `json:"serviceName" bson:"service_name" validate:"required"`
+}
+
+func NewRegistryServiceRetiredData() RegistryServiceRetiredData {
+	return RegistryServiceRetiredData{}
 }
 
 type ServiceRegistryLivenessRequestedCloudEvent struct {

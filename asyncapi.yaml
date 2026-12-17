@@ -159,6 +159,27 @@ channels:
     messages:
       TenantUpdatedV1:
         $ref: "#/components/messages/TenantUpdatedV1"
+  registry.service.available.v1:
+    address: registry.service.available.v1
+    summary: A registered service has become available in the service registry.
+    x-event-profile: restricted
+    messages:
+      RegistryServiceAvailableV1:
+        $ref: "#/components/messages/RegistryServiceAvailableV1"
+  registry.service.updated.v1:
+    address: registry.service.updated.v1
+    summary: A registered service has been updated in the service registry.
+    x-event-profile: restricted
+    messages:
+      RegistryServiceUpdatedV1:
+        $ref: "#/components/messages/RegistryServiceUpdatedV1"
+  registry.service.unavailable.v1:
+    address: registry.service.unavailable.v1
+    summary: A registered service has become unavailable in the service registry.
+    x-event-profile: restricted
+    messages:
+      RegistryServiceUnavailableV1:
+        $ref: "#/components/messages/RegistryServiceUnavailableV1"
   artifact.builder.liveness.requested:
     address: artifact.builder.liveness.requested
     summary: Liveness check requested for artifact-builder.
@@ -437,6 +458,29 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/TenantUpdatedCloudEvent"
+
+    # --- Registry Domain ---
+    RegistryServiceAvailableV1:
+      name: RegistryServiceAvailableV1
+      title: registry.service.available.v1
+      summary: A registered service has become available in the service registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/RegistryServiceAvailableCloudEvent"
+    RegistryServiceUpdatedV1:
+      name: RegistryServiceUpdatedV1
+      title: registry.service.updated.v1
+      summary: A registered service has been updated in the service registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/RegistryServiceUpdatedCloudEvent"
+    RegistryServiceUnavailableV1:
+      name: RegistryServiceUnavailableV1
+      title: registry.service.unavailable.v1
+      summary: A registered service has become unavailable in the service registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/RegistryServiceUnavailableCloudEvent"
 
     # --- Liveness Domain ---
     ArtifactBuilderLivenessRequested:
@@ -851,6 +895,42 @@ components:
           enum: [tenant.updated.v1]
         data:
           $ref: "#/components/schemas/TenantBaseData"
+
+    RegistryServiceAvailableCloudEvent:
+      x-go-package: registry
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [registry.service.available.v1]
+        data:
+          $ref: "#/components/schemas/RegistryServiceEventData"
+
+    RegistryServiceUpdatedCloudEvent:
+      x-go-package: registry
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [registry.service.updated.v1]
+        data:
+          $ref: "#/components/schemas/RegistryServiceEventData"
+
+    RegistryServiceUnavailableCloudEvent:
+      x-go-package: registry
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [registry.service.unavailable.v1]
+        data:
+          $ref: "#/components/schemas/RegistryServiceEventData"
 
 
 
@@ -1842,6 +1922,22 @@ components:
         status:
           $ref: "#/components/schemas/TenantStatus"
         name:
+          type: string
+
+    # --- Registry Domain Data Payloads ---
+    RegistryServiceEventData:
+      x-go-package: registry
+      type: object
+      required:
+        - serviceId
+        - serviceName
+        - state
+      properties:
+        serviceId:
+          type: string
+        serviceName:
+          type: string
+        state:
           type: string
 
     # --- Liveness Domain Data Payloads ---

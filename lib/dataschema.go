@@ -38,6 +38,11 @@ var canonicalEventDataSchemas = map[string]string{
 	"tenant.registered.v1": DefaultDataSchemaPrefix + "tenant.registered.v1",
 	"tenant.updated.v1":    DefaultDataSchemaPrefix + "tenant.updated.v1",
 
+	// Registry events
+	"registry.service.available.v1":   DefaultDataSchemaPrefix + "registry.service.available.v1",
+	"registry.service.updated.v1":     DefaultDataSchemaPrefix + "registry.service.updated.v1",
+	"registry.service.unavailable.v1": DefaultDataSchemaPrefix + "registry.service.unavailable.v1",
+
 	// Liveness events
 	"artifact.builder.liveness.requested":   DefaultDataSchemaPrefix + "artifact.builder.liveness.requested",
 	"artifact.builder.liveness.passed":      DefaultDataSchemaPrefix + "artifact.builder.liveness.passed",

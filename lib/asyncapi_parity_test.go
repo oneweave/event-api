@@ -457,6 +457,11 @@ func registeredSchemas() map[string]reflect.Type {
 		"TenantRegisteredCloudEvent": reflect.TypeOf(tenant.TenantRegisteredCloudEvent{}),
 		"TenantUpdatedCloudEvent":    reflect.TypeOf(tenant.TenantUpdatedCloudEvent{}),
 
+		// CloudEvent Envelopes - Registry
+		"RegistryServiceAvailableCloudEvent":   reflect.TypeOf(registry.RegistryServiceAvailableCloudEvent{}),
+		"RegistryServiceUpdatedCloudEvent":     reflect.TypeOf(registry.RegistryServiceUpdatedCloudEvent{}),
+		"RegistryServiceUnavailableCloudEvent": reflect.TypeOf(registry.RegistryServiceUnavailableCloudEvent{}),
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   reflect.TypeOf(build.ArtifactBuilderLivenessRequestedCloudEvent{}),
 		"ArtifactBuilderLivenessPassedCloudEvent":      reflect.TypeOf(build.ArtifactBuilderLivenessPassedCloudEvent{}),
@@ -544,6 +549,9 @@ func registeredSchemas() map[string]reflect.Type {
 		"TenantStatus":         reflect.TypeOf(tenant.TenantStatus{}),
 		"TenantBaseData":       reflect.TypeOf(tenant.TenantBaseData{}),
 		"TenantRegisteredData": reflect.TypeOf(tenant.TenantRegisteredData{}),
+
+		// Data Payloads - Registry
+		"RegistryServiceEventData": reflect.TypeOf(registry.RegistryServiceEventData{}),
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
@@ -1123,6 +1131,37 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	tenantUpdEv.TenantID = tenantID
 	tenantUpdEv.Data = tenantBase
 
+	// Registry payloads & envelopes
+	regSvcData := registry.NewRegistryServiceEventData()
+	regSvcData.ServiceID = "auth-service"
+	regSvcData.ServiceName = "auth-service"
+	regSvcData.State = "active"
+
+	regSvcAvailEv := registry.NewRegistryServiceAvailableCloudEvent()
+	regSvcAvailEv.Source = "https://oneweave.io/service-registry"
+	regSvcAvailEv.Subject = "auth-service"
+	regSvcAvailEv.Dataschema = "https://oneweave.io/schemas/registry.service.available.v1"
+	regSvcAvailEv.TenantID = tenantID
+	regSvcAvailEv.Data = regSvcData
+
+	regSvcUpdEv := registry.NewRegistryServiceUpdatedCloudEvent()
+	regSvcUpdEv.Source = "https://oneweave.io/service-registry"
+	regSvcUpdEv.Subject = "auth-service"
+	regSvcUpdEv.Dataschema = "https://oneweave.io/schemas/registry.service.updated.v1"
+	regSvcUpdEv.TenantID = tenantID
+	regSvcUpdEv.Data = regSvcData
+
+	regSvcUnavailEv := registry.NewRegistryServiceUnavailableCloudEvent()
+	regSvcUnavailEv.Source = "https://oneweave.io/service-registry"
+	regSvcUnavailEv.Subject = "auth-service"
+	regSvcUnavailEv.Dataschema = "https://oneweave.io/schemas/registry.service.unavailable.v1"
+	regSvcUnavailEv.TenantID = tenantID
+	regSvcUnavailEv.Data = registry.RegistryServiceEventData{
+		ServiceID:   "auth-service",
+		ServiceName: "auth-service",
+		State:       "inactive",
+	}
+
 	// Liveness payloads & envelopes
 	liveReqData := build.NewLivenessRequestedData()
 	livePassData := build.NewLivenessPassedData()
@@ -1267,6 +1306,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"TenantRegisteredCloudEvent": tenantRegEv,
 		"TenantUpdatedCloudEvent":    tenantUpdEv,
 
+		// CloudEvent Envelopes - Registry
+		"RegistryServiceAvailableCloudEvent":   regSvcAvailEv,
+		"RegistryServiceUpdatedCloudEvent":     regSvcUpdEv,
+		"RegistryServiceUnavailableCloudEvent": regSvcUnavailEv,
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   abLiveReq,
 		"ArtifactBuilderLivenessPassedCloudEvent":      abLivePass,
@@ -1354,6 +1398,9 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"TenantStatus":         tenantStatus,
 		"TenantBaseData":       tenantBase,
 		"TenantRegisteredData": tenantRegData,
+
+		// Data Payloads - Registry
+		"RegistryServiceEventData": regSvcData,
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,

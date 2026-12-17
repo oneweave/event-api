@@ -7,6 +7,9 @@ import (
 )
 
 const (
+	RegistryServiceAvailableV1Type       = "registry.service.available.v1"
+	RegistryServiceUpdatedV1Type         = "registry.service.updated.v1"
+	RegistryServiceUnavailableV1Type     = "registry.service.unavailable.v1"
 	ServiceRegistryLivenessRequestedType = "service.registry.liveness.requested"
 	ServiceRegistryLivenessPassedType    = "service.registry.liveness.passed"
 	ServiceRegistryLivenessFailedType    = "service.registry.liveness.failed"
@@ -34,6 +37,58 @@ type LivenessFailedData = lib.LivenessFailedData
 // NewLivenessFailedData returns a new LivenessFailedData.
 func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
+}
+
+type RegistryServiceAvailableCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                   `json:"type" bson:"type" validate:"required,eq=registry.service.available.v1"`
+	Data         RegistryServiceEventData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewRegistryServiceAvailableCloudEvent() RegistryServiceAvailableCloudEvent {
+	return RegistryServiceAvailableCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     RegistryServiceAvailableV1Type,
+		Data:     NewRegistryServiceEventData(),
+	}
+}
+
+type RegistryServiceUpdatedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                   `json:"type" bson:"type" validate:"required,eq=registry.service.updated.v1"`
+	Data         RegistryServiceEventData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewRegistryServiceUpdatedCloudEvent() RegistryServiceUpdatedCloudEvent {
+	return RegistryServiceUpdatedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     RegistryServiceUpdatedV1Type,
+		Data:     NewRegistryServiceEventData(),
+	}
+}
+
+type RegistryServiceUnavailableCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                   `json:"type" bson:"type" validate:"required,eq=registry.service.unavailable.v1"`
+	Data         RegistryServiceEventData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewRegistryServiceUnavailableCloudEvent() RegistryServiceUnavailableCloudEvent {
+	return RegistryServiceUnavailableCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     RegistryServiceUnavailableV1Type,
+		Data:     NewRegistryServiceEventData(),
+	}
+}
+
+type RegistryServiceEventData struct {
+	ServiceID   string `json:"serviceId" bson:"service_id" validate:"required"`
+	ServiceName string `json:"serviceName" bson:"service_name" validate:"required"`
+	State       string `json:"state" bson:"state" validate:"required"`
+}
+
+func NewRegistryServiceEventData() RegistryServiceEventData {
+	return RegistryServiceEventData{}
 }
 
 type ServiceRegistryLivenessRequestedCloudEvent struct {

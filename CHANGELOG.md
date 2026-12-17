@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.7.0](https://github.com/oneweave/event-api/compare/v2.6.0...v2.7.0) (2026-12-17)
+
+
+### Features
+
+* **broker:** align broker update event payloads with releaseId ([54ba971](https://github.com/oneweave/event-api/commit/54ba971c29d5ee8ece81374143078b5d54f96914))
+
 ## [2.6.0](https://github.com/oneweave/event-api/compare/v2.5.0...v2.6.0) (2026-12-17)
 
 

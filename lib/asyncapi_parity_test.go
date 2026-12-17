@@ -448,10 +448,11 @@ func registeredSchemas() map[string]reflect.Type {
 		"BrokerUpdateRejectedCloudEvent":  reflect.TypeOf(broker.BrokerUpdateRejectedCloudEvent{}),
 
 		// CloudEvent Envelopes - Controller
-		"ControllerUpdateRequestedCloudEvent": reflect.TypeOf(controller.ControllerUpdateRequestedCloudEvent{}),
-		"ControllerUpdateSucceededCloudEvent": reflect.TypeOf(controller.ControllerUpdateSucceededCloudEvent{}),
-		"ControllerUpdateFailedCloudEvent":    reflect.TypeOf(controller.ControllerUpdateFailedCloudEvent{}),
-		"ControllerUpdateRejectedCloudEvent":  reflect.TypeOf(controller.ControllerUpdateRejectedCloudEvent{}),
+		"ControllerDeploymentRequestedCloudEvent": reflect.TypeOf(controller.ControllerDeploymentRequestedCloudEvent{}),
+		"ControllerDeploymentSucceededCloudEvent": reflect.TypeOf(controller.ControllerDeploymentSucceededCloudEvent{}),
+		"ControllerDeploymentFailedCloudEvent":    reflect.TypeOf(controller.ControllerDeploymentFailedCloudEvent{}),
+		"ControllerDeploymentRetiredCloudEvent":   reflect.TypeOf(controller.ControllerDeploymentRetiredCloudEvent{}),
+		"ControllerDeploymentRejectedCloudEvent":  reflect.TypeOf(controller.ControllerDeploymentRejectedCloudEvent{}),
 
 		// CloudEvent Envelopes - Tenant
 		"TenantRegisteredCloudEvent": reflect.TypeOf(tenant.TenantRegisteredCloudEvent{}),
@@ -514,11 +515,12 @@ func registeredSchemas() map[string]reflect.Type {
 		"BrokerUpdateRejectedData":  reflect.TypeOf(broker.BrokerUpdateRejectedData{}),
 
 		// Data Payloads - Controller
-		"ControllerUpdateBaseData":      reflect.TypeOf(controller.ControllerUpdateBaseData{}),
-		"ControllerUpdateRequestedData": reflect.TypeOf(controller.ControllerUpdateRequestedData{}),
-		"ControllerUpdateSucceededData": reflect.TypeOf(controller.ControllerUpdateSucceededData{}),
-		"ControllerUpdateFailedData":    reflect.TypeOf(controller.ControllerUpdateFailedData{}),
-		"ControllerUpdateRejectedData":  reflect.TypeOf(controller.ControllerUpdateRejectedData{}),
+		"ControllerDeploymentBaseData":      reflect.TypeOf(controller.ControllerDeploymentBaseData{}),
+		"ControllerDeploymentRequestedData": reflect.TypeOf(controller.ControllerDeploymentRequestedData{}),
+		"ControllerDeploymentSucceededData": reflect.TypeOf(controller.ControllerDeploymentSucceededData{}),
+		"ControllerDeploymentFailedData":    reflect.TypeOf(controller.ControllerDeploymentFailedData{}),
+		"ControllerDeploymentRetiredData":   reflect.TypeOf(controller.ControllerDeploymentRetiredData{}),
+		"ControllerDeploymentRejectedData":  reflect.TypeOf(controller.ControllerDeploymentRejectedData{}),
 
 		// Plugin Manifest
 		"PluginManifest":                              reflect.TypeOf(lib.PluginManifest{}),
@@ -1054,50 +1056,66 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	brokerRejEv.Data = brokerRejData
 
 	// Controller payloads & envelopes
-	ctlBase := controller.ControllerUpdateBaseData{}
+	ctlBase := controller.ControllerDeploymentBaseData{}
 
-	ctlReqData := controller.NewControllerUpdateRequestedData()
+	ctlReqData := controller.NewControllerDeploymentRequestedData()
 	ctlReqData.Manifest = manifest
 
-	ctlSuccData := controller.NewControllerUpdateSucceededData()
+	ctlSuccData := controller.NewControllerDeploymentSucceededData()
+	ctlSuccData.ControllerID = ctlID
 	ctlSuccData.Tags = []string{"v1"}
 	ctlSuccData.MainUri = "https://example.oneweave.io"
 	ctlSuccData.Uris = []string{"https://example.oneweave.io"}
 	ctlSuccData.Manifest = manifest
 
-	ctlFailData := controller.NewControllerUpdateFailedData()
-	ctlFailData.ControllerUpdateID = ctlID
+	ctlFailData := controller.NewControllerDeploymentFailedData()
+	ctlFailData.ControllerID = ctlID
 	ctlFailData.FailureCode = "ROLLOUT_FAILED"
 	ctlFailData.FailureMessage = ptr("crash loop")
 
-	ctlRejData := controller.NewControllerUpdateRejectedData()
-	ctlRejData.ControllerUpdateID = ctlID
+	ctlRetData := controller.NewControllerDeploymentRetiredData()
+	ctlRetData.ControllerID = ctlID
+	ctlRetData.ServiceName = "example"
+	ctlRetData.Namespace = "core"
+	ctlRetData.Version = "1.0.0"
+	ctlRetData.MainUri = "https://example.oneweave.io"
+	ctlRetData.Uris = []string{"https://example.oneweave.io"}
 
-	ctlReqEv := controller.NewControllerUpdateRequestedCloudEvent()
+	ctlRejData := controller.NewControllerDeploymentRejectedData()
+	ctlRejData.ControllerID = ctlID
+
+	ctlReqEv := controller.NewControllerDeploymentRequestedCloudEvent()
 	ctlReqEv.Source = "https://oneweave.io/service-broker"
 	ctlReqEv.Subject = ctlID
-	ctlReqEv.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+	ctlReqEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.requested.v1"
 	ctlReqEv.TenantID = tenantID
 	ctlReqEv.Data = ctlReqData
 
-	ctlSuccEv := controller.NewControllerUpdateSucceededCloudEvent()
+	ctlSuccEv := controller.NewControllerDeploymentSucceededCloudEvent()
 	ctlSuccEv.Source = "https://oneweave.io/service-controller"
 	ctlSuccEv.Subject = ctlID
-	ctlSuccEv.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+	ctlSuccEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.succeeded.v1"
 	ctlSuccEv.TenantID = tenantID
 	ctlSuccEv.Data = ctlSuccData
 
-	ctlFailEv := controller.NewControllerUpdateFailedCloudEvent()
+	ctlFailEv := controller.NewControllerDeploymentFailedCloudEvent()
 	ctlFailEv.Source = "https://oneweave.io/service-controller"
 	ctlFailEv.Subject = ctlID
-	ctlFailEv.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+	ctlFailEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.failed.v1"
 	ctlFailEv.TenantID = tenantID
 	ctlFailEv.Data = ctlFailData
 
-	ctlRejEv := controller.NewControllerUpdateRejectedCloudEvent()
+	ctlRetEv := controller.NewControllerDeploymentRetiredCloudEvent()
+	ctlRetEv.Source = "https://oneweave.io/service-controller"
+	ctlRetEv.Subject = ctlID
+	ctlRetEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.retired.v1"
+	ctlRetEv.TenantID = tenantID
+	ctlRetEv.Data = ctlRetData
+
+	ctlRejEv := controller.NewControllerDeploymentRejectedCloudEvent()
 	ctlRejEv.Source = "https://oneweave.io/service-controller"
 	ctlRejEv.Subject = ctlID
-	ctlRejEv.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+	ctlRejEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.rejected.v1"
 	ctlRejEv.TenantID = tenantID
 	ctlRejEv.Data = ctlRejData
 
@@ -1296,10 +1314,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"BrokerUpdateRejectedCloudEvent":  brokerRejEv,
 
 		// CloudEvent Envelopes - Controller
-		"ControllerUpdateRequestedCloudEvent": ctlReqEv,
-		"ControllerUpdateSucceededCloudEvent": ctlSuccEv,
-		"ControllerUpdateFailedCloudEvent":    ctlFailEv,
-		"ControllerUpdateRejectedCloudEvent":  ctlRejEv,
+		"ControllerDeploymentRequestedCloudEvent": ctlReqEv,
+		"ControllerDeploymentSucceededCloudEvent": ctlSuccEv,
+		"ControllerDeploymentFailedCloudEvent":    ctlFailEv,
+		"ControllerDeploymentRetiredCloudEvent":   ctlRetEv,
+		"ControllerDeploymentRejectedCloudEvent":  ctlRejEv,
 
 		// CloudEvent Envelopes - Tenant
 		"TenantRegisteredCloudEvent": tenantRegEv,
@@ -1362,11 +1381,12 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"BrokerUpdateRejectedData":  brokerRejData,
 
 		// Data Payloads - Controller
-		"ControllerUpdateBaseData":      ctlBase,
-		"ControllerUpdateRequestedData": ctlReqData,
-		"ControllerUpdateSucceededData": ctlSuccData,
-		"ControllerUpdateFailedData":    ctlFailData,
-		"ControllerUpdateRejectedData":  ctlRejData,
+		"ControllerDeploymentBaseData":      ctlBase,
+		"ControllerDeploymentRequestedData": ctlReqData,
+		"ControllerDeploymentSucceededData": ctlSuccData,
+		"ControllerDeploymentFailedData":    ctlFailData,
+		"ControllerDeploymentRetiredData":   ctlRetData,
+		"ControllerDeploymentRejectedData":  ctlRejData,
 
 		// Plugin Manifest
 		"PluginManifest":                              manifest,
@@ -1520,10 +1540,17 @@ func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
 		a.Error(t, validateValueAgainstSchema(t, schema, ep))
 	})
 
-	t.Run("invalid http pattern on ControllerUpdateSucceededData.MainUri", func(t *testing.T) {
-		data := fixtures["ControllerUpdateSucceededData"].(controller.ControllerUpdateSucceededData)
+	t.Run("invalid http pattern on ControllerDeploymentSucceededData.MainUri", func(t *testing.T) {
+		data := fixtures["ControllerDeploymentSucceededData"].(controller.ControllerDeploymentSucceededData)
 		data.MainUri = "ftp://example.oneweave.io"
-		schema := compileAsyncAPISchema(t, compiler, "ControllerUpdateSucceededData")
+		schema := compileAsyncAPISchema(t, compiler, "ControllerDeploymentSucceededData")
+		a.Error(t, validateValueAgainstSchema(t, schema, data))
+	})
+
+	t.Run("invalid http pattern on ControllerDeploymentRetiredData.MainUri", func(t *testing.T) {
+		data := fixtures["ControllerDeploymentRetiredData"].(controller.ControllerDeploymentRetiredData)
+		data.MainUri = "ftp://example.oneweave.io"
+		schema := compileAsyncAPISchema(t, compiler, "ControllerDeploymentRetiredData")
 		a.Error(t, validateValueAgainstSchema(t, schema, data))
 	})
 

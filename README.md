@@ -13,7 +13,7 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
   - `rel` for releases
   - `bld` for builds
   - `brk` for broker updates
-  - `ctl` for controller updates
+  - `ctl` for controller deployments
 - **Built-in Validator**: Custom struct validation using the `eventid` tag under the hood, with generic parsing and helper functions out of the box.
 
 ## Repository Structure
@@ -30,7 +30,7 @@ The API schema definitions are managed in [asyncapi.yaml](asyncapi.yaml), and th
   - `build/` — Build lifecycle and liveness event payloads and types (`models_gen.go`).
   - `release/` — Release lifecycle and liveness event payloads and types (`models_gen.go`).
   - `broker/` — Broker update and liveness event payloads and types (`models_gen.go`).
-  - `controller/` — Controller update and liveness event payloads and types (`models_gen.go`).
+  - `controller/` — Controller deployment and liveness event payloads and types (`models_gen.go`).
   - `registry/` — Service registry liveness event payloads and types (`models_gen.go`).
   - `tenant/` — Tenant lifecycle and liveness event payloads and types (`models_gen.go`, `tenant_helpers.go`).
 

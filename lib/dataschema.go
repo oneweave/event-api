@@ -29,10 +29,11 @@ var canonicalEventDataSchemas = map[string]string{
 	"broker.update.rejected.v1":  DefaultDataSchemaPrefix + "broker.update.rejected.v1",
 
 	// Controller events
-	"controller.update.requested.v1": DefaultDataSchemaPrefix + "controller.update.requested.v1",
-	"controller.update.succeeded.v1": DefaultDataSchemaPrefix + "controller.update.succeeded.v1",
-	"controller.update.failed.v1":    DefaultDataSchemaPrefix + "controller.update.failed.v1",
-	"controller.update.rejected.v1":  DefaultDataSchemaPrefix + "controller.update.rejected.v1",
+	"controller.deployment.requested.v1": DefaultDataSchemaPrefix + "controller.deployment.requested.v1",
+	"controller.deployment.succeeded.v1": DefaultDataSchemaPrefix + "controller.deployment.succeeded.v1",
+	"controller.deployment.failed.v1":    DefaultDataSchemaPrefix + "controller.deployment.failed.v1",
+	"controller.deployment.retired.v1":   DefaultDataSchemaPrefix + "controller.deployment.retired.v1",
+	"controller.deployment.rejected.v1":  DefaultDataSchemaPrefix + "controller.deployment.rejected.v1",
 
 	// Tenant events
 	"tenant.registered.v1": DefaultDataSchemaPrefix + "tenant.registered.v1",

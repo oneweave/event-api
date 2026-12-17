@@ -117,34 +117,41 @@ channels:
     messages:
       BrokerUpdateRejectedV1:
         $ref: "#/components/messages/BrokerUpdateRejectedV1"
-  controller.update.requested.v1:
-    address: controller.update.requested.v1
-    summary: Controller update request has been submitted.
+  controller.deployment.requested.v1:
+    address: controller.deployment.requested.v1
+    summary: Controller deployment request has been submitted.
     x-event-profile: restricted
     messages:
-      ControllerUpdateRequestedV1:
-        $ref: "#/components/messages/ControllerUpdateRequestedV1"
-  controller.update.succeeded.v1:
-    address: controller.update.succeeded.v1
-    summary: Controller update succeeded.
+      ControllerDeploymentRequestedV1:
+        $ref: "#/components/messages/ControllerDeploymentRequestedV1"
+  controller.deployment.succeeded.v1:
+    address: controller.deployment.succeeded.v1
+    summary: Controller deployment succeeded.
     x-event-profile: restricted
     messages:
-      ControllerUpdateSucceededV1:
-        $ref: "#/components/messages/ControllerUpdateSucceededV1"
-  controller.update.failed.v1:
-    address: controller.update.failed.v1
-    summary: Controller update failed.
+      ControllerDeploymentSucceededV1:
+        $ref: "#/components/messages/ControllerDeploymentSucceededV1"
+  controller.deployment.failed.v1:
+    address: controller.deployment.failed.v1
+    summary: Controller deployment failed.
     x-event-profile: restricted
     messages:
-      ControllerUpdateFailedV1:
-        $ref: "#/components/messages/ControllerUpdateFailedV1"
-  controller.update.rejected.v1:
-    address: controller.update.rejected.v1
-    summary: Controller update was rejected.
+      ControllerDeploymentFailedV1:
+        $ref: "#/components/messages/ControllerDeploymentFailedV1"
+  controller.deployment.retired.v1:
+    address: controller.deployment.retired.v1
+    summary: Controller deployment was retired after being superseded by a newer active deployment.
     x-event-profile: restricted
     messages:
-      ControllerUpdateRejectedV1:
-        $ref: "#/components/messages/ControllerUpdateRejectedV1"
+      ControllerDeploymentRetiredV1:
+        $ref: "#/components/messages/ControllerDeploymentRetiredV1"
+  controller.deployment.rejected.v1:
+    address: controller.deployment.rejected.v1
+    summary: Controller deployment was rejected.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentRejectedV1:
+        $ref: "#/components/messages/ControllerDeploymentRejectedV1"
   tenant.registered.v1:
     address: tenant.registered.v1
     summary: A new tenant has been registered in the platform.
@@ -407,34 +414,41 @@ components:
         $ref: "#/components/schemas/BrokerUpdateRejectedCloudEvent"
 
     # --- Controller Domain ---
-    ControllerUpdateRequestedV1:
-      name: ControllerUpdateRequestedV1
-      title: controller.update.requested.v1
-      summary: Controller update request has been submitted.
+    ControllerDeploymentRequestedV1:
+      name: ControllerDeploymentRequestedV1
+      title: controller.deployment.requested.v1
+      summary: Controller deployment request has been submitted.
       contentType: application/cloudevents+json; version=1.0
       payload:
-        $ref: "#/components/schemas/ControllerUpdateRequestedCloudEvent"
-    ControllerUpdateSucceededV1:
-      name: ControllerUpdateSucceededV1
-      title: controller.update.succeeded.v1
-      summary: Controller update succeeded.
+        $ref: "#/components/schemas/ControllerDeploymentRequestedCloudEvent"
+    ControllerDeploymentSucceededV1:
+      name: ControllerDeploymentSucceededV1
+      title: controller.deployment.succeeded.v1
+      summary: Controller deployment succeeded.
       contentType: application/cloudevents+json; version=1.0
       payload:
-        $ref: "#/components/schemas/ControllerUpdateSucceededCloudEvent"
-    ControllerUpdateFailedV1:
-      name: ControllerUpdateFailedV1
-      title: controller.update.failed.v1
-      summary: Controller update failed.
+        $ref: "#/components/schemas/ControllerDeploymentSucceededCloudEvent"
+    ControllerDeploymentFailedV1:
+      name: ControllerDeploymentFailedV1
+      title: controller.deployment.failed.v1
+      summary: Controller deployment failed.
       contentType: application/cloudevents+json; version=1.0
       payload:
-        $ref: "#/components/schemas/ControllerUpdateFailedCloudEvent"
-    ControllerUpdateRejectedV1:
-      name: ControllerUpdateRejectedV1
-      title: controller.update.rejected.v1
-      summary: Controller update was rejected.
+        $ref: "#/components/schemas/ControllerDeploymentFailedCloudEvent"
+    ControllerDeploymentRetiredV1:
+      name: ControllerDeploymentRetiredV1
+      title: controller.deployment.retired.v1
+      summary: Controller deployment was retired after being superseded by a newer active deployment.
       contentType: application/cloudevents+json; version=1.0
       payload:
-        $ref: "#/components/schemas/ControllerUpdateRejectedCloudEvent"
+        $ref: "#/components/schemas/ControllerDeploymentRetiredCloudEvent"
+    ControllerDeploymentRejectedV1:
+      name: ControllerDeploymentRejectedV1
+      title: controller.deployment.rejected.v1
+      summary: Controller deployment was rejected.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentRejectedCloudEvent"
 
     # --- Tenant Domain ---
     TenantRegisteredV1:
@@ -810,7 +824,7 @@ components:
         data:
           $ref: "#/components/schemas/BrokerUpdateRejectedData"
 
-    ControllerUpdateRequestedCloudEvent:
+    ControllerDeploymentRequestedCloudEvent:
       x-go-package: controller
       type: object
       required: *CloudEventRequired
@@ -818,11 +832,11 @@ components:
         <<: *CloudEventProperties
         type:
           type: string
-          enum: [controller.update.requested.v1]
+          enum: [controller.deployment.requested.v1]
         data:
-          $ref: "#/components/schemas/ControllerUpdateRequestedData"
+          $ref: "#/components/schemas/ControllerDeploymentRequestedData"
 
-    ControllerUpdateSucceededCloudEvent:
+    ControllerDeploymentSucceededCloudEvent:
       x-go-package: controller
       type: object
       required: *CloudEventRequired
@@ -830,11 +844,11 @@ components:
         <<: *CloudEventProperties
         type:
           type: string
-          enum: [controller.update.succeeded.v1]
+          enum: [controller.deployment.succeeded.v1]
         data:
-          $ref: "#/components/schemas/ControllerUpdateSucceededData"
+          $ref: "#/components/schemas/ControllerDeploymentSucceededData"
 
-    ControllerUpdateFailedCloudEvent:
+    ControllerDeploymentFailedCloudEvent:
       x-go-package: controller
       type: object
       required: *CloudEventRequired
@@ -842,11 +856,11 @@ components:
         <<: *CloudEventProperties
         type:
           type: string
-          enum: [controller.update.failed.v1]
+          enum: [controller.deployment.failed.v1]
         data:
-          $ref: "#/components/schemas/ControllerUpdateFailedData"
+          $ref: "#/components/schemas/ControllerDeploymentFailedData"
 
-    ControllerUpdateRejectedCloudEvent:
+    ControllerDeploymentRetiredCloudEvent:
       x-go-package: controller
       type: object
       required: *CloudEventRequired
@@ -854,9 +868,21 @@ components:
         <<: *CloudEventProperties
         type:
           type: string
-          enum: [controller.update.rejected.v1]
+          enum: [controller.deployment.retired.v1]
         data:
-          $ref: "#/components/schemas/ControllerUpdateRejectedData"
+          $ref: "#/components/schemas/ControllerDeploymentRetiredData"
+
+    ControllerDeploymentRejectedCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.rejected.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentRejectedData"
 
     TenantRegisteredCloudEvent:
       x-go-package: tenant
@@ -1341,14 +1367,14 @@ components:
         payload:
           $ref: "#/components/schemas/BrokerUpdateBaseData"
 
-    ControllerUpdateBaseData:
+    ControllerDeploymentBaseData:
       x-go-package: controller
       x-go-skip-constructor: true
       type: object
 
-    ControllerUpdateRequestedData:
+    ControllerDeploymentRequestedData:
       x-go-package: controller
-      x-go-embed: [ControllerUpdateBaseData]
+      x-go-embed: [ControllerDeploymentBaseData]
       type: object
       required:
         - manifest
@@ -1356,16 +1382,19 @@ components:
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
-    ControllerUpdateSucceededData:
+    ControllerDeploymentSucceededData:
       x-go-package: controller
-      x-go-embed: [ControllerUpdateBaseData]
+      x-go-embed: [ControllerDeploymentBaseData]
       type: object
       required:
+        - controllerId
         - tags
         - mainUri
         - uris
         - manifest
       properties:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
         tags:
           type: array
           x-go-validate: "dive,required"
@@ -1386,15 +1415,15 @@ components:
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 
-    ControllerUpdateFailedData:
+    ControllerDeploymentFailedData:
       x-go-package: controller
-      x-go-embed: [ControllerUpdateBaseData, lib.EventFailure]
+      x-go-embed: [ControllerDeploymentBaseData, lib.EventFailure]
       type: object
       required:
-        - controllerUpdateId
+        - controllerId
         - failureCode
       properties:
-        controllerUpdateId:
+        controllerId:
           $ref: "#/components/schemas/EventID"
         failureCode:
           type: string
@@ -1402,14 +1431,47 @@ components:
           type: string
           nullable: true
 
-    ControllerUpdateRejectedData:
+    ControllerDeploymentRetiredData:
       x-go-package: controller
-      x-go-embed: [ControllerUpdateBaseData]
+      x-go-embed: [ControllerDeploymentBaseData]
       type: object
       required:
-        - controllerUpdateId
+        - controllerId
+        - serviceName
+        - namespace
+        - version
+        - mainUri
+        - uris
       properties:
-        controllerUpdateId:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
+        serviceName:
+          type: string
+        namespace:
+          type: string
+        version:
+          type: string
+        mainUri:
+          type: string
+          format: uri
+          pattern: "^https?://"
+          x-go-name: MainUri
+        uris:
+          type: array
+          x-go-name: Uris
+          items:
+            type: string
+            format: uri
+            pattern: "^https?://"
+
+    ControllerDeploymentRejectedData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData]
+      type: object
+      required:
+        - controllerId
+      properties:
+        controllerId:
           $ref: "#/components/schemas/EventID"
 
     PluginManifest:

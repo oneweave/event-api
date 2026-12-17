@@ -23,7 +23,7 @@ func TestToGoFieldName(t *testing.T) {
 		{"asyncApiRef", "AsyncAPIRef"},
 		{"cpu", "CPU"},
 		{"rest", "REST"},
-		{"controllerUpdateId", "ControllerUpdateID"},
+		{"controllerId", "ControllerID"},
 		{"sourceRevisionRef", "SourceRevisionRef"},
 	}
 	for _, tt := range tests {

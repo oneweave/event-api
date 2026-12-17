@@ -9,10 +9,11 @@ import (
 const (
 	Prefix = "ctl"
 
-	ControllerUpdateRequestedV1Type        = "controller.update.requested.v1"
-	ControllerUpdateSucceededV1Type        = "controller.update.succeeded.v1"
-	ControllerUpdateFailedV1Type           = "controller.update.failed.v1"
-	ControllerUpdateRejectedV1Type         = "controller.update.rejected.v1"
+	ControllerDeploymentRequestedV1Type    = "controller.deployment.requested.v1"
+	ControllerDeploymentSucceededV1Type    = "controller.deployment.succeeded.v1"
+	ControllerDeploymentFailedV1Type       = "controller.deployment.failed.v1"
+	ControllerDeploymentRetiredV1Type      = "controller.deployment.retired.v1"
+	ControllerDeploymentRejectedV1Type     = "controller.deployment.rejected.v1"
 	ServiceControllerLivenessRequestedType = "service.controller.liveness.requested"
 	ServiceControllerLivenessPassedType    = "service.controller.liveness.passed"
 	ServiceControllerLivenessFailedType    = "service.controller.liveness.failed"
@@ -42,115 +43,147 @@ func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
 }
 
-type ControllerUpdateRequestedCloudEvent struct {
+type ControllerDeploymentRequestedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
-	Type         string                        `json:"type" bson:"type" validate:"required,eq=controller.update.requested.v1"`
-	Data         ControllerUpdateRequestedData `json:"data" bson:"data" validate:"required"`
+	Type         string                            `json:"type" bson:"type" validate:"required,eq=controller.deployment.requested.v1"`
+	Data         ControllerDeploymentRequestedData `json:"data" bson:"data" validate:"required"`
 }
 
-func NewControllerUpdateRequestedCloudEvent() ControllerUpdateRequestedCloudEvent {
-	return ControllerUpdateRequestedCloudEvent{
+func NewControllerDeploymentRequestedCloudEvent() ControllerDeploymentRequestedCloudEvent {
+	return ControllerDeploymentRequestedCloudEvent{
 		Envelope: lib.NewEnvelope(),
-		Type:     ControllerUpdateRequestedV1Type,
-		Data:     NewControllerUpdateRequestedData(),
+		Type:     ControllerDeploymentRequestedV1Type,
+		Data:     NewControllerDeploymentRequestedData(),
 	}
 }
 
-type ControllerUpdateSucceededCloudEvent struct {
+type ControllerDeploymentSucceededCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
-	Type         string                        `json:"type" bson:"type" validate:"required,eq=controller.update.succeeded.v1"`
-	Data         ControllerUpdateSucceededData `json:"data" bson:"data" validate:"required"`
+	Type         string                            `json:"type" bson:"type" validate:"required,eq=controller.deployment.succeeded.v1"`
+	Data         ControllerDeploymentSucceededData `json:"data" bson:"data" validate:"required"`
 }
 
-func NewControllerUpdateSucceededCloudEvent() ControllerUpdateSucceededCloudEvent {
-	return ControllerUpdateSucceededCloudEvent{
+func NewControllerDeploymentSucceededCloudEvent() ControllerDeploymentSucceededCloudEvent {
+	return ControllerDeploymentSucceededCloudEvent{
 		Envelope: lib.NewEnvelope(),
-		Type:     ControllerUpdateSucceededV1Type,
-		Data:     NewControllerUpdateSucceededData(),
+		Type:     ControllerDeploymentSucceededV1Type,
+		Data:     NewControllerDeploymentSucceededData(),
 	}
 }
 
-type ControllerUpdateFailedCloudEvent struct {
+type ControllerDeploymentFailedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
-	Type         string                     `json:"type" bson:"type" validate:"required,eq=controller.update.failed.v1"`
-	Data         ControllerUpdateFailedData `json:"data" bson:"data" validate:"required"`
+	Type         string                         `json:"type" bson:"type" validate:"required,eq=controller.deployment.failed.v1"`
+	Data         ControllerDeploymentFailedData `json:"data" bson:"data" validate:"required"`
 }
 
-func NewControllerUpdateFailedCloudEvent() ControllerUpdateFailedCloudEvent {
-	return ControllerUpdateFailedCloudEvent{
+func NewControllerDeploymentFailedCloudEvent() ControllerDeploymentFailedCloudEvent {
+	return ControllerDeploymentFailedCloudEvent{
 		Envelope: lib.NewEnvelope(),
-		Type:     ControllerUpdateFailedV1Type,
-		Data:     NewControllerUpdateFailedData(),
+		Type:     ControllerDeploymentFailedV1Type,
+		Data:     NewControllerDeploymentFailedData(),
 	}
 }
 
-type ControllerUpdateRejectedCloudEvent struct {
+type ControllerDeploymentRetiredCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
-	Type         string                       `json:"type" bson:"type" validate:"required,eq=controller.update.rejected.v1"`
-	Data         ControllerUpdateRejectedData `json:"data" bson:"data" validate:"required"`
+	Type         string                          `json:"type" bson:"type" validate:"required,eq=controller.deployment.retired.v1"`
+	Data         ControllerDeploymentRetiredData `json:"data" bson:"data" validate:"required"`
 }
 
-func NewControllerUpdateRejectedCloudEvent() ControllerUpdateRejectedCloudEvent {
-	return ControllerUpdateRejectedCloudEvent{
+func NewControllerDeploymentRetiredCloudEvent() ControllerDeploymentRetiredCloudEvent {
+	return ControllerDeploymentRetiredCloudEvent{
 		Envelope: lib.NewEnvelope(),
-		Type:     ControllerUpdateRejectedV1Type,
-		Data:     NewControllerUpdateRejectedData(),
+		Type:     ControllerDeploymentRetiredV1Type,
+		Data:     NewControllerDeploymentRetiredData(),
 	}
 }
 
-type ControllerUpdateBaseData struct {
+type ControllerDeploymentRejectedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                           `json:"type" bson:"type" validate:"required,eq=controller.deployment.rejected.v1"`
+	Data         ControllerDeploymentRejectedData `json:"data" bson:"data" validate:"required"`
 }
 
-type ControllerUpdateRequestedData struct {
-	ControllerUpdateBaseData `json:",inline" yaml:",inline"`
-	Manifest                 lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
-}
-
-func NewControllerUpdateRequestedData() ControllerUpdateRequestedData {
-	return ControllerUpdateRequestedData{
-		ControllerUpdateBaseData: ControllerUpdateBaseData{},
-		Manifest:                 lib.NewPluginManifest(),
+func NewControllerDeploymentRejectedCloudEvent() ControllerDeploymentRejectedCloudEvent {
+	return ControllerDeploymentRejectedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentRejectedV1Type,
+		Data:     NewControllerDeploymentRejectedData(),
 	}
 }
 
-type ControllerUpdateSucceededData struct {
-	ControllerUpdateBaseData `json:",inline" yaml:",inline"`
-	Tags                     []string           `json:"tags" bson:"tags" validate:"required,dive,required"`
-	MainUri                  string             `json:"mainUri" bson:"main_uri" validate:"required,http_url"`
-	Uris                     []string           `json:"uris" bson:"uris" validate:"required,dive,http_url"`
-	Manifest                 lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+type ControllerDeploymentBaseData struct {
 }
 
-func NewControllerUpdateSucceededData() ControllerUpdateSucceededData {
-	return ControllerUpdateSucceededData{
-		ControllerUpdateBaseData: ControllerUpdateBaseData{},
-		Tags:                     []string{},
-		Uris:                     []string{},
-		Manifest:                 lib.NewPluginManifest(),
+type ControllerDeploymentRequestedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	Manifest                     lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+}
+
+func NewControllerDeploymentRequestedData() ControllerDeploymentRequestedData {
+	return ControllerDeploymentRequestedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		Manifest:                     lib.NewPluginManifest(),
 	}
 }
 
-type ControllerUpdateFailedData struct {
-	ControllerUpdateBaseData `json:",inline" yaml:",inline"`
-	lib.EventFailure         `json:",inline" yaml:",inline"`
-	ControllerUpdateID       string `json:"controllerUpdateId" bson:"controller_update_id" validate:"required,eventid"`
+type ControllerDeploymentSucceededData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string             `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+	Tags                         []string           `json:"tags" bson:"tags" validate:"required,dive,required"`
+	MainUri                      string             `json:"mainUri" bson:"main_uri" validate:"required,http_url"`
+	Uris                         []string           `json:"uris" bson:"uris" validate:"required,dive,http_url"`
+	Manifest                     lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
 }
 
-func NewControllerUpdateFailedData() ControllerUpdateFailedData {
-	return ControllerUpdateFailedData{
-		ControllerUpdateBaseData: ControllerUpdateBaseData{},
-		EventFailure:             lib.NewEventFailure(),
+func NewControllerDeploymentSucceededData() ControllerDeploymentSucceededData {
+	return ControllerDeploymentSucceededData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		Tags:                         []string{},
+		Uris:                         []string{},
+		Manifest:                     lib.NewPluginManifest(),
 	}
 }
 
-type ControllerUpdateRejectedData struct {
-	ControllerUpdateBaseData `json:",inline" yaml:",inline"`
-	ControllerUpdateID       string `json:"controllerUpdateId" bson:"controller_update_id" validate:"required,eventid"`
+type ControllerDeploymentFailedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	lib.EventFailure             `json:",inline" yaml:",inline"`
+	ControllerID                 string `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
 }
 
-func NewControllerUpdateRejectedData() ControllerUpdateRejectedData {
-	return ControllerUpdateRejectedData{
-		ControllerUpdateBaseData: ControllerUpdateBaseData{},
+func NewControllerDeploymentFailedData() ControllerDeploymentFailedData {
+	return ControllerDeploymentFailedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		EventFailure:                 lib.NewEventFailure(),
+	}
+}
+
+type ControllerDeploymentRetiredData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string   `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+	ServiceName                  string   `json:"serviceName" bson:"service_name" validate:"required"`
+	Namespace                    string   `json:"namespace" bson:"namespace" validate:"required"`
+	Version                      string   `json:"version" bson:"version" validate:"required"`
+	MainUri                      string   `json:"mainUri" bson:"main_uri" validate:"required,http_url"`
+	Uris                         []string `json:"uris" bson:"uris" validate:"required,dive,http_url"`
+}
+
+func NewControllerDeploymentRetiredData() ControllerDeploymentRetiredData {
+	return ControllerDeploymentRetiredData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		Uris:                         []string{},
+	}
+}
+
+type ControllerDeploymentRejectedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+}
+
+func NewControllerDeploymentRejectedData() ControllerDeploymentRejectedData {
+	return ControllerDeploymentRejectedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
 	}
 }
 

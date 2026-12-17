@@ -32,27 +32,28 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 	ctlID, err := eventid.New(controller.Prefix)
 	require.NoError(t, err)
 
-	t.Run("ControllerUpdateRequestedCloudEvent", func(t *testing.T) {
-		ev := controller.NewControllerUpdateRequestedCloudEvent()
+	t.Run("ControllerDeploymentRequestedCloudEvent", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentRequestedCloudEvent()
 		ev.Source = "https://oneweave.io/service-broker"
 		ev.Subject = ctlID
-		ev.Dataschema = "https://oneweave.io/schemas/controller.update.requested.v1"
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.requested.v1"
 		ev.TenantID = "tnt_test"
 		ev.Data.Manifest = validManifest()
 
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
 
-	t.Run("ControllerUpdateSucceededCloudEvent initializes nested Data defaults", func(t *testing.T) {
-		ev := controller.NewControllerUpdateSucceededCloudEvent()
+	t.Run("ControllerDeploymentSucceededCloudEvent initializes nested Data defaults", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentSucceededCloudEvent()
 		assert.Equal("oneweave/v1alpha", ev.Data.Manifest.APIVersion, "Data.Manifest must be initialized via NewPluginManifest")
 		assert.NotNil(ev.Data.Tags)
 		assert.NotNil(ev.Data.Uris)
 
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
-		ev.Dataschema = "https://oneweave.io/schemas/controller.update.succeeded.v1"
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.succeeded.v1"
 		ev.TenantID = "tnt_test"
+		ev.Data.ControllerID = ctlID
 		ev.Data.Tags = []string{"v1"}
 		ev.Data.MainUri = "https://example.oneweave.io"
 		ev.Data.Uris = []string{"https://example.oneweave.io"}
@@ -62,31 +63,60 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 
 		ev.Data.MainUri = "ftp://invalid-scheme.example.com"
 		assert.Error(lib.ValidateStruct(&ev))
+
+		ev.Data.MainUri = "https://example.oneweave.io"
+		ev.Data.ControllerID = "invalid"
+		assert.Error(lib.ValidateStruct(&ev))
 	})
 
-	t.Run("ControllerUpdateFailedCloudEvent", func(t *testing.T) {
-		ev := controller.NewControllerUpdateFailedCloudEvent()
+	t.Run("ControllerDeploymentFailedCloudEvent", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentFailedCloudEvent()
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
-		ev.Dataschema = "https://oneweave.io/schemas/controller.update.failed.v1"
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.failed.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.ControllerUpdateID = ctlID
+		ev.Data.ControllerID = ctlID
 		ev.Data.FailureCode = "ROLLOUT_FAILED"
 
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
 
-	t.Run("ControllerUpdateRejectedCloudEvent initializes Data via helper", func(t *testing.T) {
-		ev := controller.NewControllerUpdateRejectedCloudEvent()
+	t.Run("ControllerDeploymentRetiredCloudEvent", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentRetiredCloudEvent()
+		assert.NotNil(ev.Data.Uris)
+
 		ev.Source = "https://oneweave.io/service-controller"
 		ev.Subject = ctlID
-		ev.Dataschema = "https://oneweave.io/schemas/controller.update.rejected.v1"
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.retired.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.ControllerUpdateID = ctlID
+		ev.Data.ControllerID = ctlID
+		ev.Data.ServiceName = "example"
+		ev.Data.Namespace = "core"
+		ev.Data.Version = "1.0.0"
+		ev.Data.MainUri = "https://example.oneweave.io"
+		ev.Data.Uris = []string{"https://example.oneweave.io"}
 
 		assert.NoError(lib.ValidateStruct(&ev))
 
-		ev.Data.ControllerUpdateID = "invalid"
+		ev.Data.MainUri = "ftp://invalid-scheme.example.com"
+		assert.Error(lib.ValidateStruct(&ev))
+
+		ev.Data.MainUri = "https://example.oneweave.io"
+		ev.Data.ControllerID = "invalid"
+		assert.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ControllerDeploymentRejectedCloudEvent initializes Data via helper", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentRejectedCloudEvent()
+		ev.Source = "https://oneweave.io/service-controller"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.rejected.v1"
+		ev.TenantID = "tnt_test"
+		ev.Data.ControllerID = ctlID
+
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.ControllerID = "invalid"
 		assert.Error(lib.ValidateStruct(&ev))
 	})
 

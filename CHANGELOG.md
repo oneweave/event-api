@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.6.0](https://github.com/oneweave/event-api/compare/v2.5.0...v2.6.0) (2026-12-17)
+
+
+### Features
+
+* **controller:** replace controller.update.* with controller.deployment.* events ([3625e7b](https://github.com/oneweave/event-api/commit/3625e7bbacc111ffa0079277933445e448ee2b10))
+* **controller:** replace controller.update.* with controller.deployment.* events ([350bd3b](https://github.com/oneweave/event-api/commit/350bd3bd59fc9fb3e6aae996f6ca5bf59694d8ed))
+
 ## [2.5.0](https://github.com/oneweave/event-api/compare/v2.4.0...v2.5.0) (2026-12-17)
 
 

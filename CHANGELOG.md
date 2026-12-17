@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.5.0](https://github.com/oneweave/event-api/compare/v2.4.0...v2.5.0) (2026-12-17)
+
+
+### Features
+
+* **registry:** add registry.service.{available,updated,unavailable}.v1 events ([242a918](https://github.com/oneweave/event-api/commit/242a918ae945311a15649a43528e561a58dfcd65))
+* **registry:** add registry.service.{available,updated,unavailable}.v1 events ([69cc979](https://github.com/oneweave/event-api/commit/69cc979a76a60c382fee9736e63445f3e25fbf5f))
+* **registry:** narrow to updated (with version) and retired events ([e6fc848](https://github.com/oneweave/event-api/commit/e6fc848033664d88086bb6380e9e04ea285267e9))
+
 ## [2.4.0](https://github.com/oneweave/event-api/compare/v2.3.0...v2.4.0) (2026-12-16)
 
 

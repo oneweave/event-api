@@ -1190,6 +1190,16 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		a.NoError(t, ValidateStruct(&m))
 	})
 
+	t.Run("accepts major.minor and major-only dependency version selectors", func(t *testing.T) {
+		for _, selector := range []string{"1.2", "v1.2", "1", "v1", "0.1", "v0.1"} {
+			m := newValidPluginManifest()
+			m.Spec.Dependencies.Services = []PluginManifestDependency{
+				{Name: "billing-service", Version: selector, Required: boolPtr(true)},
+			}
+			a.NoError(t, ValidateStruct(&m), "expected dependency version selector %q to be valid", selector)
+		}
+	})
+
 	invalidCases := []struct {
 		name      string
 		mutate    func(*PluginManifest)

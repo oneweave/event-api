@@ -183,13 +183,20 @@ metadata:
   owner: platform-team
   documentation: https://docs.oneweave.io/services/orders-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
   dependencies:
     services:
       - name: telemetry-service
-        version: 1.0.0
+        version: "1.2"
         required: false
       - name: auth-service
+        version: v1
+        required: true
+      - name: billing-service
         version: latest-compatible
+        required: true
   configuration:
     environmentVariablesFromSecrets:
       - key: API_TOKEN
@@ -197,21 +204,27 @@ spec:
 `)
 
 	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
-	assert.NoError(err)
+	require.NoError(t, err)
 
-	assert.Len(internal.Spec.Dependencies.Services, 2)
+	require.Len(t, internal.Spec.Dependencies.Services, 3)
 	if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {
 		assert.False(*internal.Spec.Dependencies.Services[0].Required)
 	}
+	assert.Equal("1.2", internal.Spec.Dependencies.Services[0].Version)
 	if assert.NotNil(internal.Spec.Dependencies.Services[1].Required) {
 		assert.True(*internal.Spec.Dependencies.Services[1].Required)
 	}
+	assert.Equal("v1", internal.Spec.Dependencies.Services[1].Version)
+	if assert.NotNil(internal.Spec.Dependencies.Services[2].Required) {
+		assert.True(*internal.Spec.Dependencies.Services[2].Required)
+	}
+	assert.Equal("latest-compatible", internal.Spec.Dependencies.Services[2].Version)
 
-	assert.Len(internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
+	require.Len(t, internal.Spec.Configuration.EnvironmentVariablesFromSecrets, 1)
 	assert.Equal("latest", internal.Spec.Configuration.EnvironmentVariablesFromSecrets[0].Version)
 }
 
-func TestParseAndNormalizeManifest_NullSlicesNormalized(t *testing.T) {
+func TestParseAndNormalizeManifest_OmittedOptionalSlicesNormalized(t *testing.T) {
 	assert := a.New(t)
 
 	yamlData := []byte(`
@@ -219,31 +232,23 @@ apiVersion: oneweave/v1alpha
 kind: Manifest
 metadata:
   namespace: tenant-a
-  name: null-lists-service
+  name: omitted-lists-service
   version: 1.0.0
   owner: platform-team
-  documentation: https://docs.oneweave.io/services/null-lists-service
+  documentation: https://docs.oneweave.io/services/omitted-lists-service
 spec:
   interfaces:
-    rest:
-      public: null
-      internal: null
-    events:
-      publishes: null
-      consumes: null
+    rest: {}
+    events: {}
   dependencies:
-    services: null
+    services: []
   permissions:
-    dataAccess:
-      owns: null
-      dependsOn: null
-  configuration:
-    environmentVariables: null
-    environmentVariablesFromSecrets: null
+    dataAccess: {}
+  configuration: {}
 `)
 
 	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
-	assert.NoError(err)
+	require.NoError(t, err)
 
 	assert.NotNil(internal.Spec.Interfaces.REST.Public)
 	assert.NotNil(internal.Spec.Interfaces.REST.Internal)
@@ -254,6 +259,46 @@ spec:
 	assert.NotNil(internal.Spec.Permissions.DataAccess.DependsOn)
 	assert.NotNil(internal.Spec.Configuration.EnvironmentVariables)
 	assert.NotNil(internal.Spec.Configuration.EnvironmentVariablesFromSecrets)
+}
+
+func TestParseAndConvertManifest_VendorExtensionsAndAnnotations(t *testing.T) {
+	yamlData := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: billing
+  name: invoice-service
+  version: 1.2.0
+  owner: billing-team
+  documentation: https://docs.oneweave.io/services/invoice-service/1.2.0
+  annotations:
+    oneweave.io/bounded-context: billing
+    x-preserved-annotation: keep-me
+  x-cost-center: platform-billing
+spec:
+  x-spec-ext:
+    nested: true
+  interfaces:
+    rest:
+      x-rest-ext: true
+    events: {}
+  dependencies:
+    services:
+      - name: payment-gateway
+        version: "1.2"
+        required: true
+        x-dep-ext: enabled
+x-extension-demo:
+  tier: gold
+`)
+
+	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
+	require.NoError(t, err)
+	a.Equal(t, "invoice-service", internal.Metadata.Name)
+	a.Equal(t, "billing", internal.Metadata.Annotations["oneweave.io/bounded-context"])
+	a.Equal(t, "keep-me", internal.Metadata.Annotations["x-preserved-annotation"])
+	require.Len(t, internal.Spec.Dependencies.Services, 1)
+	a.Equal(t, "1.2", internal.Spec.Dependencies.Services[0].Version)
 }
 
 func TestParseAndNormalizeManifest_InvalidYAML(t *testing.T) {
@@ -276,12 +321,19 @@ apiVersion: oneweave/v1alpha
 kind: Manifest
 metadata:
   name: example-service
-  version: v1
-spec: {}
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 	_, err = ParseAndConvertManifest(missingNamespace, pullTarget)
 	assert.Error(err)
-	assert.Contains(err.Error(), "Namespace")
+	assert.Contains(strings.ToLower(err.Error()), "namespace")
 
 	// 3. Invalid replica settings (MinReplicas > MaxReplicas)
 	invalidReplicas := []byte(`
@@ -290,8 +342,15 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
   configuration:
     replicas:
       minReplicas: 5
@@ -307,9 +366,17 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
   annotations:
     env: 123
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 	_, err = ParseAndConvertManifest(invalidAnnotations, pullTarget)
 	assert.Error(err)
@@ -321,13 +388,20 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
   unexpectedKey: true
 `)
 	_, err = ParseAndConvertManifest(unknownField, pullTarget)
 	assert.Error(err)
-	assert.Contains(err.Error(), "unknown field")
+	assert.Contains(err.Error(), "unexpectedKey")
 
 	// 6. External manifest specifying imagePullTarget rejected
 	withImagePullTarget := []byte(`
@@ -336,18 +410,27 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
   imagePullTarget:
     name: hacked
+    kind: oci-registry
+    protocol: oci
     baseUrl: gcr.io/
     namespace: evil/
     tags:
       - latest
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 	_, err = ParseAndConvertManifest(withImagePullTarget, pullTarget)
 	assert.Error(err)
-	assert.Contains(err.Error(), "unknown field")
+	assert.Contains(err.Error(), "service-manifest.schema.json")
 
 	// 7. External manifest specifying kind: InternalManifest rejected
 	internalKind := []byte(`
@@ -356,8 +439,15 @@ kind: InternalManifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
-spec: {}
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 	_, err = ParseAndConvertManifest(internalKind, pullTarget)
 	assert.Error(err)
@@ -369,9 +459,17 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
   permissions:
+    dataAccess: {}
     platformProfile: ow-core-service-controller
 `)
 	_, err = ParseAndConvertManifest(privilegedProfile, pullTarget)
@@ -385,9 +483,17 @@ kind: Manifest
 metadata:
   namespace: example
   name: example-service
-  version: v1
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
   permissions:
+    dataAccess: {}
     platformProfile: ow-tenant-unpriviledged-service
 `)
 	_, err = ParseAndConvertManifest(legacyMisspelledProfile, pullTarget)
@@ -403,11 +509,83 @@ metadata:
   version: 1.0.0
   owner: platform-team
   documentation: https://docs.oneweave.io/services/example-service
-spec: {}
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 	_, err = ParseAndConvertManifest(validYAML, ReleaseImagePullTarget{})
 	assert.Error(err)
 	assert.Contains(err.Error(), "internal manifest")
+}
+
+func TestParseAndConvertManifest_OptionalInterfacesAndDependencies(t *testing.T) {
+	pullTarget := testImagePullTarget()
+	cases := []struct {
+		name string
+		spec string
+	}{
+		{
+			name: "omits both interfaces and dependencies",
+			spec: "spec: {}",
+		},
+		{
+			name: "empty interfaces block omits rest, events, and dependencies",
+			spec: `spec:
+  interfaces: {}`,
+		},
+		{
+			name: "interfaces with only rest omits events and dependencies",
+			spec: `spec:
+  interfaces:
+    rest: {}`,
+		},
+		{
+			name: "interfaces with only events omits rest and dependencies",
+			spec: `spec:
+  interfaces:
+    events: {}`,
+		},
+		{
+			name: "empty dependencies block omits interfaces and services",
+			spec: `spec:
+  dependencies: {}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := a.New(t)
+			yamlData := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+%s
+`, tc.spec))
+
+			internal, err := ParseAndConvertManifest(yamlData, pullTarget)
+			require.NoError(t, err)
+			assert.NoError(ValidateStruct(&internal))
+
+			assert.NotNil(internal.Spec.Interfaces.REST.Public)
+			assert.Empty(internal.Spec.Interfaces.REST.Public)
+			assert.NotNil(internal.Spec.Interfaces.REST.Internal)
+			assert.Empty(internal.Spec.Interfaces.REST.Internal)
+			assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
+			assert.Empty(internal.Spec.Interfaces.Events.Publishes)
+			assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
+			assert.Empty(internal.Spec.Interfaces.Events.Consumes)
+			assert.NotNil(internal.Spec.Dependencies.Services)
+			assert.Empty(internal.Spec.Dependencies.Services)
+		})
+	}
 }
 
 func TestParseAndNormalizeManifest_OptionalDependencyRequiredFalse(t *testing.T) {
@@ -424,6 +602,9 @@ metadata:
   owner: platform-team
   documentation: https://docs.oneweave.io/services/example-service
 spec:
+  interfaces:
+    rest: {}
+    events: {}
   dependencies:
     services:
       - name: optional-service
@@ -461,7 +642,12 @@ metadata:
   version: "1.0.0"
   owner: platform-team
   documentation: https://docs.oneweave.io/services/test
-spec: {}
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `, tc.namespace, tc.name))
 
 			internal, err := ParseAndConvertManifest(yamlData, pullTarget)
@@ -479,11 +665,18 @@ metadata:
   namespace: tenant-a
   name: projects/other-project/locations/us-central1/services/canary-core-svc
   version: "1.0.0"
-spec: {}
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/test
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
 `)
 		_, err := ParseAndConvertManifest(injectedYAML, pullTarget)
 		require.Error(t, err)
-		a.Contains(t, err.Error(), "dns1123label")
+		a.Contains(t, err.Error(), "/metadata/name")
 	})
 
 	t.Run("rejects invalid metadata namespace and name values", func(t *testing.T) {
@@ -545,6 +738,8 @@ spec:
       openApiRef: ./openapi.yaml
     events:
       asyncApiRef: ./asyncapi.yaml
+  dependencies:
+    services: []
 `)
 		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
 		require.NoError(t, err)
@@ -570,6 +765,8 @@ spec:
       openApiRef: null
     events:
       asyncApiRef: null
+  dependencies:
+    services: []
 `)
 		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
 		require.NoError(t, err)

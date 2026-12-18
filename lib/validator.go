@@ -21,13 +21,14 @@ import (
 )
 
 var (
-	defaultValidator  = validator.New(validator.WithRequiredStructEnabled())
-	dns1123LabelRegex = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
-	semverRegex       = regexp.MustCompile(`^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$`)
-	eventNameRegex    = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\.v[1-9][0-9]*$`)
-	depNameRegex      = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
-	cgnatPrefix       = netip.MustParsePrefix("100.64.0.0/10")
-	thisNetPrefix     = netip.MustParsePrefix("0.0.0.0/8")
+	defaultValidator     = validator.New(validator.WithRequiredStructEnabled())
+	dns1123LabelRegex    = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
+	semverRegex          = regexp.MustCompile(`^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?$`)
+	depShortVersionRegex = regexp.MustCompile(`^v?(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$`)
+	eventNameRegex       = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\.v[1-9][0-9]*$`)
+	depNameRegex         = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+	cgnatPrefix          = netip.MustParsePrefix("100.64.0.0/10")
+	thisNetPrefix        = netip.MustParsePrefix("0.0.0.0/8")
 
 	blockedRepoHostnames = []string{
 		"localhost",
@@ -166,8 +167,9 @@ func ValidateDependencyName(fl validator.FieldLevel) bool {
 	return depNameRegex.MatchString(fl.Field().String())
 }
 
-// ValidateDependencyVersion validates that a dependency version is either "latest-compatible"
-// or a valid SemVer without leading or trailing whitespace.
+// ValidateDependencyVersion validates that a dependency version is "latest-compatible",
+// a valid full SemVer, a major.minor selector (e.g. "1.2", "v1.2"), or a major-only
+// selector (e.g. "1", "v1") without leading or trailing whitespace.
 func ValidateDependencyVersion(fl validator.FieldLevel) bool {
 	v := fl.Field().String()
 	if v == "latest-compatible" {
@@ -176,8 +178,22 @@ func ValidateDependencyVersion(fl validator.FieldLevel) bool {
 	if v != strings.TrimSpace(v) {
 		return false
 	}
-	_, err := ParseSemVer(v)
-	return err == nil
+	if _, err := ParseSemVer(v); err == nil {
+		return true
+	}
+	matches := depShortVersionRegex.FindStringSubmatch(v)
+	if matches == nil {
+		return false
+	}
+	if _, err := strconv.Atoi(matches[1]); err != nil {
+		return false
+	}
+	if matches[2] != "" {
+		if _, err := strconv.Atoi(matches[2]); err != nil {
+			return false
+		}
+	}
+	return true
 }
 
 // ValidateHTTPMethod validates that a string is an uppercase standard HTTP method

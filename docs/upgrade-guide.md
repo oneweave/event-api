@@ -11,7 +11,7 @@ This guide explains the two-layer architecture introduced in `event-api` and how
    - `lib/cloud_event_builder.go` — `CloudEventBuilder` and `NewCloudEventFromEnvelope` with nil safety and immutable envelope handling.
    - `lib/validator.go` — `ValidateStruct`, `ParseAndValidate`, and custom validators (`eventid`, `notnil`, `dns1123label`, `safe_relpath`, `safe_gitref`, `safe_repo_url`).
    - `lib/dataschema.go` — canonical `DefaultDataSchema` registry.
-   - `lib/models_helpers.go` — `EventFailure`, `ArtifactSource`, and `NewReleaseSourceImagePullTargetFromPushTarget`.
+   - `lib/models_helpers.go` — `EventFailure` and `NewReleaseSourceImagePullTargetFromPushTarget`.
    - `lib/v1alphamanifest_helpers.go`, `lib/v1alpha_ext_manifest.go`, `lib/v1alpha_manifest_converter.go`, `lib/v1alpha_workspace_manifest.go` — external/workspace manifest models and YAML-to-internal conversion.
    - `lib/tenant/tenant_helpers.go` — `TenantStatusActive`, `TenantStatusRetired`, and `(TenantStatus).String()`.
 

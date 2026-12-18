@@ -221,26 +221,6 @@ func TestImageTargetAndPushPullConstructors(t *testing.T) {
 	})
 }
 
-func TestArtifactSource(t *testing.T) {
-	t.Run("defaults and validation", func(t *testing.T) {
-		assert := a.New(t)
-		req := require.New(t)
-
-		src := NewArtifactSource()
-		assert.Equal("git", src.Repository.Kind)
-		assert.Equal("https", src.Repository.Protocol)
-		req.NotNil(src.ManifestFilePath)
-		assert.Equal("weave.yaml", *src.ManifestFilePath)
-		req.NotNil(src.WorkspaceManifestFilePath)
-		assert.Equal("weave-workspace.yaml", *src.WorkspaceManifestFilePath)
-
-		assert.Error(ValidateStruct(&src), "empty repository URL should fail validation")
-
-		src.Repository.URL = "https://github.com/oneweave/example.git"
-		assert.NoError(ValidateStruct(&src))
-	})
-}
-
 func TestReleaseSource(t *testing.T) {
 	t.Run("defaults and valid struct", func(t *testing.T) {
 		assert := a.New(t)

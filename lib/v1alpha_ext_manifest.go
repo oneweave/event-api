@@ -15,8 +15,8 @@ const (
 
 type ExtPluginManifestSpec struct {
 	Compatibility *PluginManifestCompatibility `json:"compatibility,omitempty" bson:"compatibility,omitempty"`
-	Interfaces    *PluginManifestInterfaces    `json:"interfaces,omitempty" bson:"interfaces,omitempty"`
-	Dependencies  *PluginManifestDependencies  `json:"dependencies,omitempty" bson:"dependencies,omitempty"`
+	Interfaces    *PluginManifestInterfaces    `json:"interfaces,omitempty" bson:"interfaces,omitempty" validate:"required"`
+	Dependencies  *PluginManifestDependencies  `json:"dependencies,omitempty" bson:"dependencies,omitempty" validate:"required"`
 	Permissions   *PluginManifestPermissions   `json:"permissions,omitempty" bson:"permissions,omitempty"`
 	Configuration *PluginManifestConfiguration `json:"configuration,omitempty" bson:"configuration,omitempty"`
 	Observability *PluginManifestObservability `json:"observability,omitempty" bson:"observability,omitempty"`

@@ -6,4 +6,9 @@ metadata:
   version: 1.0.0
   owner: platform-team
   documentation: https://docs.oneweave.io/services/example-service
-spec: {}
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []

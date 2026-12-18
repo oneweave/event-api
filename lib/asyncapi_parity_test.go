@@ -735,6 +735,17 @@ func validateValueAgainstSchema(t *testing.T, schema *jsonschema.Schema, value a
 	return schema.Validate(inst)
 }
 
+func validateRawYAMLAgainstSchema(t *testing.T, schema *jsonschema.Schema, rawYAML []byte) error {
+	t.Helper()
+	var parsed any
+	require.NoError(t, yaml.Unmarshal(rawYAML, &parsed), "unmarshal raw YAML fixture")
+	rawJSON, err := json.Marshal(parsed)
+	require.NoError(t, err, "marshal raw YAML fixture to JSON")
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(rawJSON))
+	require.NoError(t, err, "decode raw YAML fixture JSON")
+	return schema.Validate(inst)
+}
+
 func ptr[T any](v T) *T {
 	return &v
 }
@@ -1755,21 +1766,203 @@ metadata:
   version: 1.0.0
   owner: platform-team
   documentation: https://docs.oneweave.io/services/example-service
+  x-cost-center: platform-core
 spec:
+  interfaces:
+    rest: {}
+    events: {}
   dependencies:
     services:
       - name: artifact-registry
         version: 1.2.0
         required: true
         compatibilityRule: minor
+      - name: tenant-management
+        version: "1.2"
+        required: true
+      - name: service-registry
+        version: v1
+        required: false
   provenance:
     signature: sig-base64
     digest: sha256:` + parityTestSHA256 + `
     sourceRevision: abc1234
+x-extension-demo:
+  tier: gold
 `)
+		a.NoError(t, validateRawYAMLAgainstSchema(t, schema, yamlData))
 		converted, err := lib.ParseAndConvertManifest(yamlData, fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget))
 		require.NoError(t, err)
 		a.NoError(t, validateValueAgainstSchema(t, schema, converted))
+	})
+
+	t.Run("raw YAML examples pass both JSON Schema and ParseAndConvertManifest", func(t *testing.T) {
+		pullTarget := fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget)
+		for _, exampleFile := range []string{"weave-min.yaml", "weave-max.yaml"} {
+			t.Run(exampleFile, func(t *testing.T) {
+				rawYAML, err := os.ReadFile(filepath.Join("..", "examples", exampleFile))
+				require.NoError(t, err)
+				a.NoError(t, validateRawYAMLAgainstSchema(t, schema, rawYAML), "%s must satisfy service-manifest.schema.json", exampleFile)
+				converted, err := lib.ParseAndConvertManifest(rawYAML, pullTarget)
+				require.NoError(t, err, "%s must pass ParseAndConvertManifest", exampleFile)
+				a.NoError(t, validateValueAgainstSchema(t, schema, converted), "converted %s must satisfy service-manifest.schema.json", exampleFile)
+			})
+		}
+	})
+
+	t.Run("raw YAML negative fixtures fail both JSON Schema and ParseAndConvertManifest", func(t *testing.T) {
+		pullTarget := fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget)
+		negativeCases := []struct {
+			name string
+			yaml string
+		}{
+			{
+				name: "kind Manifest with spec.imagePullTarget",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  imagePullTarget:
+    name: example-service
+    kind: oci-registry
+    protocol: oci
+    baseUrl: registry.oneweave.internal/
+    namespace: core/
+    tags:
+      - 1.0.0
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
+`,
+			},
+			{
+				name: "missing spec.interfaces",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  dependencies:
+    services: []
+`,
+			},
+			{
+				name: "missing spec.dependencies",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+`,
+			},
+			{
+				name: "missing metadata.owner",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
+`,
+			},
+			{
+				name: "missing metadata.documentation",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
+`,
+			},
+			{
+				name: "removed spec.interfaces.soap",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+    soap:
+      wsdlRef: ./service.wsdl
+  dependencies:
+    services: []
+`,
+			},
+			{
+				name: "unknown non-x field",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+spec:
+  interfaces:
+    rest: {}
+    events: {}
+  dependencies:
+    services: []
+  unexpectedField: true
+`,
+			},
+		}
+
+		for _, tc := range negativeCases {
+			t.Run(tc.name, func(t *testing.T) {
+				raw := []byte(tc.yaml)
+				a.Error(t, validateRawYAMLAgainstSchema(t, schema, raw), "%s must fail service-manifest.schema.json", tc.name)
+				_, err := lib.ParseAndConvertManifest(raw, pullTarget)
+				a.Error(t, err, "%s must fail ParseAndConvertManifest", tc.name)
+			})
+		}
 	})
 
 	t.Run("rejects dependency missing version", func(t *testing.T) {

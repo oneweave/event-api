@@ -35,13 +35,40 @@
     "^x-": {}
   },
   "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "Manifest"
+          }
+        },
+        "required": [
+          "kind"
+        ]
+      },
+      "then": {
+        "properties": {
+          "spec": {
+            "not": {
+              "required": [
+                "imagePullTarget"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "Metadata": {
       "type": "object",
       "required": [
         "namespace",
         "name",
-        "version"
+        "version",
+        "owner",
+        "documentation"
       ],
       "properties": {
         "namespace": {
@@ -66,10 +93,9 @@
           ]
         },
         "owner": {
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
         },
         "annotations": {
           "type": "object",
@@ -79,6 +105,7 @@
         },
         "documentation": {
           "type": "string",
+          "minLength": 1,
           "format": "uri",
           "description": "URI to customer-facing service documentation."
         }
@@ -209,9 +236,6 @@
         },
         "events": {
           "$ref": "#/$defs/EventInterface"
-        },
-        "soap": {
-          "$ref": "#/$defs/SoapInterface"
         }
       },
       "patternProperties": {
@@ -338,26 +362,6 @@
             "boolean",
             "null"
           ]
-        }
-      },
-      "patternProperties": {
-        "^x-": {}
-      },
-      "additionalProperties": false
-    },
-    "SoapInterface": {
-      "type": "object",
-      "properties": {
-        "wsdlRef": {
-          "type": "string",
-          "minLength": 1
-        },
-        "endpoints": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "pattern": "^/"
-          }
         }
       },
       "patternProperties": {

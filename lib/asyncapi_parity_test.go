@@ -1810,6 +1810,65 @@ x-extension-demo:
 		}
 	})
 
+	t.Run("omitted interfaces and dependencies pass JSON Schema and infer empty arrays", func(t *testing.T) {
+		pullTarget := fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget)
+		positiveCases := []struct {
+			name string
+			spec string
+		}{
+			{
+				name: "empty spec",
+				spec: "spec: {}",
+			},
+			{
+				name: "empty interfaces and omitted dependencies",
+				spec: "spec:\n  interfaces: {}",
+			},
+			{
+				name: "only rest interface",
+				spec: "spec:\n  interfaces:\n    rest: {}",
+			},
+			{
+				name: "only events interface",
+				spec: "spec:\n  interfaces:\n    events: {}",
+			},
+			{
+				name: "empty dependencies and omitted interfaces",
+				spec: "spec:\n  dependencies: {}",
+			},
+		}
+
+		for _, tc := range positiveCases {
+			t.Run(tc.name, func(t *testing.T) {
+				raw := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: core
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+%s
+`, tc.spec))
+				a.NoError(t, validateRawYAMLAgainstSchema(t, schema, raw), "%s must satisfy service-manifest.schema.json", tc.name)
+				converted, err := lib.ParseAndConvertManifest(raw, pullTarget)
+				require.NoError(t, err, "%s must pass ParseAndConvertManifest", tc.name)
+				a.NotNil(t, converted.Spec.Interfaces.REST.Public)
+				a.Empty(t, converted.Spec.Interfaces.REST.Public)
+				a.NotNil(t, converted.Spec.Interfaces.REST.Internal)
+				a.Empty(t, converted.Spec.Interfaces.REST.Internal)
+				a.NotNil(t, converted.Spec.Interfaces.Events.Publishes)
+				a.Empty(t, converted.Spec.Interfaces.Events.Publishes)
+				a.NotNil(t, converted.Spec.Interfaces.Events.Consumes)
+				a.Empty(t, converted.Spec.Interfaces.Events.Consumes)
+				a.NotNil(t, converted.Spec.Dependencies.Services)
+				a.Empty(t, converted.Spec.Dependencies.Services)
+				a.NoError(t, validateValueAgainstSchema(t, schema, converted), "converted %s must satisfy service-manifest.schema.json", tc.name)
+			})
+		}
+	})
+
 	t.Run("raw YAML negative fixtures fail both JSON Schema and ParseAndConvertManifest", func(t *testing.T) {
 		pullTarget := fixtures["ReleaseImagePullTarget"].(lib.ReleaseImagePullTarget)
 		negativeCases := []struct {
@@ -1841,39 +1900,6 @@ spec:
     events: {}
   dependencies:
     services: []
-`,
-			},
-			{
-				name: "missing spec.interfaces",
-				yaml: `
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: core
-  name: example-service
-  version: 1.0.0
-  owner: platform-team
-  documentation: https://docs.oneweave.io/services/example-service
-spec:
-  dependencies:
-    services: []
-`,
-			},
-			{
-				name: "missing spec.dependencies",
-				yaml: `
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: core
-  name: example-service
-  version: 1.0.0
-  owner: platform-team
-  documentation: https://docs.oneweave.io/services/example-service
-spec:
-  interfaces:
-    rest: {}
-    events: {}
 `,
 			},
 			{

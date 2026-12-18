@@ -117,10 +117,6 @@
     },
     "ServiceSpec": {
       "type": "object",
-      "required": [
-        "interfaces",
-        "dependencies"
-      ],
       "properties": {
         "compatibility": {
           "$ref": "#/$defs/Compatibility"
@@ -226,10 +222,6 @@
     },
     "Interfaces": {
       "type": "object",
-      "required": [
-        "rest",
-        "events"
-      ],
       "properties": {
         "rest": {
           "$ref": "#/$defs/RestInterface"
@@ -371,9 +363,6 @@
     },
     "Dependencies": {
       "type": "object",
-      "required": [
-        "services"
-      ],
       "properties": {
         "services": {
           "type": "array",

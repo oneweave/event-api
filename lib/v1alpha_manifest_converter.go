@@ -166,6 +166,14 @@ func normalizeExtPluginManifest(ext *ExtPluginManifest) {
 		v := NewPluginManifestCompatibility()
 		ext.Spec.Compatibility = &v
 	}
+	if ext.Spec.Interfaces == nil {
+		v := NewPluginManifestInterfaces()
+		ext.Spec.Interfaces = &v
+	}
+	if ext.Spec.Dependencies == nil {
+		v := NewPluginManifestDependencies()
+		ext.Spec.Dependencies = &v
+	}
 	if ext.Spec.Permissions == nil {
 		v := NewPluginManifestPermissions()
 		ext.Spec.Permissions = &v

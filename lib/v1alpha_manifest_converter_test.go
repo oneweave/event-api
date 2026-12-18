@@ -519,42 +519,73 @@ spec:
 	_, err = ParseAndConvertManifest(validYAML, ReleaseImagePullTarget{})
 	assert.Error(err)
 	assert.Contains(err.Error(), "internal manifest")
+}
 
-	// 10. Omitted spec.interfaces or spec.dependencies rejected
-	missingInterfaces := []byte(`
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: example
-  name: example-service
-  version: 1.0.0
-  owner: platform-team
-  documentation: https://docs.oneweave.io/services/example-service
-spec:
-  dependencies:
-    services: []
-`)
-	_, err = ParseAndConvertManifest(missingInterfaces, pullTarget)
-	assert.Error(err)
-	assert.Contains(err.Error(), "interfaces")
-
-	missingDependencies := []byte(`
-apiVersion: oneweave/v1alpha
-kind: Manifest
-metadata:
-  namespace: example
-  name: example-service
-  version: 1.0.0
-  owner: platform-team
-  documentation: https://docs.oneweave.io/services/example-service
-spec:
+func TestParseAndConvertManifest_OptionalInterfacesAndDependencies(t *testing.T) {
+	pullTarget := testImagePullTarget()
+	cases := []struct {
+		name string
+		spec string
+	}{
+		{
+			name: "omits both interfaces and dependencies",
+			spec: "spec: {}",
+		},
+		{
+			name: "empty interfaces block omits rest, events, and dependencies",
+			spec: `spec:
+  interfaces: {}`,
+		},
+		{
+			name: "interfaces with only rest omits events and dependencies",
+			spec: `spec:
   interfaces:
-    rest: {}
-    events: {}
-`)
-	_, err = ParseAndConvertManifest(missingDependencies, pullTarget)
-	assert.Error(err)
-	assert.Contains(err.Error(), "dependencies")
+    rest: {}`,
+		},
+		{
+			name: "interfaces with only events omits rest and dependencies",
+			spec: `spec:
+  interfaces:
+    events: {}`,
+		},
+		{
+			name: "empty dependencies block omits interfaces and services",
+			spec: `spec:
+  dependencies: {}`,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert := a.New(t)
+			yamlData := []byte(fmt.Sprintf(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: example
+  name: example-service
+  version: 1.0.0
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/example-service
+%s
+`, tc.spec))
+
+			internal, err := ParseAndConvertManifest(yamlData, pullTarget)
+			require.NoError(t, err)
+			assert.NoError(ValidateStruct(&internal))
+
+			assert.NotNil(internal.Spec.Interfaces.REST.Public)
+			assert.Empty(internal.Spec.Interfaces.REST.Public)
+			assert.NotNil(internal.Spec.Interfaces.REST.Internal)
+			assert.Empty(internal.Spec.Interfaces.REST.Internal)
+			assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
+			assert.Empty(internal.Spec.Interfaces.Events.Publishes)
+			assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
+			assert.Empty(internal.Spec.Interfaces.Events.Consumes)
+			assert.NotNil(internal.Spec.Dependencies.Services)
+			assert.Empty(internal.Spec.Dependencies.Services)
+		})
+	}
 }
 
 func TestParseAndNormalizeManifest_OptionalDependencyRequiredFalse(t *testing.T) {

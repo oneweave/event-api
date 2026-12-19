@@ -537,9 +537,9 @@ func TestManifestSpecProfile_ValidationAndRoundTrip(t *testing.T) {
 
 		internal, err := ext.ToInternal()
 		assert.NoError(err)
-		internal.Spec.ImagePullTarget.ImageTarget.Name = "orders"
-		internal.Spec.ImagePullTarget.ImageTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
-		internal.Spec.ImagePullTarget.ImageTarget.Namespace = "oneweave/"
+		internal.Spec.ImagePullTarget.Name = "orders"
+		internal.Spec.ImagePullTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
+		internal.Spec.ImagePullTarget.Namespace = "oneweave/"
 		assert.Nil(internal.Spec.Profile)
 		assert.NoError(ValidateStruct(&internal))
 	})
@@ -560,9 +560,9 @@ func TestManifestSpecProfile_ValidationAndRoundTrip(t *testing.T) {
 
 				internal, err := ext.ToInternal()
 				assert.NoError(err)
-				internal.Spec.ImagePullTarget.ImageTarget.Name = "api-gateway"
-				internal.Spec.ImagePullTarget.ImageTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
-				internal.Spec.ImagePullTarget.ImageTarget.Namespace = "oneweave/"
+				internal.Spec.ImagePullTarget.Name = "api-gateway"
+				internal.Spec.ImagePullTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
+				internal.Spec.ImagePullTarget.Namespace = "oneweave/"
 				if assert.NotNil(internal.Spec.Profile) {
 					assert.Equal(profile, *internal.Spec.Profile)
 				}

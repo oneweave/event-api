@@ -238,18 +238,4 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 		_, err := lib.ParseAndValidate[build.ArtifactBuildRequestedData](makeEvent(t, d))
 		assert.Error(err)
 	})
-
-	t.Run("rejects ArtifactSource with file:// URL and traversal/absolute paths", func(t *testing.T) {
-		assert := a.New(t)
-		wsManifest := "../../canary-workspace.yaml"
-		manifest := "/tmp/canary-manifest.yaml"
-		case3 := lib.NewArtifactSource()
-		case3.Repository.Protocol = "https"
-		case3.Repository.URL = "file:///tmp/canary-local-repo"
-		case3.WorkspaceManifestFilePath = &wsManifest
-		case3.ManifestFilePath = &manifest
-
-		err := lib.ValidateStruct(&case3)
-		assert.Error(err)
-	})
 }

@@ -839,97 +839,6 @@ func TestReleaseSourceValidation(t *testing.T) {
 	}
 }
 
-func TestArtifactSourceValidation(t *testing.T) {
-	baseValid := func() ArtifactSource {
-		src := NewArtifactSource()
-		src.Repository.URL = "https://github.com/oneweave/example.git"
-		return src
-	}
-
-	tests := []struct {
-		name        string
-		mutate      func(*ArtifactSource)
-		expectError bool
-	}{
-		{name: "default valid ArtifactSource", mutate: func(s *ArtifactSource) {}, expectError: false},
-		{name: "valid nested relative paths", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr("workspaces/weave-workspace.yaml")
-			s.ManifestFilePath = strPtr("services/api/weave.yaml")
-		}, expectError: false},
-		{name: "valid nil optional paths", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = nil
-			s.ManifestFilePath = nil
-		}, expectError: false},
-		{name: "file:// URL rejected", mutate: func(s *ArtifactSource) {
-			s.Repository.URL = "file:///tmp/canary-local-repo"
-		}, expectError: true},
-		{name: "loopback URL rejected", mutate: func(s *ArtifactSource) {
-			s.Repository.URL = "https://127.0.0.1/org/repo.git"
-		}, expectError: true},
-		{name: "traversal workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr("../../canary-workspace.yaml")
-		}, expectError: true},
-		{name: "absolute manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr("/tmp/canary-manifest.yaml")
-		}, expectError: true},
-		{name: "whitespace-only workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr("   ")
-		}, expectError: true},
-		{name: "empty non-nil manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr("")
-		}, expectError: true},
-		{name: "backslash in workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr(`dir\weave-workspace.yaml`)
-		}, expectError: true},
-		{name: "NUL byte in manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr("weave\x00.yaml")
-		}, expectError: true},
-		{name: "leading whitespace absolute workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr(" /tmp/canary-workspace.yaml")
-		}, expectError: true},
-		{name: "leading whitespace absolute manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr(" /tmp/canary.yaml")
-		}, expectError: true},
-		{name: "leading tab absolute workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr("\t/etc/hosts")
-		}, expectError: true},
-		{name: "leading whitespace dotdot manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr(" ..")
-		}, expectError: true},
-		{name: "trailing whitespace dotdot workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr(".. ")
-		}, expectError: true},
-		{name: "segment padded dotdot manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr("sub/ ..")
-		}, expectError: true},
-		{name: "leading double-dash workspaceManifestFilePath", mutate: func(s *ArtifactSource) {
-			s.WorkspaceManifestFilePath = strPtr("--canary-flag")
-		}, expectError: true},
-		{name: "leading single-dash manifestFilePath", mutate: func(s *ArtifactSource) {
-			s.ManifestFilePath = strPtr("-f")
-		}, expectError: true},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			assert := a.New(t)
-			src := baseValid()
-			tc.mutate(&src)
-
-			structErr := ValidateStruct(&src)
-			_, parseErr := ParseAndValidate[ArtifactSource](newTestCloudEvent(t, src))
-
-			if tc.expectError {
-				assert.Error(structErr)
-				assert.Error(parseErr)
-			} else {
-				assert.NoError(structErr)
-				assert.NoError(parseErr)
-			}
-		})
-	}
-}
-
 func TestSafeRelPathBypassRegression(t *testing.T) {
 	t.Run("rejects combined and individual ReleaseSource bypass payloads", func(t *testing.T) {
 		assert := a.New(t)
@@ -966,19 +875,6 @@ func TestSafeRelPathBypassRegression(t *testing.T) {
 				assert.Contains(parseErr.Error(), "safe_relpath")
 			})
 		}
-	})
-
-	t.Run("rejects ArtifactSource bypass payloads", func(t *testing.T) {
-		assert := a.New(t)
-
-		src := NewArtifactSource()
-		src.Repository.URL = "https://github.com/oneweave/example.git"
-		src.WorkspaceManifestFilePath = strPtr(" /tmp/canary-workspace.yaml")
-		src.ManifestFilePath = strPtr(" ..")
-
-		_, err := ParseAndValidate[ArtifactSource](newTestCloudEvent(t, src))
-		assert.Error(err)
-		assert.Contains(err.Error(), "safe_relpath")
 	})
 }
 

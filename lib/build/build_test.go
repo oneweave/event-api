@@ -59,6 +59,8 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 	require.NoError(t, err)
 	releaseID, err := eventid.New("rel")
 	require.NoError(t, err)
+	artifactID, err := eventid.New("art")
+	require.NoError(t, err)
 
 	t.Run("ArtifactBuildRequestedCloudEvent with GO_VERSION and sourceRevisionRef", func(t *testing.T) {
 		ev := build.NewArtifactBuildRequestedCloudEvent()
@@ -68,6 +70,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.TenantID = "tnt_test"
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
+		ev.Data.ArtifactID = artifactID
 		ev.Data.ReleaseSource = validReleaseSource()
 		ev.Data.ReleaseTarget = validReleaseTarget()
 
@@ -82,7 +85,13 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		require.NotNil(t, decoded.ReleaseSource.SourceRevisionRef)
 		assert.Equal("refs/heads/main", *decoded.ReleaseSource.SourceRevisionRef)
 		assert.Equal("GO_VERSION", decoded.ReleaseSource.BuildArgs[0].Name)
+		assert.Equal(artifactID, decoded.ArtifactID)
 		assert.NoError(lib.ValidateStruct(&decoded))
+
+		// Missing required ArtifactID must fail
+		decoded.ArtifactID = ""
+		assert.Error(lib.ValidateStruct(&decoded))
+		decoded.ArtifactID = artifactID
 
 		// Missing required ReleaseID must fail
 		decoded.ReleaseID = ""
@@ -178,6 +187,8 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 	require.NoError(t, err)
 	releaseID, err := eventid.New("rel")
 	require.NoError(t, err)
+	artifactID, err := eventid.New("art")
+	require.NoError(t, err)
 
 	makeEvent := func(t *testing.T, data build.ArtifactBuildRequestedData) cloudevents.Event {
 		t.Helper()
@@ -197,6 +208,7 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 		d := build.NewArtifactBuildRequestedData()
 		d.BuildID = buildID
 		d.ReleaseID = releaseID
+		d.ArtifactID = artifactID
 		d.ReleaseSource = validReleaseSource()
 		d.ReleaseTarget = validReleaseTarget()
 		return d

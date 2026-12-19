@@ -1208,12 +1208,15 @@ components:
       required:
         - buildId
         - releaseId
+        - artifactId
         - releaseSource
         - releaseTarget
       properties:
         buildId:
           $ref: "#/components/schemas/EventID"
         releaseId:
+          $ref: "#/components/schemas/EventID"
+        artifactId:
           $ref: "#/components/schemas/EventID"
         sourceInfo:
           $ref: "#/components/schemas/BuildSourceInfo"

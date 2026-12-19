@@ -958,6 +958,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	buildReqData := build.NewArtifactBuildRequestedData()
 	buildReqData.BuildID = buildID
 	buildReqData.ReleaseID = releaseID
+	buildReqData.ArtifactID = artifactID
 	buildReqData.ReleaseSource = relSource
 	buildReqData.ReleaseTarget = relTarget
 

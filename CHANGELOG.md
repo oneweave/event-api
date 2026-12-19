@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.8.0](https://github.com/oneweave/event-api/compare/v2.7.0...v2.8.0) (2026-12-19)
+
+
+### Features
+
+* **build:** add required artifactId to ArtifactBuildRequestedData ([f06f84d](https://github.com/oneweave/event-api/commit/f06f84d337ef88a767606c7b16d80b95784d3829))
+* **build:** add required artifactId to ArtifactBuildRequestedData ([dbb12c0](https://github.com/oneweave/event-api/commit/dbb12c080bd9d43d4a396c1c152713216b81716e))
+* **lib:** embed service-manifest JSON Schema validation in ParseAndConvertManifest ([f859ed3](https://github.com/oneweave/event-api/commit/f859ed3d54cb52ced10e2a6c3e9875c068ee08b7))
+* **lib:** embed service-manifest JSON Schema validation in ParseAndConvertManifest ([dbf050b](https://github.com/oneweave/event-api/commit/dbf050bcee6fdb27cc1fc4276f906debe9db649e))
+
+
+### Bug Fixes
+
+* **lib:** make spec.interfaces and spec.dependencies optional and infer empty arrays ([12a0b30](https://github.com/oneweave/event-api/commit/12a0b309296a6a17cc3414f1d934652a8fe7eead))
+
 ## [2.7.0](https://github.com/oneweave/event-api/compare/v2.6.0...v2.7.0) (2026-12-17)
 
 

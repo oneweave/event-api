@@ -35,6 +35,7 @@ func NewPluginManifestMetadata() PluginManifestMetadata {
 }
 
 type PluginManifestSpec struct {
+	Profile         *ServiceProfile             `json:"profile,omitempty" bson:"profile,omitempty" validate:"omitnil,oneof=domain-service stateless-ingress"`
 	Compatibility   PluginManifestCompatibility `json:"compatibility" bson:"compatibility" validate:"required"`
 	Interfaces      PluginManifestInterfaces    `json:"interfaces" bson:"interfaces"`
 	Dependencies    PluginManifestDependencies  `json:"dependencies" bson:"dependencies"`

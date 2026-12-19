@@ -522,3 +522,79 @@ func TestPluginManifestPermissions_LegacyMisspelledRejected(t *testing.T) {
 	perms.PlatformProfile = PlatformProfileTenantUnprivileged
 	assert.NoError(ValidateStruct(&perms))
 }
+
+func TestManifestSpecProfile_ValidationAndRoundTrip(t *testing.T) {
+	t.Run("omitted profile is valid on ext and internal manifests", func(t *testing.T) {
+		assert := a.New(t)
+		ext := NewExtPluginManifest()
+		ext.Metadata.Namespace = "oneweave"
+		ext.Metadata.Name = "orders"
+		ext.Metadata.Version = "1.0.0"
+		ext.Metadata.Owner = strPtr("platform")
+		ext.Metadata.Documentation = "https://docs.oneweave.io/services/orders"
+		assert.Nil(ext.Spec.Profile)
+		assert.NoError(ValidateStruct(&ext))
+
+		internal, err := ext.ToInternal()
+		assert.NoError(err)
+		internal.Spec.ImagePullTarget.ImageTarget.Name = "orders"
+		internal.Spec.ImagePullTarget.ImageTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
+		internal.Spec.ImagePullTarget.ImageTarget.Namespace = "oneweave/"
+		assert.Nil(internal.Spec.Profile)
+		assert.NoError(ValidateStruct(&internal))
+	})
+
+	t.Run("valid profiles round-trip through ToInternal and JSON", func(t *testing.T) {
+		for _, profile := range []ServiceProfile{ServiceProfileDomainService, ServiceProfileStatelessIngress} {
+			t.Run(string(profile), func(t *testing.T) {
+				assert := a.New(t)
+				p := profile
+				ext := NewExtPluginManifest()
+				ext.Metadata.Namespace = "oneweave"
+				ext.Metadata.Name = "api-gateway"
+				ext.Metadata.Version = "1.0.0"
+				ext.Metadata.Owner = strPtr("platform")
+				ext.Metadata.Documentation = "https://docs.oneweave.io/services/api-gateway"
+				ext.Spec.Profile = &p
+				assert.NoError(ValidateStruct(&ext))
+
+				internal, err := ext.ToInternal()
+				assert.NoError(err)
+				internal.Spec.ImagePullTarget.ImageTarget.Name = "api-gateway"
+				internal.Spec.ImagePullTarget.ImageTarget.BaseURL = "europe-west3-docker.pkg.dev/proj/repo/"
+				internal.Spec.ImagePullTarget.ImageTarget.Namespace = "oneweave/"
+				if assert.NotNil(internal.Spec.Profile) {
+					assert.Equal(profile, *internal.Spec.Profile)
+				}
+				assert.NoError(ValidateStruct(&internal))
+
+				data, err := json.Marshal(internal)
+				assert.NoError(err)
+				var decoded PluginManifest
+				assert.NoError(json.Unmarshal(data, &decoded))
+				if assert.NotNil(decoded.Spec.Profile) {
+					assert.Equal(profile, *decoded.Spec.Profile)
+				}
+			})
+		}
+	})
+
+	t.Run("invalid profile fails validation", func(t *testing.T) {
+		assert := a.New(t)
+		invalid := ServiceProfile("bogus")
+
+		ext := NewExtPluginManifest()
+		ext.Metadata.Namespace = "oneweave"
+		ext.Metadata.Name = "api-gateway"
+		ext.Metadata.Version = "1.0.0"
+		ext.Spec.Profile = &invalid
+		assert.Error(ValidateStruct(&ext))
+
+		internal := NewPluginManifest()
+		internal.Metadata.Namespace = "oneweave"
+		internal.Metadata.Name = "api-gateway"
+		internal.Metadata.Version = "1.0.0"
+		internal.Spec.Profile = &invalid
+		assert.Error(ValidateStruct(&internal))
+	})
+}

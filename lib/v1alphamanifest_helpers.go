@@ -14,3 +14,12 @@ const (
 	PlatformProfileCoreServiceController PlatformProfile = "ow-core-service-controller"
 	PlatformProfileTenantUnprivileged    PlatformProfile = "ow-tenant-unprivileged-service"
 )
+
+type ServiceProfile string
+
+// Note: When adding or changing ServiceProfile constants, ensure you also update
+// the enum in asyncapi.yaml and run `go generate ./...`.
+const (
+	ServiceProfileDomainService    ServiceProfile = "domain-service"
+	ServiceProfileStatelessIngress ServiceProfile = "stateless-ingress"
+)

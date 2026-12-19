@@ -1522,6 +1522,14 @@ components:
         - configuration
         - imagePullTarget
       properties:
+        profile:
+          type: string
+          x-go-type: ServiceProfile
+          x-go-pointer: true
+          x-go-omitempty: true
+          enum:
+            - domain-service
+            - stateless-ingress
         compatibility:
           $ref: "#/components/schemas/PluginManifestCompatibility"
         interfaces:

@@ -14,6 +14,7 @@ const (
 // - add the fields also to the InternalManifest v1alphamanifest.go
 
 type ExtPluginManifestSpec struct {
+	Profile       *ServiceProfile              `json:"profile,omitempty" bson:"profile,omitempty" validate:"omitnil,oneof=domain-service stateless-ingress"`
 	Compatibility *PluginManifestCompatibility `json:"compatibility,omitempty" bson:"compatibility,omitempty"`
 	Interfaces    *PluginManifestInterfaces    `json:"interfaces,omitempty" bson:"interfaces,omitempty"`
 	Dependencies  *PluginManifestDependencies  `json:"dependencies,omitempty" bson:"dependencies,omitempty"`

@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.9.0](https://github.com/oneweave/event-api/compare/v2.8.0...v2.9.0) (2026-12-19)
+
+
+### Features
+
+* **manifest:** add optional ServiceProfile to manifest spec ([9d910f8](https://github.com/oneweave/event-api/commit/9d910f8763550a4f6476386c31fdc22f2b8473bb))
+
 ## [2.8.0](https://github.com/oneweave/event-api/compare/v2.7.0...v2.8.0) (2026-12-19)
 
 

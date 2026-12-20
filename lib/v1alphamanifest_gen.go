@@ -81,7 +81,7 @@ func NewPluginManifestInterfaces() PluginManifestInterfaces {
 }
 
 type PluginManifestREST struct {
-	OpenAPIRef *string                      `json:"openApiRef,omitempty" bson:"open_api_ref,omitempty" validate:"omitnil,min=1"`
+	OpenAPIRef *string                      `json:"openApiRef,omitempty" bson:"open_api_ref,omitempty" validate:"omitnil,safe_relpath"`
 	Public     []PluginManifestRestEndpoint `json:"public" bson:"public" validate:"omitempty,dive"`
 	Internal   []PluginManifestRestEndpoint `json:"internal" bson:"internal" validate:"omitempty,dive"`
 }
@@ -104,7 +104,7 @@ func NewPluginManifestRestEndpoint() PluginManifestRestEndpoint {
 }
 
 type PluginManifestEvents struct {
-	AsyncAPIRef *string                         `json:"asyncApiRef,omitempty" bson:"async_api_ref,omitempty" validate:"omitnil,min=1"`
+	AsyncAPIRef *string                         `json:"asyncApiRef,omitempty" bson:"async_api_ref,omitempty" validate:"omitnil,safe_relpath"`
 	Publishes   []PluginManifestEventDescriptor `json:"publishes" bson:"publishes" validate:"omitempty,dive"`
 	Consumes    []PluginManifestEventDescriptor `json:"consumes" bson:"consumes" validate:"omitempty,dive"`
 }

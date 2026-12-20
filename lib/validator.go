@@ -167,33 +167,11 @@ func ValidateDependencyName(fl validator.FieldLevel) bool {
 	return depNameRegex.MatchString(fl.Field().String())
 }
 
-// ValidateDependencyVersion validates that a dependency version is "latest-compatible",
-// a valid full SemVer, a major.minor selector (e.g. "1.2", "v1.2"), or a major-only
-// selector (e.g. "1", "v1") without leading or trailing whitespace.
+// ValidateDependencyVersion validates that a dependency version satisfies the unified
+// ParseConstraint grammar without leading or trailing whitespace.
 func ValidateDependencyVersion(fl validator.FieldLevel) bool {
-	v := fl.Field().String()
-	if v == "latest-compatible" {
-		return true
-	}
-	if v != strings.TrimSpace(v) {
-		return false
-	}
-	if _, err := ParseSemVer(v); err == nil {
-		return true
-	}
-	matches := depShortVersionRegex.FindStringSubmatch(v)
-	if matches == nil {
-		return false
-	}
-	if _, err := strconv.Atoi(matches[1]); err != nil {
-		return false
-	}
-	if matches[2] != "" {
-		if _, err := strconv.Atoi(matches[2]); err != nil {
-			return false
-		}
-	}
-	return true
+	_, err := ParseConstraint(fl.Field().String())
+	return err == nil
 }
 
 // ValidateHTTPMethod validates that a string is an uppercase standard HTTP method
@@ -262,13 +240,12 @@ func ValidateNotNil(fl validator.FieldLevel) bool {
 	}
 }
 
-// ValidateSafeRelPath validates that a path is a safe repository-relative path.
+// IsSafeRelPath reports whether s is a safe repository-relative path.
 // It rejects empty values, leading/trailing Unicode whitespace, leading dashes,
 // NUL bytes, control characters, backslashes, absolute paths, whitespace-only
 // segments, and any path containing ".." segments (even with padding whitespace)
 // before or after path.Clean.
-func ValidateSafeRelPath(fl validator.FieldLevel) bool {
-	s := fl.Field().String()
+func IsSafeRelPath(s string) bool {
 	if s == "" || strings.TrimSpace(s) != s {
 		return false
 	}
@@ -305,6 +282,11 @@ func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 		}
 	}
 	return true
+}
+
+// ValidateSafeRelPath validates that a path is a safe repository-relative path.
+func ValidateSafeRelPath(fl validator.FieldLevel) bool {
+	return IsSafeRelPath(fl.Field().String())
 }
 
 // ValidateSafeGitRef validates that a git revision or reference string is safe.

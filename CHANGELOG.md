@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.10.0](https://github.com/oneweave/event-api/compare/v2.9.0...v2.10.0) (2026-12-20)
+
+
+### Features
+
+* **lib,schemas:** unify manifest schemas, SemVer constraints, and contract-ref validation ([bbd2212](https://github.com/oneweave/event-api/commit/bbd2212b56baeb3de9188422d79b3c14a727de8d))
+* **lib,schemas:** unify manifest schemas, SemVer constraints, and contract-ref validation ([4ba881a](https://github.com/oneweave/event-api/commit/4ba881a5ef044dc2b2efa5db1038099e6e5d7da6))
+
+
+### Bug Fixes
+
+* **lib,schemas:** address PR review findings on contract refs and SemVer pattern ([a4b0d69](https://github.com/oneweave/event-api/commit/a4b0d6984cfcfed3773a18d62ddf82c17cd06563))
+
 ## [2.9.0](https://github.com/oneweave/event-api/compare/v2.8.0...v2.9.0) (2026-12-19)
 
 

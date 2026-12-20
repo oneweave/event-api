@@ -357,7 +357,9 @@ spec:
       maxReplicas: 3
 `)
 	_, err = ParseAndConvertManifest(invalidReplicas, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
+	assert.Contains(err.Error(), "MaxReplicas")
+	assert.Contains(err.Error(), "gtefield")
 
 	// 4. Invalid annotations (not a map of strings, e.g. integer value)
 	invalidAnnotations := []byte(`
@@ -379,7 +381,8 @@ spec:
     services: []
 `)
 	_, err = ParseAndConvertManifest(invalidAnnotations, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
+	assert.Contains(err.Error(), "/metadata/annotations/env")
 
 	// 5. Unknown field rejected
 	unknownField := []byte(`
@@ -450,7 +453,9 @@ spec:
     services: []
 `)
 	_, err = ParseAndConvertManifest(internalKind, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
+	assert.Contains(err.Error(), "ExtPluginManifest.Kind")
+	assert.Contains(err.Error(), "eq")
 
 	// 8. External manifest specifying privileged platformProfile rejected
 	privilegedProfile := []byte(`
@@ -497,7 +502,8 @@ spec:
     platformProfile: ow-tenant-unpriviledged-service
 `)
 	_, err = ParseAndConvertManifest(legacyMisspelledProfile, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
+	assert.Contains(err.Error(), "/spec/permissions/platformProfile")
 
 	// 9. Invalid injected ImagePullTarget rejected by internal validation
 	validYAML := []byte(`
@@ -680,18 +686,54 @@ spec:
 	})
 
 	t.Run("rejects invalid metadata namespace and name values", func(t *testing.T) {
-		invalidValues := []string{
-			"projects/other-project/locations/us-central1/services/canary-core-svc",
-			"../traversal",
-			"UpperCase",
-			"-leading-hyphen",
-			"trailing-hyphen-",
-			"has.dot",
-			"has space",
-			strings.Repeat("a", 64),
+		invalidCases := []struct {
+			value                    string
+			expectedNameSubstrs      []string
+			expectedNamespaceSubstrs []string
+		}{
+			{
+				value:                    "projects/other-project/locations/us-central1/services/canary-core-svc",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    "../traversal",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    "UpperCase",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    "-leading-hyphen",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    "trailing-hyphen-",
+				expectedNameSubstrs:      []string{"ExtPluginManifest.Metadata.Name", "dns1123label"},
+				expectedNamespaceSubstrs: []string{"ExtPluginManifest.Metadata.Namespace", "dns1123label"},
+			},
+			{
+				value:                    "has.dot",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    "has space",
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
+			},
+			{
+				value:                    strings.Repeat("a", 64),
+				expectedNameSubstrs:      []string{"ExtPluginManifest.Metadata.Name", "dns1123label"},
+				expectedNamespaceSubstrs: []string{"ExtPluginManifest.Metadata.Namespace", "dns1123label"},
+			},
 		}
 
-		for _, invalid := range invalidValues {
+		for _, tc := range invalidCases {
 			badNameYAML := []byte(fmt.Sprintf(`
 apiVersion: oneweave/v1alpha
 kind: Manifest
@@ -699,10 +741,15 @@ metadata:
   namespace: tenant-a
   name: %q
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/test
 spec: {}
-`, invalid))
+`, tc.value))
 			_, err := ParseAndConvertManifest(badNameYAML, pullTarget)
-			a.Error(t, err, "expected validation error for metadata.name=%q", invalid)
+			require.Error(t, err, "expected validation error for metadata.name=%q", tc.value)
+			for _, substr := range tc.expectedNameSubstrs {
+				a.Contains(t, err.Error(), substr, "unexpected error for metadata.name=%q", tc.value)
+			}
 
 			badNamespaceYAML := []byte(fmt.Sprintf(`
 apiVersion: oneweave/v1alpha
@@ -711,10 +758,15 @@ metadata:
   namespace: %q
   name: valid-service
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/test
 spec: {}
-`, invalid))
+`, tc.value))
 			_, err = ParseAndConvertManifest(badNamespaceYAML, pullTarget)
-			a.Error(t, err, "expected validation error for metadata.namespace=%q", invalid)
+			require.Error(t, err, "expected validation error for metadata.namespace=%q", tc.value)
+			for _, substr := range tc.expectedNamespaceSubstrs {
+				a.Contains(t, err.Error(), substr, "unexpected error for metadata.namespace=%q", tc.value)
+			}
 		}
 	})
 }
@@ -782,6 +834,8 @@ metadata:
   namespace: tenant-a
   name: refs-empty-rest
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/refs-empty-rest
 spec:
   interfaces:
     rest:
@@ -789,6 +843,8 @@ spec:
 `)
 		_, err := ParseAndConvertManifest(emptyOpenAPI, pullTarget)
 		require.Error(t, err)
+		a.Contains(t, err.Error(), "/spec/interfaces/rest/openApiRef")
+		a.Contains(t, err.Error(), "minLength")
 
 		emptyAsyncAPI := []byte(`
 apiVersion: oneweave/v1alpha
@@ -797,6 +853,8 @@ metadata:
   namespace: tenant-a
   name: refs-empty-events
   version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/refs-empty-events
 spec:
   interfaces:
     events:
@@ -804,5 +862,7 @@ spec:
 `)
 		_, err = ParseAndConvertManifest(emptyAsyncAPI, pullTarget)
 		require.Error(t, err)
+		a.Contains(t, err.Error(), "/spec/interfaces/events/asyncApiRef")
+		a.Contains(t, err.Error(), "minLength")
 	})
 }

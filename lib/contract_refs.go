@@ -40,40 +40,49 @@ func ValidateContractRef(serviceRoot, fieldName string, ref *string) (string, er
 
 	absRoot, err := filepath.Abs(serviceRoot)
 	if err != nil {
-		return "", fmt.Errorf("resolve service root %q for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
+		return "", fmt.Errorf("resolve service root %q for %s: %w: %w", serviceRoot, fieldName, ErrInvalidContractRef, err)
 	}
 	realRoot, err := filepath.EvalSymlinks(absRoot)
 	if err != nil {
-		return "", fmt.Errorf("resolve service root symlinks %q for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
+		return "", fmt.Errorf("resolve service root symlinks %q for %s: %w: %w", serviceRoot, fieldName, ErrInvalidContractRef, err)
 	}
 	rootInfo, err := os.Stat(realRoot)
-	if err != nil || !rootInfo.IsDir() {
+	if err != nil {
+		return "", fmt.Errorf("stat service root %q for %s: %w: %w", serviceRoot, fieldName, ErrInvalidContractRef, err)
+	}
+	if !rootInfo.IsDir() {
 		return "", fmt.Errorf("service root %q is not a directory for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
 	}
 
-	candidate := filepath.Join(absRoot, filepath.FromSlash(raw))
+	candidate := filepath.Join(realRoot, filepath.FromSlash(raw))
 	realTarget, err := filepath.EvalSymlinks(candidate)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("%s %q does not exist: %w", fieldName, raw, ErrInvalidContractRef)
+			return "", fmt.Errorf("%s %q does not exist: %w: %w", fieldName, raw, ErrInvalidContractRef, err)
 		}
-		return "", fmt.Errorf("%s %q could not be resolved: %w", fieldName, raw, ErrInvalidContractRef)
+		return "", fmt.Errorf("%s %q could not be resolved: %w: %w", fieldName, raw, ErrInvalidContractRef, err)
 	}
 
 	rel, err := filepath.Rel(realRoot, realTarget)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+	if err != nil {
+		return "", fmt.Errorf("%s %q escapes service root: %w: %w", fieldName, raw, ErrInvalidContractRef, err)
+	}
+	if rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
 		return "", fmt.Errorf("%s %q escapes service root: %w", fieldName, raw, ErrInvalidContractRef)
 	}
 
 	targetInfo, err := os.Stat(realTarget)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return "", fmt.Errorf("%s %q does not exist: %w", fieldName, raw, ErrInvalidContractRef)
+			return "", fmt.Errorf("%s %q does not exist: %w: %w", fieldName, raw, ErrInvalidContractRef, err)
 		}
-		return "", fmt.Errorf("%s %q could not be stated: %w", fieldName, raw, ErrInvalidContractRef)
+		return "", fmt.Errorf("%s %q could not be statted: %w: %w", fieldName, raw, ErrInvalidContractRef, err)
 	}
 	if targetInfo.IsDir() {
 		return "", fmt.Errorf("%s %q must reference a file, not a directory: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+	if !targetInfo.Mode().IsRegular() {
+		return "", fmt.Errorf("%s %q must reference a regular file or symlink to a regular file: %w", fieldName, raw, ErrInvalidContractRef)
 	}
 
 	return realTarget, nil
@@ -81,27 +90,20 @@ func ValidateContractRef(serviceRoot, fieldName string, ref *string) (string, er
 
 // ValidateManifestContractRefs validates openApiRef and asyncApiRef on
 // PluginManifestInterfaces relative to serviceRoot. Omitted or null pointer
-// fields are skipped without error.
+// fields are skipped without error. Returns a zero ResolvedContractRefs on failure.
 func ValidateManifestContractRefs(serviceRoot string, interfaces PluginManifestInterfaces) (ResolvedContractRefs, error) {
-	var resolved ResolvedContractRefs
-	var errs []error
-
 	openAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.rest.openApiRef", interfaces.REST.OpenAPIRef)
 	if err != nil {
-		errs = append(errs, err)
-	} else {
-		resolved.OpenAPIPath = openAPIPath
+		return ResolvedContractRefs{}, err
 	}
 
 	asyncAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.events.asyncApiRef", interfaces.Events.AsyncAPIRef)
 	if err != nil {
-		errs = append(errs, err)
-	} else {
-		resolved.AsyncAPIPath = asyncAPIPath
+		return ResolvedContractRefs{}, err
 	}
 
-	if len(errs) > 0 {
-		return resolved, errors.Join(errs...)
-	}
-	return resolved, nil
+	return ResolvedContractRefs{
+		OpenAPIPath:  openAPIPath,
+		AsyncAPIPath: asyncAPIPath,
+	}, nil
 }

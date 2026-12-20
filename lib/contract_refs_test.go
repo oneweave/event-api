@@ -35,6 +35,35 @@ func TestValidateManifestContractRefs(t *testing.T) {
 		assert.NotEmpty(t, resolved.AsyncAPIPath)
 	})
 
+	t.Run("returns empty ResolvedContractRefs early on failure", func(t *testing.T) {
+		root := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(root, "openapi.yaml"), []byte("openapi: 3.1.0\n"), 0o600))
+
+		interfaces := NewPluginManifestInterfaces()
+		interfaces.REST.OpenAPIRef = strPtr("./openapi.yaml")
+		interfaces.Events.AsyncAPIRef = strPtr("./missing.yaml")
+
+		resolved, err := ValidateManifestContractRefs(root, interfaces)
+		require.Error(t, err)
+		assert.True(t, errors.Is(err, ErrInvalidContractRef))
+		assert.True(t, errors.Is(err, os.ErrNotExist))
+		assert.Equal(t, ResolvedContractRefs{}, resolved)
+	})
+
+	t.Run("resolves symlink to regular file inside service root", func(t *testing.T) {
+		root := t.TempDir()
+		target := filepath.Join(root, "real-openapi.yaml")
+		require.NoError(t, os.WriteFile(target, []byte("openapi: 3.1.0\n"), 0o600))
+		require.NoError(t, os.Symlink(target, filepath.Join(root, "openapi.yaml")))
+
+		interfaces := NewPluginManifestInterfaces()
+		interfaces.REST.OpenAPIRef = strPtr("openapi.yaml")
+
+		resolved, err := ValidateManifestContractRefs(root, interfaces)
+		require.NoError(t, err)
+		assert.NotEmpty(t, resolved.OpenAPIPath)
+	})
+
 	t.Run("rejects empty, unsafe, missing, directory, and symlink escape refs", func(t *testing.T) {
 		outside := t.TempDir()
 		outsideFile := filepath.Join(outside, "secret.yaml")

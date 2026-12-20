@@ -118,6 +118,15 @@
     "ServiceSpec": {
       "type": "object",
       "properties": {
+        "profile": {
+          "type": "string",
+          "enum": [
+            "domain-service",
+            "stateless-ingress"
+          ],
+          "default": "domain-service",
+          "description": "Service architectural profile. Defaults to domain-service when omitted; stateless-ingress designates a bounded stateless HTTP ingress gateway."
+        },
         "compatibility": {
           "$ref": "#/$defs/Compatibility"
         },
@@ -444,7 +453,8 @@
           "items": {
             "type": "string",
             "minLength": 1
-          }
+          },
+          "description": "Data collections or storage namespaces owned by the service. MAY be empty ([]) or omitted when a service owns no persistent collections."
         },
         "dependsOn": {
           "type": "array",

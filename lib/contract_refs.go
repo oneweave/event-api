@@ -1,0 +1,107 @@
+package lib
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+// ErrInvalidContractRef is wrapped by contract-reference validation errors
+// (such as empty refs, unsafe relative paths, missing files, directories, or symlink escapes).
+var ErrInvalidContractRef = errors.New("invalid contract reference")
+
+// ResolvedContractRefs holds the validated, root-confined filesystem paths
+// for optional manifest contract references. Empty strings indicate omitted
+// or null references.
+type ResolvedContractRefs struct {
+	OpenAPIPath  string
+	AsyncAPIPath string
+}
+
+// ValidateContractRef validates and resolves an optional contract reference path
+// (such as openApiRef or asyncApiRef) relative to serviceRoot.
+// When ref is nil (omitted or explicit null), it skips resolution and returns ("", nil).
+// Otherwise it rejects empty/whitespace-only values, unsafe relative paths,
+// missing files, directories, and symlink escapes outside serviceRoot.
+func ValidateContractRef(serviceRoot, fieldName string, ref *string) (string, error) {
+	if ref == nil {
+		return "", nil
+	}
+
+	raw := *ref
+	if strings.TrimSpace(raw) == "" {
+		return "", fmt.Errorf("%s must be non-empty when set: %w", fieldName, ErrInvalidContractRef)
+	}
+	if !IsSafeRelPath(raw) {
+		return "", fmt.Errorf("%s %q is not a safe relative path: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+
+	absRoot, err := filepath.Abs(serviceRoot)
+	if err != nil {
+		return "", fmt.Errorf("resolve service root %q for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
+	}
+	realRoot, err := filepath.EvalSymlinks(absRoot)
+	if err != nil {
+		return "", fmt.Errorf("resolve service root symlinks %q for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
+	}
+	rootInfo, err := os.Stat(realRoot)
+	if err != nil || !rootInfo.IsDir() {
+		return "", fmt.Errorf("service root %q is not a directory for %s: %w", serviceRoot, fieldName, ErrInvalidContractRef)
+	}
+
+	candidate := filepath.Join(absRoot, filepath.FromSlash(raw))
+	realTarget, err := filepath.EvalSymlinks(candidate)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("%s %q does not exist: %w", fieldName, raw, ErrInvalidContractRef)
+		}
+		return "", fmt.Errorf("%s %q could not be resolved: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+
+	rel, err := filepath.Rel(realRoot, realTarget)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return "", fmt.Errorf("%s %q escapes service root: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+
+	targetInfo, err := os.Stat(realTarget)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return "", fmt.Errorf("%s %q does not exist: %w", fieldName, raw, ErrInvalidContractRef)
+		}
+		return "", fmt.Errorf("%s %q could not be stated: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+	if targetInfo.IsDir() {
+		return "", fmt.Errorf("%s %q must reference a file, not a directory: %w", fieldName, raw, ErrInvalidContractRef)
+	}
+
+	return realTarget, nil
+}
+
+// ValidateManifestContractRefs validates openApiRef and asyncApiRef on
+// PluginManifestInterfaces relative to serviceRoot. Omitted or null pointer
+// fields are skipped without error.
+func ValidateManifestContractRefs(serviceRoot string, interfaces PluginManifestInterfaces) (ResolvedContractRefs, error) {
+	var resolved ResolvedContractRefs
+	var errs []error
+
+	openAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.rest.openApiRef", interfaces.REST.OpenAPIRef)
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		resolved.OpenAPIPath = openAPIPath
+	}
+
+	asyncAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.events.asyncApiRef", interfaces.Events.AsyncAPIRef)
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		resolved.AsyncAPIPath = asyncAPIPath
+	}
+
+	if len(errs) > 0 {
+		return resolved, errors.Join(errs...)
+	}
+	return resolved, nil
+}

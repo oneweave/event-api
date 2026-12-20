@@ -1,6 +1,6 @@
 {
   "repository": "oneweave/spec",
-  "commit": "aabb6650eb4db9ef6cedd2d189f6b8bc2454edec",
+  "commit": "fa94933272eb4c05cffd12876f7faa922f1cf4c9",
   "schemas": [
     "event-catalog.schema.json",
     "event-envelope.schema.json",

@@ -1589,6 +1589,7 @@ components:
           type: string
           minLength: 1
           nullable: true
+          x-go-validate: safe_relpath
         public:
           type: array
           x-go-omitempty: false
@@ -1632,6 +1633,7 @@ components:
           type: string
           minLength: 1
           nullable: true
+          x-go-validate: safe_relpath
         publishes:
           type: array
           x-go-omitempty: false

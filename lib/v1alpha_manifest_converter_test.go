@@ -313,7 +313,7 @@ metadata:
   namespace: [invalid
 `)
 	_, err := ParseAndConvertManifest(invalidYAML, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
 
 	// 2. Missing required metadata namespace
 	missingNamespace := []byte(`
@@ -332,7 +332,7 @@ spec:
     services: []
 `)
 	_, err = ParseAndConvertManifest(missingNamespace, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
 	assert.Contains(strings.ToLower(err.Error()), "namespace")
 
 	// 3. Invalid replica settings (MinReplicas > MaxReplicas)
@@ -403,7 +403,7 @@ spec:
   unexpectedKey: true
 `)
 	_, err = ParseAndConvertManifest(unknownField, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
 	assert.Contains(err.Error(), "unexpectedKey")
 
 	// 6. External manifest specifying imagePullTarget rejected
@@ -432,7 +432,7 @@ spec:
     services: []
 `)
 	_, err = ParseAndConvertManifest(withImagePullTarget, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
 	assert.Contains(err.Error(), "service-manifest.schema.json")
 
 	// 7. External manifest specifying kind: InternalManifest rejected
@@ -478,7 +478,7 @@ spec:
     platformProfile: ow-core-service-controller
 `)
 	_, err = ParseAndConvertManifest(privilegedProfile, pullTarget)
-	assert.Error(err)
+	require.Error(t, err)
 	assert.Contains(err.Error(), "privileged platformProfile")
 
 	// 8b. External manifest specifying legacy misspelled platformProfile rejected
@@ -523,7 +523,7 @@ spec:
     services: []
 `)
 	_, err = ParseAndConvertManifest(validYAML, ReleaseImagePullTarget{})
-	assert.Error(err)
+	require.Error(t, err)
 	assert.Contains(err.Error(), "internal manifest")
 }
 
@@ -713,8 +713,8 @@ spec:
 			},
 			{
 				value:                    "trailing-hyphen-",
-				expectedNameSubstrs:      []string{"ExtPluginManifest.Metadata.Name", "dns1123label"},
-				expectedNamespaceSubstrs: []string{"ExtPluginManifest.Metadata.Namespace", "dns1123label"},
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
 			},
 			{
 				value:                    "has.dot",
@@ -728,8 +728,8 @@ spec:
 			},
 			{
 				value:                    strings.Repeat("a", 64),
-				expectedNameSubstrs:      []string{"ExtPluginManifest.Metadata.Name", "dns1123label"},
-				expectedNamespaceSubstrs: []string{"ExtPluginManifest.Metadata.Namespace", "dns1123label"},
+				expectedNameSubstrs:      []string{"service-manifest.schema.json", "/metadata/name"},
+				expectedNamespaceSubstrs: []string{"service-manifest.schema.json", "/metadata/namespace"},
 			},
 		}
 

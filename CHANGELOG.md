@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.11.0](https://github.com/oneweave/event-api/compare/v2.10.0...v2.11.0) (2026-12-23)
+
+
+### Features
+
+* **build:** add required artifactDisplayName to ArtifactBuildRequestedData ([1f6b5cf](https://github.com/oneweave/event-api/commit/1f6b5cf1ffb6b9891d56ff6631cb7896da3f959a))
+* **build:** add required artifactDisplayName to ArtifactBuildRequestedData ([2356a37](https://github.com/oneweave/event-api/commit/2356a377d208eacc1426495ea3335790650455ce))
+
+
+### Bug Fixes
+
+* **schema:** enforce full RFC 1123 DNS label bounds in service-manifest schema ([d9a7b9e](https://github.com/oneweave/event-api/commit/d9a7b9e23f08b665e9feb12d3afd96e13f961f76))
+
 ## [2.10.0](https://github.com/oneweave/event-api/compare/v2.9.0...v2.10.0) (2026-12-20)
 
 

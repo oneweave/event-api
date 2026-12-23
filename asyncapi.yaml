@@ -1209,6 +1209,7 @@ components:
         - buildId
         - releaseId
         - artifactId
+        - artifactDisplayName
         - releaseSource
         - releaseTarget
       properties:
@@ -1218,6 +1219,11 @@ components:
           $ref: "#/components/schemas/EventID"
         artifactId:
           $ref: "#/components/schemas/EventID"
+        artifactDisplayName:
+          type: string
+          minLength: 1
+          maxLength: 128
+          x-go-validate: min=1,max=128
         sourceInfo:
           $ref: "#/components/schemas/BuildSourceInfo"
         releaseSource:

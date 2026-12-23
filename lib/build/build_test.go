@@ -2,6 +2,7 @@ package build_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -71,6 +72,7 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
+		ev.Data.ArtifactDisplayName = "Demo Plugin"
 		ev.Data.ReleaseSource = validReleaseSource()
 		ev.Data.ReleaseTarget = validReleaseTarget()
 
@@ -86,12 +88,20 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		assert.Equal("refs/heads/main", *decoded.ReleaseSource.SourceRevisionRef)
 		assert.Equal("GO_VERSION", decoded.ReleaseSource.BuildArgs[0].Name)
 		assert.Equal(artifactID, decoded.ArtifactID)
+		assert.Equal("Demo Plugin", decoded.ArtifactDisplayName)
 		assert.NoError(lib.ValidateStruct(&decoded))
 
 		// Missing required ArtifactID must fail
 		decoded.ArtifactID = ""
 		assert.Error(lib.ValidateStruct(&decoded))
 		decoded.ArtifactID = artifactID
+
+		// Missing or oversized required ArtifactDisplayName must fail
+		decoded.ArtifactDisplayName = ""
+		assert.Error(lib.ValidateStruct(&decoded))
+		decoded.ArtifactDisplayName = strings.Repeat("a", 129)
+		assert.Error(lib.ValidateStruct(&decoded))
+		decoded.ArtifactDisplayName = "Demo Plugin"
 
 		// Missing required ReleaseID must fail
 		decoded.ReleaseID = ""
@@ -209,6 +219,7 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 		d.BuildID = buildID
 		d.ReleaseID = releaseID
 		d.ArtifactID = artifactID
+		d.ArtifactDisplayName = "Demo Plugin"
 		d.ReleaseSource = validReleaseSource()
 		d.ReleaseTarget = validReleaseTarget()
 		return d

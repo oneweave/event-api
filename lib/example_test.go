@@ -20,6 +20,7 @@ func ExampleParseAndValidate() {
 	payload.BuildID = "bld_06bgm7733st2576nx5jht4ecjw"
 	payload.ReleaseID = "rel_06bgm7733st2576nx5jht4ecjw"
 	payload.ArtifactID = "art_06bgm7733st2576nx5jht4ecjw"
+	payload.ArtifactDisplayName = "Example Plugin"
 	payload.ReleaseSource.Repository.URL = "https://github.com/oneweave/example.git"
 	payload.ReleaseSource.SourceRevision = "main"
 	payload.ReleaseTarget.PublicVersion = "1.0.0"

@@ -120,6 +120,7 @@ func NewBuildSourceInfo() BuildSourceInfo {
 type ArtifactBuildRequestedData struct {
 	ArtifactBuildBaseData `json:",inline" yaml:",inline"`
 	ArtifactID            string            `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	ArtifactDisplayName   string            `json:"artifactDisplayName" bson:"artifact_display_name" validate:"required,min=1,max=128"`
 	ReleaseSource         lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
 	ReleaseTarget         lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
 }

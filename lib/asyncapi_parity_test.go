@@ -970,6 +970,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	buildReqData.BuildID = buildID
 	buildReqData.ReleaseID = releaseID
 	buildReqData.ArtifactID = artifactID
+	buildReqData.ArtifactDisplayName = "Demo Plugin"
 	buildReqData.ReleaseSource = relSource
 	buildReqData.ReleaseTarget = relTarget
 

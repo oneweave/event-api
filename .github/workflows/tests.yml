@@ -11,3 +11,21 @@ on:
   pull_request:
     branches:
       - main
+
+# Testing only needs permissions to read the repository contents.
+permissions:
+  contents: read
+
+jobs:
+  # Ensure project tests run successfully
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: "./go.mod"
+          cache: true
+      - run: ./test.sh

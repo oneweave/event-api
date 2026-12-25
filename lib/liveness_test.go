@@ -244,6 +244,12 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 			passed:    reflect.TypeOf(tenant.LivenessPassedData{}),
 			failed:    reflect.TypeOf(tenant.LivenessFailedData{}),
 		},
+		{
+			name:      "vcs",
+			requested: reflect.TypeOf(vcs.LivenessRequestedData{}),
+			passed:    reflect.TypeOf(vcs.LivenessPassedData{}),
+			failed:    reflect.TypeOf(vcs.LivenessFailedData{}),
+		},
 	}
 
 	for _, tt := range tests {
@@ -262,6 +268,7 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 		registryPassed   registry.LivenessPassedData
 		releasePassed    release.LivenessPassedData
 		tenantPassed     tenant.LivenessPassedData
+		vcsPassed        vcs.LivenessPassedData
 		libPassed        lib.LivenessPassedData
 	)
 	brokerPassed = lib.NewLivenessPassedData()
@@ -270,7 +277,8 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 	registryPassed = controllerPassed
 	releasePassed = registryPassed
 	tenantPassed = releasePassed
-	libPassed = tenantPassed
+	vcsPassed = tenantPassed
+	libPassed = vcsPassed
 	assert.Equal("healthy", libPassed.Status)
 
 	var (
@@ -280,6 +288,7 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 		registryFailed   registry.LivenessFailedData
 		releaseFailed    release.LivenessFailedData
 		tenantFailed     tenant.LivenessFailedData
+		vcsFailed        vcs.LivenessFailedData
 		libFailed        lib.LivenessFailedData
 	)
 	brokerFailed = lib.NewLivenessFailedData("boom")
@@ -288,7 +297,8 @@ func TestLivenessPayloads_TypeAliasIdentity(t *testing.T) {
 	registryFailed = controllerFailed
 	releaseFailed = registryFailed
 	tenantFailed = releaseFailed
-	libFailed = tenantFailed
+	vcsFailed = tenantFailed
+	libFailed = vcsFailed
 	assert.Equal("unhealthy", libFailed.Status)
 	assert.Equal("boom", libFailed.Error)
 }

@@ -27,8 +27,14 @@ var (
 	depShortVersionRegex = regexp.MustCompile(`^v?(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?$`)
 	eventNameRegex       = regexp.MustCompile(`^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+\.v[1-9][0-9]*$`)
 	depNameRegex         = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+	gitSHARegex          = regexp.MustCompile(`^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$`)
 	cgnatPrefix          = netip.MustParsePrefix("100.64.0.0/10")
 	thisNetPrefix        = netip.MustParsePrefix("0.0.0.0/8")
+	broadcastV4Prefix    = netip.MustParsePrefix("255.255.255.255/32")
+	nat64WellKnownPrefix = netip.MustParsePrefix("64:ff9b::/96")
+	nat64LocalPrefix     = netip.MustParsePrefix("64:ff9b:1::/48")
+	sixToFourPrefix      = netip.MustParsePrefix("2002::/16")
+	teredoPrefix         = netip.MustParsePrefix("2001::/32")
 
 	blockedRepoHostnames = []string{
 		"localhost",
@@ -61,6 +67,7 @@ func init() {
 	_ = defaultValidator.RegisterValidation("http_method", ValidateHTTPMethod)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
+	_ = defaultValidator.RegisterValidation("git_sha", ValidateGitSHA)
 	defaultValidator.RegisterStructValidation(validateEnvelope, Envelope{})
 	defaultValidator.RegisterStructValidation(validateReleaseSourceRepository, ReleaseSourceRepository{})
 	defaultValidator.RegisterStructValidation(validatePluginManifestMetadata, PluginManifestMetadata{})
@@ -289,22 +296,37 @@ func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 	return IsSafeRelPath(fl.Field().String())
 }
 
-// ValidateSafeGitRef validates that a git revision or reference string is safe.
-// It rejects empty strings, leading dashes, "..", "@{", control characters,
-// whitespace, NUL bytes, and backslashes.
+// ValidateGitSHA validates that a string is a 40-char (SHA-1) or 64-char (SHA-256)
+// hex Git object ID and rejects all-zero null SHAs.
+func ValidateGitSHA(fl validator.FieldLevel) bool {
+	s := fl.Field().String()
+	if !gitSHARegex.MatchString(s) {
+		return false
+	}
+	return strings.Trim(s, "0") != ""
+}
+
+// ValidateSafeGitRef validates that a git revision or reference string is safe
+// per git-check-ref-format(1) and bounded to 255 bytes.
 func ValidateSafeGitRef(fl validator.FieldLevel) bool {
 	s := fl.Field().String()
-	if s == "" {
+	if s == "" || len(s) > 255 {
 		return false
 	}
-	if strings.HasPrefix(s, "-") {
+	if strings.HasPrefix(s, "-") || strings.HasPrefix(s, "/") || strings.HasPrefix(s, ".") ||
+		strings.HasSuffix(s, "/") || strings.HasSuffix(s, ".") || s == "@" {
 		return false
 	}
-	if strings.Contains(s, "..") || strings.Contains(s, "@{") {
+	if strings.Contains(s, "..") || strings.Contains(s, "//") || strings.Contains(s, "@{") ||
+		strings.Contains(s, "/.") || strings.Contains(s, ".lock/") || strings.HasSuffix(s, ".lock") {
 		return false
 	}
 	for _, r := range s {
-		if r == 0 || r < 0x20 || r == 0x7f || r == '\\' || unicode.IsControl(r) || unicode.IsSpace(r) {
+		if r == 0 || r < 0x20 || r == 0x7f || unicode.IsControl(r) || unicode.IsSpace(r) {
+			return false
+		}
+		switch r {
+		case '\\', ':', '~', '^', '?', '*', '[', ']', '+':
 			return false
 		}
 	}
@@ -316,6 +338,9 @@ func validateReleaseSourceRepository(sl validator.StructLevel) {
 	if !ok {
 		return
 	}
+	if repo.CredentialRef != nil && (len(*repo.CredentialRef) > 256 || !IsSafeRelPath(*repo.CredentialRef)) {
+		sl.ReportError(*repo.CredentialRef, "CredentialRef", "CredentialRef", "safe_relpath", "")
+	}
 	if repo.URL == "" {
 		// Required field validation already reports empty URL.
 		return
@@ -326,7 +351,7 @@ func validateReleaseSourceRepository(sl validator.StructLevel) {
 }
 
 func isSafeRepoURL(protocol, rawURL string) bool {
-	if rawURL == "" || strings.HasPrefix(rawURL, "-") {
+	if rawURL == "" || len(rawURL) > 2048 || strings.HasPrefix(rawURL, "-") {
 		return false
 	}
 	for _, r := range rawURL {
@@ -344,7 +369,7 @@ func isSafeRepoURL(protocol, rawURL string) bool {
 		if u.Scheme != protocol || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
 			return false
 		}
-		if u.User != nil && strings.HasPrefix(u.User.Username(), "-") {
+		if u.User != nil {
 			return false
 		}
 		return isSafeRepoHost(u.Hostname())
@@ -357,8 +382,13 @@ func isSafeRepoURL(protocol, rawURL string) bool {
 			if u.Scheme != "ssh" || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
 				return false
 			}
-			if u.User != nil && strings.HasPrefix(u.User.Username(), "-") {
-				return false
+			if u.User != nil {
+				if strings.HasPrefix(u.User.Username(), "-") {
+					return false
+				}
+				if _, hasPass := u.User.Password(); hasPass {
+					return false
+				}
 			}
 			return isSafeRepoHost(u.Hostname())
 		}
@@ -414,7 +444,7 @@ func isSafeSCPStyleSSHURL(rawURL string) bool {
 			return false
 		}
 	}
-	if repoPath == "" {
+	if repoPath == "" || strings.HasPrefix(repoPath, "-") {
 		return false
 	}
 	return isSafeRepoHost(host)
@@ -459,7 +489,10 @@ func isSafeRepoHost(host string) bool {
 			addr.IsUnspecified() {
 			return false
 		}
-		if addr.Is4() && (cgnatPrefix.Contains(addr) || thisNetPrefix.Contains(addr)) {
+		if addr.Is4() && (cgnatPrefix.Contains(addr) || thisNetPrefix.Contains(addr) || broadcastV4Prefix.Contains(addr)) {
+			return false
+		}
+		if addr.Is6() && (nat64WellKnownPrefix.Contains(addr) || nat64LocalPrefix.Contains(addr) || sixToFourPrefix.Contains(addr) || teredoPrefix.Contains(addr)) {
 			return false
 		}
 		return true
@@ -540,21 +573,21 @@ func ValidateStruct(s any) error {
 func ParseAndValidateEnvelope[T any](event cloudevents.Event) (T, error) {
 	var incomingData T
 	if err := event.Validate(); err != nil {
-		log.Printf("failed to validate cloud event source=%s id=%s: %v", event.Source(), event.ID(), err)
+		log.Printf("failed to validate cloud event source=%q id=%q: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("validate %s event: %w", event.Type(), err)
 	}
 	envelope, err := envelopeFromCloudEvent(event)
 	if err != nil {
-		log.Printf("failed to extract envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
+		log.Printf("failed to extract envelope source=%q id=%q: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("extract %s envelope: %w", event.Type(), err)
 	}
 	if err := ValidateStruct(&envelope); err != nil {
-		log.Printf("failed to validate envelope source=%s id=%s: %v", event.Source(), event.ID(), err)
+		log.Printf("failed to validate envelope source=%q id=%q: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("validate %s envelope: %w", event.Type(), err)
 	}
 	err = event.DataAs(&incomingData)
 	if err != nil {
-		log.Printf("failed to decode event source=%s id=%s: %v", event.Source(), event.ID(), err)
+		log.Printf("failed to decode event source=%q id=%q: %v", event.Source(), event.ID(), err)
 		return incomingData, fmt.Errorf("decode %s payload: %w", event.Type(), err)
 	}
 	return incomingData, nil
@@ -570,4 +603,14 @@ func ParseAndValidate[T any](event cloudevents.Event) (T, error) {
 		return incomingData, err
 	}
 	return incomingData, nil
+}
+
+// ParseAndValidateTyped verifies that event.Type() matches expectedType before
+// decoding and validating both the envelope and payload into T.
+func ParseAndValidateTyped[T any](event cloudevents.Event, expectedType string) (T, error) {
+	var zero T
+	if event.Type() != expectedType {
+		return zero, fmt.Errorf("unexpected event type %q: expected %q", event.Type(), expectedType)
+	}
+	return ParseAndValidate[T](event)
 }

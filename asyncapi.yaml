@@ -308,6 +308,48 @@ channels:
     messages:
       TenantManagementLivenessFailed:
         $ref: "#/components/messages/TenantManagementLivenessFailed"
+  vcs.tag.created.v1:
+    address: vcs.tag.created.v1
+    summary: A VCS tag was created in a tracked repository.
+    x-event-profile: restricted
+    messages:
+      VcsTagCreatedV1:
+        $ref: "#/components/messages/VcsTagCreatedV1"
+  vcs.release.published.v1:
+    address: vcs.release.published.v1
+    summary: A VCS release was published in a tracked repository.
+    x-event-profile: restricted
+    messages:
+      VcsReleasePublishedV1:
+        $ref: "#/components/messages/VcsReleasePublishedV1"
+  vcs.branch.pushed.v1:
+    address: vcs.branch.pushed.v1
+    summary: A branch was pushed in a tracked repository.
+    x-event-profile: restricted
+    messages:
+      VcsBranchPushedV1:
+        $ref: "#/components/messages/VcsBranchPushedV1"
+  service.vcs.liveness.requested:
+    address: service.vcs.liveness.requested
+    summary: Liveness check requested for service-vcs.
+    x-event-profile: restricted
+    messages:
+      ServiceVcsLivenessRequested:
+        $ref: "#/components/messages/ServiceVcsLivenessRequested"
+  service.vcs.liveness.passed:
+    address: service.vcs.liveness.passed
+    summary: Liveness check passed for service-vcs.
+    x-event-profile: unrestricted
+    messages:
+      ServiceVcsLivenessPassed:
+        $ref: "#/components/messages/ServiceVcsLivenessPassed"
+  service.vcs.liveness.failed:
+    address: service.vcs.liveness.failed
+    summary: Liveness check failed for service-vcs.
+    x-event-profile: unrestricted
+    messages:
+      ServiceVcsLivenessFailed:
+        $ref: "#/components/messages/ServiceVcsLivenessFailed"
 
 components:
   messages:
@@ -1013,7 +1055,7 @@ components:
           type: string
           enum: [vcs.branch.pushed.v1]
         data:
-          $ref: "#/components/schemas/VcsBaseData"
+          $ref: "#/components/schemas/VcsBranchPushedData"
 
 
 
@@ -2111,22 +2153,37 @@ components:
       required:
         - repository
         - ref
-        - commitSha
       properties:
         repository:
           $ref: "#/components/schemas/ReleaseSourceRepository"
         ref:
           type: string
           minLength: 1
-          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
-          x-go-validate: safe_gitref
-        commitSha:
-          type: string
-          minLength: 1
+          maxLength: 255
           pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
           x-go-validate: safe_gitref
 
     VcsReleasePublishedData:
+      x-go-package: vcs
+      x-go-embed: [VcsBaseData]
+      type: object
+      required:
+        - repository
+        - ref
+      properties:
+        repository:
+          $ref: "#/components/schemas/ReleaseSourceRepository"
+        ref:
+          type: string
+          minLength: 1
+          maxLength: 255
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
+        prerelease:
+          type: boolean
+          nullable: true
+
+    VcsBranchPushedData:
       x-go-package: vcs
       x-go-embed: [VcsBaseData]
       type: object
@@ -2140,16 +2197,15 @@ components:
         ref:
           type: string
           minLength: 1
+          maxLength: 255
           pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
           x-go-validate: safe_gitref
         commitSha:
           type: string
-          minLength: 1
-          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
-          x-go-validate: safe_gitref
-        prerelease:
-          type: boolean
-          nullable: true
+          minLength: 40
+          maxLength: 64
+          pattern: "^([0-9a-fA-F]{40}|[0-9a-fA-F]{64})$"
+          x-go-validate: git_sha
 
     # --- Liveness Domain Data Payloads ---
     LivenessRequestedData:

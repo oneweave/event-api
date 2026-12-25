@@ -21,12 +21,14 @@ func TestVcsEvents_ConstructorsAndValidation(t *testing.T) {
 	tagBase := vcs.NewVcsBaseData()
 	tagBase.Repository = repo
 	tagBase.Ref = "refs/tags/v1.0.0"
-	tagBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
 
 	branchBase := vcs.NewVcsBaseData()
 	branchBase.Repository = repo
 	branchBase.Ref = "refs/heads/main"
-	branchBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
+
+	branchData := vcs.NewVcsBranchPushedData()
+	branchData.VcsBaseData = branchBase
+	branchData.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
 
 	prerelease := true
 	releaseData := vcs.NewVcsReleasePublishedData()
@@ -64,7 +66,7 @@ func TestVcsEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Subject = "oneweave/plugin-example"
 		ev.Dataschema = "https://oneweave.io/schemas/vcs.branch.pushed.v1"
 		ev.TenantID = "tnt_01g8z000000000000000000001"
-		ev.Data = branchBase
+		ev.Data = branchData
 		assert.Equal(vcs.VcsBranchPushedV1Type, ev.Type)
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
@@ -129,25 +131,46 @@ func TestVcsEvents_ConstructorsAndValidation(t *testing.T) {
 			return ce
 		}
 
-		gotTag, err := lib.ParseAndValidate[vcs.VcsBaseData](
+		gotTag, err := lib.ParseAndValidateTyped[vcs.VcsBaseData](
 			makeCE(vcs.VcsTagCreatedV1Type, tagBase),
+			vcs.VcsTagCreatedV1Type,
 		)
 		require.NoError(t, err)
 		assert.Equal(tagBase, gotTag)
 
-		gotRel, err := lib.ParseAndValidate[vcs.VcsReleasePublishedData](
+		gotRel, err := lib.ParseAndValidateTyped[vcs.VcsReleasePublishedData](
 			makeCE(vcs.VcsReleasePublishedV1Type, releaseData),
+			vcs.VcsReleasePublishedV1Type,
 		)
 		require.NoError(t, err)
 		assert.Equal(releaseData, gotRel)
 
-		gotBranch, err := lib.ParseAndValidate[vcs.VcsBaseData](
-			makeCE(vcs.VcsBranchPushedV1Type, branchBase),
+		gotBranch, err := lib.ParseAndValidateTyped[vcs.VcsBranchPushedData](
+			makeCE(vcs.VcsBranchPushedV1Type, branchData),
+			vcs.VcsBranchPushedV1Type,
 		)
 		require.NoError(t, err)
-		assert.Equal(branchBase, gotBranch)
+		assert.Equal(branchData, gotBranch)
 
-		invalidCases := []struct {
+		// 64-char SHA-256 commitSha is accepted on branch pushed
+		sha256Branch := branchData
+		sha256Branch.CommitSha = "abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890"
+		_, err = lib.ParseAndValidateTyped[vcs.VcsBranchPushedData](
+			makeCE(vcs.VcsBranchPushedV1Type, sha256Branch),
+			vcs.VcsBranchPushedV1Type,
+		)
+		assert.NoError(err)
+
+		// Type confusion rejected by ParseAndValidateTyped
+		_, err = lib.ParseAndValidateTyped[vcs.VcsReleasePublishedData](
+			makeCE(vcs.VcsTagCreatedV1Type, tagBase),
+			vcs.VcsReleasePublishedV1Type,
+		)
+		assert.Error(err)
+
+		strPtr := func(s string) *string { return &s }
+
+		invalidBaseCases := []struct {
 			name   string
 			mutate func(*vcs.VcsBaseData)
 		}{
@@ -156,29 +179,105 @@ func TestVcsEvents_ConstructorsAndValidation(t *testing.T) {
 				mutate: func(d *vcs.VcsBaseData) { d.Ref = "" },
 			},
 			{
-				name:   "missing commitSha",
-				mutate: func(d *vcs.VcsBaseData) { d.CommitSha = "" },
-			},
-			{
 				name:   "leading dash ref",
 				mutate: func(d *vcs.VcsBaseData) { d.Ref = "--upload-pack=evil" },
 			},
 			{
-				name:   "whitespace in commitSha",
-				mutate: func(d *vcs.VcsBaseData) { d.CommitSha = "abc def" },
+				name:   "refspec colon injection",
+				mutate: func(d *vcs.VcsBaseData) { d.Ref = "+refs/heads/evil:refs/heads/main" },
+			},
+			{
+				name:   "leading slash ref",
+				mutate: func(d *vcs.VcsBaseData) { d.Ref = "/etc/passwd" },
+			},
+			{
+				name:   "tilde revision operator in ref",
+				mutate: func(d *vcs.VcsBaseData) { d.Ref = "HEAD~1" },
+			},
+			{
+				name:   "caret revision operator in ref",
+				mutate: func(d *vcs.VcsBaseData) { d.Ref = "v1.0^{commit}" },
+			},
+			{
+				name:   "lock suffix in ref",
+				mutate: func(d *vcs.VcsBaseData) { d.Ref = "refs/tags/v1.0.0.lock" },
 			},
 			{
 				name:   "unsafe file repository URL",
 				mutate: func(d *vcs.VcsBaseData) { d.Repository.URL = "file:///etc/passwd" },
 			},
+			{
+				name:   "https repository URL with inline credentials",
+				mutate: func(d *vcs.VcsBaseData) { d.Repository.URL = "https://user:ghp_secret@github.com/oneweave/plugin.git" },
+			},
+			{
+				name:   "NAT64 IPv6 SSRF repository URL",
+				mutate: func(d *vcs.VcsBaseData) { d.Repository.URL = "https://[64:ff9b::169.254.169.254]/repo.git" },
+			},
+			{
+				name: "SCP SSH URL with leading dash repoPath",
+				mutate: func(d *vcs.VcsBaseData) {
+					d.Repository.Protocol = "ssh"
+					d.Repository.URL = "git@github.com:--upload-pack=evil"
+				},
+			},
+			{
+				name:   "credentialRef path traversal",
+				mutate: func(d *vcs.VcsBaseData) { d.Repository.CredentialRef = strPtr("../other-tenant/secret") },
+			},
 		}
 
-		for _, tc := range invalidCases {
+		for _, tc := range invalidBaseCases {
 			t.Run(tc.name, func(t *testing.T) {
 				bad := tagBase
 				tc.mutate(&bad)
-				_, err := lib.ParseAndValidate[vcs.VcsBaseData](
+				_, err := lib.ParseAndValidateTyped[vcs.VcsBaseData](
 					makeCE(vcs.VcsTagCreatedV1Type, bad),
+					vcs.VcsTagCreatedV1Type,
+				)
+				assert.Error(err)
+			})
+		}
+
+		invalidBranchCases := []struct {
+			name   string
+			mutate func(*vcs.VcsBranchPushedData)
+		}{
+			{
+				name:   "missing commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) { d.CommitSha = "" },
+			},
+			{
+				name:   "non-hex commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) { d.CommitSha = "HEAD" },
+			},
+			{
+				name:   "short commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) { d.CommitSha = "abcdef1" },
+			},
+			{
+				name:   "all-zero null SHA-1 commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) { d.CommitSha = "0000000000000000000000000000000000000000" },
+			},
+			{
+				name: "all-zero null SHA-256 commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) {
+					d.CommitSha = "0000000000000000000000000000000000000000000000000000000000000000"
+				},
+			},
+			{
+				name:   "whitespace in commitSha",
+				mutate: func(d *vcs.VcsBranchPushedData) { d.CommitSha = "abc def" },
+			},
+		}
+
+		for _, tc := range invalidBranchCases {
+			t.Run(tc.name, func(t *testing.T) {
+				bad := branchData
+				tc.mutate(&bad)
+				_, err := lib.ParseAndValidateTyped[vcs.VcsBranchPushedData](
+					makeCE(vcs.VcsBranchPushedV1Type, bad),
+					vcs.VcsBranchPushedV1Type,
 				)
 				assert.Error(err)
 			})

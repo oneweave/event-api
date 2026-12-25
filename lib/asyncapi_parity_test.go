@@ -570,6 +570,7 @@ func registeredSchemas() map[string]reflect.Type {
 		// Data Payloads - VCS
 		"VcsBaseData":             reflect.TypeOf(vcs.VcsBaseData{}),
 		"VcsReleasePublishedData": reflect.TypeOf(vcs.VcsReleasePublishedData{}),
+		"VcsBranchPushedData":     reflect.TypeOf(vcs.VcsBranchPushedData{}),
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
@@ -1327,7 +1328,6 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	vcsBase := vcs.NewVcsBaseData()
 	vcsBase.Repository = repo
 	vcsBase.Ref = "refs/tags/v1.0.0"
-	vcsBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
 
 	vcsTagEv := vcs.NewVcsTagCreatedCloudEvent()
 	vcsTagEv.Source = "https://oneweave.io/service-vcs"
@@ -1351,14 +1351,17 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	vcsPushBase := vcs.NewVcsBaseData()
 	vcsPushBase.Repository = repo
 	vcsPushBase.Ref = "refs/heads/main"
-	vcsPushBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
+
+	vcsPushData := vcs.NewVcsBranchPushedData()
+	vcsPushData.VcsBaseData = vcsPushBase
+	vcsPushData.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
 
 	vcsPushEv := vcs.NewVcsBranchPushedCloudEvent()
 	vcsPushEv.Source = "https://oneweave.io/service-vcs"
 	vcsPushEv.Subject = "oneweave/plugin-example"
 	vcsPushEv.Dataschema = "https://oneweave.io/schemas/vcs.branch.pushed.v1"
 	vcsPushEv.TenantID = tenantID
-	vcsPushEv.Data = vcsPushBase
+	vcsPushEv.Data = vcsPushData
 
 	svLiveReq := vcs.NewServiceVcsLivenessRequestedCloudEvent()
 	svLiveReq.Source = "https://oneweave.io/monitor"
@@ -1521,6 +1524,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		// Data Payloads - VCS
 		"VcsBaseData":             vcsBase,
 		"VcsReleasePublishedData": vcsRelData,
+		"VcsBranchPushedData":     vcsPushData,
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,

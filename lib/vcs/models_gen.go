@@ -71,22 +71,21 @@ func NewVcsReleasePublishedCloudEvent() VcsReleasePublishedCloudEvent {
 
 type VcsBranchPushedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
-	Type         string      `json:"type" bson:"type" validate:"required,eq=vcs.branch.pushed.v1"`
-	Data         VcsBaseData `json:"data" bson:"data" validate:"required"`
+	Type         string              `json:"type" bson:"type" validate:"required,eq=vcs.branch.pushed.v1"`
+	Data         VcsBranchPushedData `json:"data" bson:"data" validate:"required"`
 }
 
 func NewVcsBranchPushedCloudEvent() VcsBranchPushedCloudEvent {
 	return VcsBranchPushedCloudEvent{
 		Envelope: lib.NewEnvelope(),
 		Type:     VcsBranchPushedV1Type,
-		Data:     NewVcsBaseData(),
+		Data:     NewVcsBranchPushedData(),
 	}
 }
 
 type VcsBaseData struct {
 	Repository lib.ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
 	Ref        string                      `json:"ref" bson:"ref" validate:"required,safe_gitref"`
-	CommitSha  string                      `json:"commitSha" bson:"commit_sha" validate:"required,safe_gitref"`
 }
 
 func NewVcsBaseData() VcsBaseData {
@@ -102,6 +101,17 @@ type VcsReleasePublishedData struct {
 
 func NewVcsReleasePublishedData() VcsReleasePublishedData {
 	return VcsReleasePublishedData{
+		VcsBaseData: NewVcsBaseData(),
+	}
+}
+
+type VcsBranchPushedData struct {
+	VcsBaseData `json:",inline" yaml:",inline"`
+	CommitSha   string `json:"commitSha" bson:"commit_sha" validate:"required,git_sha"`
+}
+
+func NewVcsBranchPushedData() VcsBranchPushedData {
+	return VcsBranchPushedData{
 		VcsBaseData: NewVcsBaseData(),
 	}
 }

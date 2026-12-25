@@ -866,10 +866,47 @@ spec:
 		a.Nil(t, internal.Spec.Interfaces.Events.Spec)
 		a.Len(t, internal.Spec.Interfaces.REST.Endpoints.Public, 1)
 		a.Len(t, internal.Spec.Interfaces.Events.Events.Publishes, 1)
+
+		omittedSpec := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: refs-omitted-spec-service
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/refs-omitted-spec-service
+spec:
+  interfaces:
+    rest:
+      endpoints:
+        internal:
+          - path: /internal/health
+            methods:
+              - GET
+    events:
+      events:
+        consumes:
+          - name: tenant.item.requested.v1
+  dependencies:
+    services: []
+`)
+		internalOmitted, err := ParseAndConvertManifest(omittedSpec, pullTarget)
+		require.NoError(t, err)
+		a.Nil(t, internalOmitted.Spec.Interfaces.REST.Spec)
+		a.Nil(t, internalOmitted.Spec.Interfaces.Events.Spec)
+		a.Len(t, internalOmitted.Spec.Interfaces.REST.Endpoints.Internal, 1)
+		a.Len(t, internalOmitted.Spec.Interfaces.Events.Events.Consumes, 1)
 	})
 
 	t.Run("rejects omitted or null spec when inline endpoints or events are empty", func(t *testing.T) {
-		emptyRest := []byte(`
+		cases := []struct {
+			name string
+			yaml string
+		}{
+			{
+				name: "rest with null spec and empty endpoints",
+				yaml: `
 apiVersion: oneweave/v1alpha
 kind: Manifest
 metadata:
@@ -885,11 +922,46 @@ spec:
       endpoints:
         public: []
         internal: []
-`)
-		_, err := ParseAndConvertManifest(emptyRest, pullTarget)
-		require.Error(t, err)
-
-		emptyEvents := []byte(`
+`,
+			},
+			{
+				name: "rest with omitted spec and empty endpoints",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: empty-rest-omitted-spec
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/empty-rest-omitted-spec
+spec:
+  interfaces:
+    rest:
+      endpoints:
+        public: []
+        internal: []
+`,
+			},
+			{
+				name: "bare empty rest block",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: bare-empty-rest
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/bare-empty-rest
+spec:
+  interfaces:
+    rest: {}
+`,
+			},
+			{
+				name: "events with null spec and empty declarations",
+				yaml: `
 apiVersion: oneweave/v1alpha
 kind: Manifest
 metadata:
@@ -905,9 +977,51 @@ spec:
       events:
         publishes: []
         consumes: []
-`)
-		_, err = ParseAndConvertManifest(emptyEvents, pullTarget)
-		require.Error(t, err)
+`,
+			},
+			{
+				name: "events with omitted spec and empty declarations",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: empty-events-omitted-spec
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/empty-events-omitted-spec
+spec:
+  interfaces:
+    events:
+      events:
+        publishes: []
+        consumes: []
+`,
+			},
+			{
+				name: "bare empty events block",
+				yaml: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: bare-empty-events
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/bare-empty-events
+spec:
+  interfaces:
+    events: {}
+`,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := ParseAndConvertManifest([]byte(tc.yaml), pullTarget)
+				require.Error(t, err)
+			})
+		}
 	})
 
 	t.Run("rejects empty string rest.spec and events.spec", func(t *testing.T) {
@@ -986,5 +1100,102 @@ spec:
 		_, err = ParseAndConvertManifest(legacyAsyncAPI, pullTarget)
 		require.Error(t, err)
 		a.Contains(t, err.Error(), "asyncApiRef")
+	})
+
+	t.Run("rejects legacy flat rest endpoints and event declarations", func(t *testing.T) {
+		cases := []struct {
+			name        string
+			wantField   string
+			yamlContent string
+		}{
+			{
+				name:      "flat rest.public",
+				wantField: "public",
+				yamlContent: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-flat-rest-public
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-flat-rest-public
+spec:
+  interfaces:
+    rest:
+      public:
+        - path: /v1/items
+          methods:
+            - GET
+`,
+			},
+			{
+				name:      "flat rest.internal",
+				wantField: "internal",
+				yamlContent: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-flat-rest-internal
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-flat-rest-internal
+spec:
+  interfaces:
+    rest:
+      internal:
+        - path: /internal/status
+          methods:
+            - GET
+`,
+			},
+			{
+				name:      "flat events.publishes",
+				wantField: "publishes",
+				yamlContent: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-flat-events-publishes
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-flat-events-publishes
+spec:
+  interfaces:
+    events:
+      publishes:
+        - name: tenant.item.created.v1
+`,
+			},
+			{
+				name:      "flat events.consumes",
+				wantField: "consumes",
+				yamlContent: `
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-flat-events-consumes
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-flat-events-consumes
+spec:
+  interfaces:
+    events:
+      consumes:
+        - name: tenant.item.requested.v1
+`,
+			},
+		}
+
+		for _, tc := range cases {
+			t.Run(tc.name, func(t *testing.T) {
+				_, err := ParseAndConvertManifest([]byte(tc.yamlContent), pullTarget)
+				require.Error(t, err)
+				a.Contains(t, err.Error(), tc.wantField)
+			})
+		}
 	})
 }

@@ -747,7 +747,7 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		tokens = append(tokens, "dns1123label")
 	}
 
-	// minLength on pointer string (e.g. owner, openApiRef, asyncApiRef) so non-nil pointers to empty strings are rejected
+	// minLength on pointer string (e.g. owner, rest.spec, events.spec) so non-nil pointers to empty strings are rejected
 	if isPtr && prop.MinLength != nil && *prop.MinLength > 0 && prop.GoValidate == "" {
 		tokens = append(tokens, fmt.Sprintf("min=%d", *prop.MinLength))
 	}

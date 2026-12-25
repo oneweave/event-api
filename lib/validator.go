@@ -200,6 +200,9 @@ func validateEnvelope(sl validator.StructLevel) {
 	if strings.TrimSpace(env.TenantID) == "" {
 		sl.ReportError(env.TenantID, "TenantID", "TenantID", "required", "")
 	}
+	if env.Actor != "" && strings.TrimSpace(env.Actor) == "" {
+		sl.ReportError(env.Actor, "Actor", "Actor", "min", "1")
+	}
 }
 
 func validatePluginManifestMetadata(sl validator.StructLevel) {

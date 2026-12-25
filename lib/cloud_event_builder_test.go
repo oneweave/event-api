@@ -391,3 +391,111 @@ func TestCloudEventBuilder_DataSchemaResolutionPrecedence(t *testing.T) {
 		a.Error(t, err)
 	})
 }
+
+func TestNewCloudEventFromEnvelope_ActorExtension(t *testing.T) {
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	baseEnvelope := func() Envelope {
+		return Envelope{
+			SpecVersion:     EnvelopeSpecVersion,
+			ID:              validID,
+			Source:          "https://example.com/events",
+			Subject:         "test-subject",
+			Time:            time.Now().UTC().Format(time.RFC3339),
+			DataContentType: cloudevents.ApplicationJSON,
+			Dataschema:      "https://example.com/schemas/test",
+			TenantID:        "tnt_test",
+		}
+	}
+
+	t.Run("emits actor extension when non-empty", func(t *testing.T) {
+		env := baseEnvelope()
+		env.Actor = "usr_01j9example"
+
+		event, err := NewCloudEventFromEnvelope(&env, "test.event.v1", env.Source, env.Dataschema, map[string]string{"status": "ok"})
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		a.Equal(t, "usr_01j9example", event.Extensions()[ActorExtensionKey])
+	})
+
+	t.Run("omits actor extension when empty", func(t *testing.T) {
+		env := baseEnvelope()
+
+		event, err := NewCloudEventFromEnvelope(&env, "test.event.v1", env.Source, env.Dataschema, map[string]string{"status": "ok"})
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		_, hasActor := event.Extensions()[ActorExtensionKey]
+		a.False(t, hasActor, "optional actor extension should not be set when empty")
+	})
+
+	t.Run("rejects whitespace-only actor", func(t *testing.T) {
+		env := baseEnvelope()
+		env.Actor = "   "
+
+		_, err := NewCloudEventFromEnvelope(&env, "test.event.v1", env.Source, env.Dataschema, map[string]string{"status": "ok"})
+		a.Error(t, err)
+	})
+}
+
+func TestCloudEventBuilder_WithActor_DoesNotMutateEnvelope(t *testing.T) {
+	validID, err := eventid.New("evt")
+	require.NoError(t, err)
+
+	baseEnvelope := func(actor string) Envelope {
+		return Envelope{
+			SpecVersion:     EnvelopeSpecVersion,
+			ID:              validID,
+			Source:          "https://example.com/default-source",
+			Subject:         "builder-subject",
+			Time:            time.Now().UTC().Format(time.RFC3339),
+			DataContentType: cloudevents.ApplicationJSON,
+			Dataschema:      "https://example.com/schemas/test",
+			TenantID:        "tnt_test",
+			Actor:           actor,
+		}
+	}
+
+	t.Run("sets actor when envelope actor is empty without mutating source envelope", func(t *testing.T) {
+		env := baseEnvelope("")
+
+		event, err := NewCloudEventBuilder(&env).
+			WithActor("usr_builder").
+			WithEventType("builder.event.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		a.Equal(t, "usr_builder", event.Extensions()[ActorExtensionKey])
+		a.Empty(t, env.Actor, "must not mutate caller envelope actor")
+	})
+
+	t.Run("overrides existing envelope actor without mutating source envelope", func(t *testing.T) {
+		env := baseEnvelope("usr_original")
+
+		event, err := NewCloudEventBuilder(&env).
+			WithActor("usr_override").
+			WithEventType("builder.event.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		require.NoError(t, err)
+		require.NotNil(t, event)
+		a.Equal(t, "usr_override", event.Extensions()[ActorExtensionKey])
+		a.Equal(t, "usr_original", env.Actor, "must not mutate caller envelope actor")
+	})
+
+	t.Run("rejects whitespace-only actor override", func(t *testing.T) {
+		env := baseEnvelope("usr_original")
+
+		_, err := NewCloudEventBuilder(&env).
+			WithActor("   ").
+			WithEventType("builder.event.v1").
+			WithPayload(map[string]string{"status": "ok"}).
+			Build()
+
+		a.Error(t, err)
+		a.Equal(t, "usr_original", env.Actor, "must not mutate caller envelope actor")
+	})
+}

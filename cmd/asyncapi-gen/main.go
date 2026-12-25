@@ -367,7 +367,14 @@ type fileModel struct {
 	Prefix          string
 	Constants       []constModel
 	IncludeLiveness bool
+	EnumTypes       []enumTypeModel
 	Structs         []structModel
+}
+
+type enumTypeModel struct {
+	Name    string
+	Comment string
+	Values  []constModel
 }
 
 type constModel struct {
@@ -496,6 +503,10 @@ func isEmptyObjectSchema(s *schemaSpec) bool {
 	return s.Type == "object" && len(s.Properties.Keys) == 0 && s.Additional == nil && !s.AnyAddl && s.Ref == ""
 }
 
+func isStringEnumSchema(s *schemaSpec) bool {
+	return s.Type == "string" && len(s.Enum) > 0 && s.Ref == ""
+}
+
 func qualifyType(typeName, targetPkg, currentPkg string) string {
 	if targetPkg == currentPkg || targetPkg == "" {
 		return typeName
@@ -523,13 +534,27 @@ func ctorNameForSchema(s *schemaSpec) string {
 	return "New" + s.Name
 }
 
+var envelopePropertyKeys = []string{
+	"id",
+	"source",
+	"specversion",
+	"subject",
+	"time",
+	"datacontenttype",
+	"dataschema",
+	"correlationid",
+	"causationid",
+	"tenantid",
+	"actor",
+}
+
 // embeddedPropertySet returns the set of JSON property names already provided by embedded structs.
 func embeddedPropertySet(s *schemaSpec, doc *asyncAPIDoc) map[string]bool {
 	out := map[string]bool{}
 	for _, emb := range s.GoEmbed {
 		switch emb {
 		case "lib.Envelope":
-			for _, k := range []string{"id", "source", "specversion", "subject", "time", "datacontenttype", "dataschema", "correlationid", "causationid", "tenantid"} {
+			for _, k := range envelopePropertyKeys {
 				out[k] = true
 			}
 		case "lib.EventFailure":
@@ -701,8 +726,9 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		}
 	} else {
 		// Optional field
-		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" || prop.Format != "" || len(prop.Enum) > 0 {
-			if isPtr && (prop.MinLength != nil || prop.GoValidate != "" || prop.Format != "" || len(prop.Enum) > 0) {
+		isRefStringEnum := refTarget != nil && isStringEnumSchema(refTarget)
+		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" || prop.Format != "" || len(prop.Enum) > 0 || isRefStringEnum {
+			if isPtr && (prop.MinLength != nil || prop.GoValidate != "" || prop.Format != "" || len(prop.Enum) > 0 || isRefStringEnum) {
 				tokens = append(tokens, "omitnil")
 			} else {
 				tokens = append(tokens, "omitempty")
@@ -715,11 +741,15 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		tokens = append(tokens, "eventid")
 	}
 
-	// Enum
-	if len(prop.Enum) == 1 {
-		tokens = append(tokens, "eq="+prop.Enum[0])
-	} else if len(prop.Enum) > 1 {
-		tokens = append(tokens, "oneof="+strings.Join(prop.Enum, " "))
+	// Enum (inline or referenced top-level string enum)
+	enumVals := prop.Enum
+	if len(enumVals) == 0 && refTarget != nil && isStringEnumSchema(refTarget) {
+		enumVals = refTarget.Enum
+	}
+	if len(enumVals) == 1 {
+		tokens = append(tokens, "eq="+enumVals[0])
+	} else if len(enumVals) > 1 {
+		tokens = append(tokens, "oneof="+strings.Join(enumVals, " "))
 	}
 
 	// Format & Pattern
@@ -917,6 +947,21 @@ func generateFiles(doc *asyncAPIDoc) (map[string][]byte, error) {
 		file := schemaFile(s)
 		fm := getFile(pkg, file)
 
+		if isStringEnumSchema(s) {
+			em := enumTypeModel{
+				Name:    s.Name,
+				Comment: s.Description,
+			}
+			for _, val := range s.Enum {
+				em.Values = append(em.Values, constModel{
+					Name:  s.Name + toGoFieldName(val),
+					Value: val,
+				})
+			}
+			fm.EnumTypes = append(fm.EnumTypes, em)
+			continue
+		}
+
 		sm := structModel{
 			Name:            s.Name,
 			Comment:         s.Description,
@@ -1003,7 +1048,7 @@ func generateFiles(doc *asyncAPIDoc) (map[string][]byte, error) {
 		// Properties already covered by embedded structs
 		skipProps := embeddedPropertySet(s, doc)
 		if isCloudEventSchema(s) {
-			for _, k := range []string{"id", "source", "specversion", "subject", "time", "datacontenttype", "dataschema", "correlationid", "causationid", "tenantid"} {
+			for _, k := range envelopePropertyKeys {
 				skipProps[k] = true
 			}
 		}
@@ -1155,7 +1200,7 @@ func generateFiles(doc *asyncAPIDoc) (map[string][]byte, error) {
 			}
 
 			// Non-pointer referenced struct initialized via its constructor
-			if !isPtr && refTarget != nil && !refTarget.GoSkipConstructor {
+			if !isPtr && refTarget != nil && !refTarget.GoSkipConstructor && !isStringEnumSchema(refTarget) {
 				targetPkg := schemaPackage(refTarget)
 				if pkg != "lib" && targetPkg == "lib" && strings.HasPrefix(refTarget.Name, "Liveness") {
 					targetPkg = pkg
@@ -1260,6 +1305,18 @@ type LivenessFailedData = lib.LivenessFailedData
 func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
 }
+{{- end }}
+{{- range $enum := .EnumTypes }}
+{{ if $enum.Comment }}
+// {{ $enum.Name }} {{ $enum.Comment }}
+{{- end }}
+type {{ $enum.Name }} string
+
+const (
+{{- range $enum.Values }}
+	{{ .Name }} {{ $enum.Name }} = {{ printf "%q" .Value }}
+{{- end }}
+)
 {{- end }}
 {{- range .Structs }}
 {{ if .Comment }}

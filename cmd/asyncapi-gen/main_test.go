@@ -60,6 +60,26 @@ func TestBuildValidateTag_PreservesPostDiveRequired(t *testing.T) {
 	assert.Equal(t, "required,dive,required", buildValidateTag(prop, true, false, nil))
 }
 
+func TestBuildValidateTag_OptionalRefStringEnumUsesOmitnil(t *testing.T) {
+	multiEnumTarget := &schemaSpec{
+		Name: "ReleaseStatus",
+		Type: "string",
+		Enum: []string{"pending", "published", "rejected"},
+	}
+	singleEnumTarget := &schemaSpec{
+		Name: "SingleStatus",
+		Type: "string",
+		Enum: []string{"active"},
+	}
+	prop := &schemaSpec{
+		Ref: "#/components/schemas/ReleaseStatus",
+	}
+
+	assert.Equal(t, "omitnil,oneof=pending published rejected", buildValidateTag(prop, false, true, multiEnumTarget))
+	assert.Equal(t, "required,oneof=pending published rejected", buildValidateTag(prop, true, false, multiEnumTarget))
+	assert.Equal(t, "omitnil,eq=active", buildValidateTag(&schemaSpec{Ref: "#/components/schemas/SingleStatus"}, false, true, singleEnumTarget))
+}
+
 func TestGenerateFiles_DeterministicAndUpToDate(t *testing.T) {
 	specPath := filepath.Join("..", "..", "asyncapi.yaml")
 	raw, err := os.ReadFile(specPath)

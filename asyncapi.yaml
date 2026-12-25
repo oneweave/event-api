@@ -21,6 +21,34 @@ info:
     broker updates, controller updates, and tenant registration lifecycle events.
 
 channels:
+  artifact.registered.v1:
+    address: artifact.registered.v1
+    summary: A new artifact has been registered in the artifact registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactRegisteredV1:
+        $ref: "#/components/messages/ArtifactRegisteredV1"
+  artifact.updated.v1:
+    address: artifact.updated.v1
+    summary: An existing artifact has been updated in the artifact registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactUpdatedV1:
+        $ref: "#/components/messages/ArtifactUpdatedV1"
+  artifact.release.created.v1:
+    address: artifact.release.created.v1
+    summary: A new draft release record has been created in the artifact registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseCreatedV1:
+        $ref: "#/components/messages/ArtifactReleaseCreatedV1"
+  artifact.release.updated.v1:
+    address: artifact.release.updated.v1
+    summary: A release record status or active build has been updated in the artifact registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactReleaseUpdatedV1:
+        $ref: "#/components/messages/ArtifactReleaseUpdatedV1"
   artifact.release.requested.v1:
     address: artifact.release.requested.v1
     summary: Release creation request is ready for artifact builder processing.
@@ -354,6 +382,34 @@ channels:
 components:
   messages:
     # --- Release Domain ---
+    ArtifactRegisteredV1:
+      name: ArtifactRegisteredV1
+      title: artifact.registered.v1
+      summary: A new artifact has been registered in the artifact registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ArtifactRegisteredCloudEvent"
+    ArtifactUpdatedV1:
+      name: ArtifactUpdatedV1
+      title: artifact.updated.v1
+      summary: An existing artifact has been updated in the artifact registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ArtifactUpdatedCloudEvent"
+    ArtifactReleaseCreatedV1:
+      name: ArtifactReleaseCreatedV1
+      title: artifact.release.created.v1
+      summary: A new draft release record has been created in the artifact registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ArtifactReleaseCreatedCloudEvent"
+    ArtifactReleaseUpdatedV1:
+      name: ArtifactReleaseUpdatedV1
+      title: artifact.release.updated.v1
+      summary: A release record status or active build has been updated in the artifact registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ArtifactReleaseUpdatedCloudEvent"
     ArtifactReleaseRequestedV1:
       name: ArtifactReleaseRequestedV1
       title: artifact.release.requested.v1
@@ -754,8 +810,59 @@ components:
         tenantid:
           type: string
           minLength: 1
+        actor:
+          type: string
+          minLength: 1
         data:
           $ref: "#/components/schemas/ArtifactReleaseRequestedData"
+
+    ArtifactRegisteredCloudEvent:
+      x-go-package: release
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [artifact.registered.v1]
+        data:
+          $ref: "#/components/schemas/ArtifactRegisteredData"
+
+    ArtifactUpdatedCloudEvent:
+      x-go-package: release
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [artifact.updated.v1]
+        data:
+          $ref: "#/components/schemas/ArtifactUpdatedData"
+
+    ArtifactReleaseCreatedCloudEvent:
+      x-go-package: release
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [artifact.release.created.v1]
+        data:
+          $ref: "#/components/schemas/ArtifactReleaseCreatedData"
+
+    ArtifactReleaseUpdatedCloudEvent:
+      x-go-package: release
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [artifact.release.updated.v1]
+        data:
+          $ref: "#/components/schemas/ArtifactReleaseUpdatedData"
 
     ArtifactReleaseValidatedCloudEvent:
       x-go-package: release
@@ -1060,6 +1167,114 @@ components:
 
 
     # --- Data Payloads ---
+
+    ReleaseStatus:
+      x-go-package: release
+      type: string
+      enum:
+        - draft
+        - validated
+        - published
+        - rejected
+        - deprecated
+        - retired
+
+    ArtifactRegisteredData:
+      x-go-package: release
+      type: object
+      required:
+        - artifactId
+        - displayName
+        - description
+        - artifactSource
+      properties:
+        artifactId:
+          $ref: "#/components/schemas/EventID"
+        displayName:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        description:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        artifactSource:
+          $ref: "#/components/schemas/ReleaseSourceRepository"
+
+    ArtifactUpdatedData:
+      x-go-package: release
+      type: object
+      required:
+        - artifactId
+        - displayName
+        - description
+        - artifactSource
+      properties:
+        artifactId:
+          $ref: "#/components/schemas/EventID"
+        displayName:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        description:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        artifactSource:
+          $ref: "#/components/schemas/ReleaseSourceRepository"
+
+    ArtifactReleaseCreatedData:
+      x-go-package: release
+      type: object
+      required:
+        - releaseId
+        - artifactId
+        - publicVersion
+        - status
+        - buildId
+      properties:
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+        artifactId:
+          $ref: "#/components/schemas/EventID"
+        publicVersion:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        status:
+          type: string
+          enum: [draft]
+        buildId:
+          $ref: "#/components/schemas/EventID"
+
+    ArtifactReleaseUpdatedData:
+      x-go-package: release
+      type: object
+      required:
+        - releaseId
+        - artifactId
+        - publicVersion
+        - status
+        - buildId
+      properties:
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+        artifactId:
+          $ref: "#/components/schemas/EventID"
+        publicVersion:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        status:
+          $ref: "#/components/schemas/ReleaseStatus"
+        buildId:
+          $ref: "#/components/schemas/EventID"
+        failureCode:
+          type: string
+          nullable: true
+        failureReason:
+          type: string
+          nullable: true
 
     ArtifactReleaseBaseData:
       x-go-package: release

@@ -9,6 +9,10 @@ const (
 // to its deterministic dataschema URI (uri://oneweave/schemas/events/<event-type>).
 var canonicalEventDataSchemas = map[string]string{
 	// Release events
+	"artifact.registered.v1":         DefaultDataSchemaPrefix + "artifact.registered.v1",
+	"artifact.updated.v1":            DefaultDataSchemaPrefix + "artifact.updated.v1",
+	"artifact.release.created.v1":    DefaultDataSchemaPrefix + "artifact.release.created.v1",
+	"artifact.release.updated.v1":    DefaultDataSchemaPrefix + "artifact.release.updated.v1",
 	"artifact.release.requested.v1":  DefaultDataSchemaPrefix + "artifact.release.requested.v1",
 	"artifact.release.validated.v1":  DefaultDataSchemaPrefix + "artifact.release.validated.v1",
 	"artifact.release.rejected.v1":   DefaultDataSchemaPrefix + "artifact.release.rejected.v1",

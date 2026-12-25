@@ -172,6 +172,57 @@ func TestParseAndValidate(t *testing.T) {
 		assert.Error(err)
 	})
 
+	t.Run("accepts valid actor extension", func(t *testing.T) {
+		assert := a.New(t)
+		req := require.New(t)
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetExtension(ActorExtensionKey, "usr_01j9example")
+
+		s, err := ParseAndValidate[TestStruct](event)
+		req.NoError(err)
+		assert.Equal(validID, s.ID)
+	})
+
+	t.Run("rejects non-string actor extension", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetExtension(ActorExtensionKey, 12345)
+
+		_, err := ParseAndValidate[TestStruct](event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects empty actor extension", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetExtension(ActorExtensionKey, "")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects whitespace-only actor extension", func(t *testing.T) {
+		payload := TestStruct{
+			ID:    validID,
+			Email: "hello@oneweave.io",
+		}
+		event := newValidEvent(payload)
+		event.SetExtension(ActorExtensionKey, "   ")
+
+		_, err := ParseAndValidate[TestStruct](event)
+		a.Error(t, err)
+	})
+
 	t.Run("accepts GO_VERSION build argument and preserves sourceRevisionRef", func(t *testing.T) {
 		assert := a.New(t)
 		val := "1.26"

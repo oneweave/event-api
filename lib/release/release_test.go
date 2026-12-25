@@ -142,6 +142,87 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
 
+	t.Run("ArtifactRegisteredCloudEvent", func(t *testing.T) {
+		ev := release.NewArtifactRegisteredCloudEvent()
+		ev.Source = "https://oneweave.io/artifact-registry"
+		ev.Subject = artifactID
+		ev.Dataschema = "uri://oneweave/schemas/events/artifact.registered.v1"
+		ev.TenantID = "tnt_test"
+		ev.Actor = "usr_test"
+		ev.Data.ArtifactID = artifactID
+		ev.Data.DisplayName = "Demo Service"
+		ev.Data.Description = "Demo service description"
+		ev.Data.ArtifactSource.URL = "https://github.com/oneweave/example.git"
+
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.Description = ""
+		assert.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ArtifactUpdatedCloudEvent", func(t *testing.T) {
+		ev := release.NewArtifactUpdatedCloudEvent()
+		ev.Source = "https://oneweave.io/artifact-registry"
+		ev.Subject = artifactID
+		ev.Dataschema = "uri://oneweave/schemas/events/artifact.updated.v1"
+		ev.TenantID = "tnt_test"
+		ev.Actor = "usr_test"
+		ev.Data.ArtifactID = artifactID
+		ev.Data.DisplayName = "Demo Service Updated"
+		ev.Data.Description = "Updated description"
+		ev.Data.ArtifactSource.URL = "https://github.com/oneweave/example.git"
+
+		assert.NoError(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ArtifactReleaseCreatedCloudEvent", func(t *testing.T) {
+		buildID, err := eventid.New("bld")
+		require.NoError(t, err)
+
+		ev := release.NewArtifactReleaseCreatedCloudEvent()
+		ev.Source = "https://oneweave.io/artifact-registry"
+		ev.Subject = releaseID
+		ev.Dataschema = "uri://oneweave/schemas/events/artifact.release.created.v1"
+		ev.TenantID = "tnt_test"
+		ev.Actor = "usr_test"
+		ev.Data.ReleaseID = releaseID
+		ev.Data.ArtifactID = artifactID
+		ev.Data.PublicVersion = "1.0.0"
+		ev.Data.BuildID = buildID
+
+		assert.Equal("draft", ev.Data.Status)
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.Status = "published"
+		assert.Error(lib.ValidateStruct(&ev))
+	})
+
+	t.Run("ArtifactReleaseUpdatedCloudEvent", func(t *testing.T) {
+		buildID, err := eventid.New("bld")
+		require.NoError(t, err)
+		code := "BUILD_FAILED"
+		reason := "compilation error"
+
+		ev := release.NewArtifactReleaseUpdatedCloudEvent()
+		ev.Source = "https://oneweave.io/artifact-registry"
+		ev.Subject = releaseID
+		ev.Dataschema = "uri://oneweave/schemas/events/artifact.release.updated.v1"
+		ev.TenantID = "tnt_test"
+		ev.Actor = "usr_test"
+		ev.Data.ReleaseID = releaseID
+		ev.Data.ArtifactID = artifactID
+		ev.Data.PublicVersion = "1.0.0"
+		ev.Data.Status = release.ReleaseStatusRejected
+		ev.Data.BuildID = buildID
+		ev.Data.FailureCode = &code
+		ev.Data.FailureReason = &reason
+
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.Status = release.ReleaseStatus("invalid")
+		assert.Error(lib.ValidateStruct(&ev))
+	})
+
 	t.Run("ArtifactRegistry liveness events", func(t *testing.T) {
 		req := release.NewArtifactRegistryLivenessRequestedCloudEvent()
 		req.Source = "https://oneweave.io/monitor"

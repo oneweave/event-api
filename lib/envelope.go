@@ -2,6 +2,7 @@ package lib
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
@@ -15,6 +16,7 @@ const (
 	CorrelationIdExtensionKey = "correlationid"
 	CausationIdExtensionKey   = "causationid"
 	TenantIdExtensionKey      = "tenantid"
+	ActorExtensionKey         = "actor"
 )
 
 type Envelope struct {
@@ -31,6 +33,8 @@ type Envelope struct {
 	CausationID string `json:"causationid,omitempty" bson:"causation_id,omitempty" validate:"omitempty,eventid"`
 	// tenant identifier required on all platform and service events (enforced via struct-level validation in lib/validator.go)
 	TenantID string `json:"tenantid" bson:"tenant_id"`
+	// optional actor identifier (e.g., authenticated user or service principal) that initiated the action
+	Actor string `json:"actor,omitempty" bson:"actor,omitempty"`
 }
 
 func NewEnvelope() Envelope {
@@ -59,6 +63,9 @@ func NewEnvelopeFromCloudEvent(event cloudevents.Event) Envelope {
 	if tenantID, ok := extensions[TenantIdExtensionKey].(string); ok {
 		envelope.TenantID = tenantID
 	}
+	if actor, ok := extensions[ActorExtensionKey].(string); ok {
+		envelope.Actor = actor
+	}
 	envelope.CausationID = event.ID()
 	envelope.Subject = event.Subject()
 	// we expect type to be set by the sender
@@ -74,6 +81,7 @@ func NewEnvelopeFromEnvelope(fromEnvelope Envelope) Envelope {
 	envelope.CorrelationID = fromEnvelope.CorrelationID
 	envelope.CausationID = fromEnvelope.ID
 	envelope.TenantID = fromEnvelope.TenantID
+	envelope.Actor = fromEnvelope.Actor
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject
@@ -91,6 +99,7 @@ func CloneSiblingEnvelope(fromEnvelope Envelope) Envelope {
 	envelope.CorrelationID = fromEnvelope.CorrelationID
 	envelope.CausationID = fromEnvelope.CausationID
 	envelope.TenantID = fromEnvelope.TenantID
+	envelope.Actor = fromEnvelope.Actor
 	envelope.Dataschema = fromEnvelope.Dataschema
 	envelope.Source = fromEnvelope.Source
 	envelope.Subject = fromEnvelope.Subject
@@ -133,6 +142,16 @@ func envelopeFromCloudEvent(event cloudevents.Event) (Envelope, error) {
 			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", TenantIdExtensionKey, rawTenant)
 		}
 		envelope.TenantID = tenantID
+	}
+	if rawActor, exists := extensions[ActorExtensionKey]; exists && rawActor != nil {
+		actor, ok := rawActor.(string)
+		if !ok {
+			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", ActorExtensionKey, rawActor)
+		}
+		if strings.TrimSpace(actor) == "" {
+			return Envelope{}, fmt.Errorf("invalid %s extension value: must be a non-empty string", ActorExtensionKey)
+		}
+		envelope.Actor = actor
 	}
 
 	return envelope, nil

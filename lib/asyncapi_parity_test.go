@@ -429,6 +429,10 @@ func verifySchemaParity(schemaName string, rawSchema *asyncAPISchema, structType
 func registeredSchemas() map[string]reflect.Type {
 	return map[string]reflect.Type{
 		// CloudEvent Envelopes - Release
+		"ArtifactRegisteredCloudEvent":        reflect.TypeOf(release.ArtifactRegisteredCloudEvent{}),
+		"ArtifactUpdatedCloudEvent":           reflect.TypeOf(release.ArtifactUpdatedCloudEvent{}),
+		"ArtifactReleaseCreatedCloudEvent":    reflect.TypeOf(release.ArtifactReleaseCreatedCloudEvent{}),
+		"ArtifactReleaseUpdatedCloudEvent":    reflect.TypeOf(release.ArtifactReleaseUpdatedCloudEvent{}),
 		"ArtifactReleaseRequestedCloudEvent":  reflect.TypeOf(release.ArtifactReleaseRequestedCloudEvent{}),
 		"ArtifactReleaseValidatedCloudEvent":  reflect.TypeOf(release.ArtifactReleaseValidatedCloudEvent{}),
 		"ArtifactReleaseRejectedCloudEvent":   reflect.TypeOf(release.ArtifactReleaseRejectedCloudEvent{}),
@@ -492,6 +496,10 @@ func registeredSchemas() map[string]reflect.Type {
 		"ServiceVcsLivenessFailedCloudEvent":           reflect.TypeOf(vcs.ServiceVcsLivenessFailedCloudEvent{}),
 
 		// Data Payloads - Release
+		"ArtifactRegisteredData":        reflect.TypeOf(release.ArtifactRegisteredData{}),
+		"ArtifactUpdatedData":           reflect.TypeOf(release.ArtifactUpdatedData{}),
+		"ArtifactReleaseCreatedData":    reflect.TypeOf(release.ArtifactReleaseCreatedData{}),
+		"ArtifactReleaseUpdatedData":    reflect.TypeOf(release.ArtifactReleaseUpdatedData{}),
 		"ArtifactReleaseBaseData":       reflect.TypeOf(release.ArtifactReleaseBaseData{}),
 		"ArtifactReleaseValidatedData":  reflect.TypeOf(release.ArtifactReleaseValidatedData{}),
 		"ArtifactReleaseRequestedData":  reflect.TypeOf(release.ArtifactReleaseRequestedData{}),
@@ -603,8 +611,8 @@ func TestAsyncAPISchemaParity(t *testing.T) {
 
 	// Verify every object schema in asyncapi.yaml is registered and matches its Go struct.
 	for schemaName, schema := range doc.Schemas {
-		if schemaName == "EventID" {
-			continue // primitive string pattern schema
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
+			continue // primitive string schema
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {
 			goType, ok := reg[schemaName]
@@ -975,6 +983,65 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	relRetEv.Dataschema = "https://oneweave.io/schemas/artifact.release.retired.v1"
 	relRetEv.TenantID = tenantID
 	relRetEv.Data = relBase
+
+	artRegData := release.NewArtifactRegisteredData()
+	artRegData.ArtifactID = artifactID
+	artRegData.DisplayName = "Demo Plugin"
+	artRegData.Description = "Demo artifact description"
+	artRegData.ArtifactSource = repo
+
+	artUpdData := release.NewArtifactUpdatedData()
+	artUpdData.ArtifactID = artifactID
+	artUpdData.DisplayName = "Demo Plugin Updated"
+	artUpdData.Description = "Updated artifact description"
+	artUpdData.ArtifactSource = repo
+
+	relCreatedData := release.NewArtifactReleaseCreatedData()
+	relCreatedData.ReleaseID = releaseID
+	relCreatedData.ArtifactID = artifactID
+	relCreatedData.PublicVersion = "1.0.0"
+	relCreatedData.BuildID = buildID
+
+	relUpdatedData := release.NewArtifactReleaseUpdatedData()
+	relUpdatedData.ReleaseID = releaseID
+	relUpdatedData.ArtifactID = artifactID
+	relUpdatedData.PublicVersion = "1.0.0"
+	relUpdatedData.Status = release.ReleaseStatusRejected
+	relUpdatedData.BuildID = buildID
+	relUpdatedData.FailureCode = ptr("BUILD_FAILED")
+	relUpdatedData.FailureReason = ptr("container build failed")
+
+	artRegEv := release.NewArtifactRegisteredCloudEvent()
+	artRegEv.Source = "https://oneweave.io/artifact-registry"
+	artRegEv.Subject = artifactID
+	artRegEv.Dataschema = "uri://oneweave/schemas/events/artifact.registered.v1"
+	artRegEv.TenantID = tenantID
+	artRegEv.Actor = "usr_01j9example"
+	artRegEv.Data = artRegData
+
+	artUpdEv := release.NewArtifactUpdatedCloudEvent()
+	artUpdEv.Source = "https://oneweave.io/artifact-registry"
+	artUpdEv.Subject = artifactID
+	artUpdEv.Dataschema = "uri://oneweave/schemas/events/artifact.updated.v1"
+	artUpdEv.TenantID = tenantID
+	artUpdEv.Actor = "usr_01j9example"
+	artUpdEv.Data = artUpdData
+
+	relCreatedEv := release.NewArtifactReleaseCreatedCloudEvent()
+	relCreatedEv.Source = "https://oneweave.io/artifact-registry"
+	relCreatedEv.Subject = releaseID
+	relCreatedEv.Dataschema = "uri://oneweave/schemas/events/artifact.release.created.v1"
+	relCreatedEv.TenantID = tenantID
+	relCreatedEv.Actor = "usr_01j9example"
+	relCreatedEv.Data = relCreatedData
+
+	relUpdatedEv := release.NewArtifactReleaseUpdatedCloudEvent()
+	relUpdatedEv.Source = "https://oneweave.io/artifact-registry"
+	relUpdatedEv.Subject = releaseID
+	relUpdatedEv.Dataschema = "uri://oneweave/schemas/events/artifact.release.updated.v1"
+	relUpdatedEv.TenantID = tenantID
+	relUpdatedEv.Actor = "usr_01j9example"
+	relUpdatedEv.Data = relUpdatedData
 
 	// Build payloads & envelopes
 	sourceInfo := build.BuildSourceInfo{
@@ -1383,6 +1450,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 
 	return map[string]any{
 		// CloudEvent Envelopes - Release
+		"ArtifactRegisteredCloudEvent":        artRegEv,
+		"ArtifactUpdatedCloudEvent":           artUpdEv,
+		"ArtifactReleaseCreatedCloudEvent":    relCreatedEv,
+		"ArtifactReleaseUpdatedCloudEvent":    relUpdatedEv,
 		"ArtifactReleaseRequestedCloudEvent":  relReqEv,
 		"ArtifactReleaseValidatedCloudEvent":  relValEv,
 		"ArtifactReleaseRejectedCloudEvent":   relRejEv,
@@ -1446,6 +1517,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"ServiceVcsLivenessFailedCloudEvent":           svLiveFail,
 
 		// Data Payloads - Release
+		"ArtifactRegisteredData":        artRegData,
+		"ArtifactUpdatedData":           artUpdData,
+		"ArtifactReleaseCreatedData":    relCreatedData,
+		"ArtifactReleaseUpdatedData":    relUpdatedData,
 		"ArtifactReleaseBaseData":       relBase,
 		"ArtifactReleaseValidatedData":  relValData,
 		"ArtifactReleaseRequestedData":  relReqData,
@@ -1545,8 +1620,23 @@ func TestAsyncAPIJSONSchemaFixtures(t *testing.T) {
 		a.Error(t, validateValueAgainstSchema(t, schema, "not-an-event-id"), "invalid EventID should fail compiled schema")
 	})
 
+	t.Run("schema/ReleaseStatus", func(t *testing.T) {
+		schema := compileAsyncAPISchema(t, compiler, "ReleaseStatus")
+		for _, status := range []release.ReleaseStatus{
+			release.ReleaseStatusDraft,
+			release.ReleaseStatusValidated,
+			release.ReleaseStatusPublished,
+			release.ReleaseStatusRejected,
+			release.ReleaseStatusDeprecated,
+			release.ReleaseStatusRetired,
+		} {
+			a.NoError(t, validateValueAgainstSchema(t, schema, status), "valid ReleaseStatus %q should pass compiled schema", status)
+		}
+		a.Error(t, validateValueAgainstSchema(t, schema, "unknown"), "invalid ReleaseStatus should fail compiled schema")
+	})
+
 	for schemaName := range doc.Schemas {
-		if schemaName == "EventID" {
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
 			continue
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {

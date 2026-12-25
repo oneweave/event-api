@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.12.0](https://github.com/oneweave/event-api/compare/v2.11.0...v2.12.0) (2026-12-25)
+
+
+### Features
+
+* refactor manifest interfaces into nested spec and inline blocks ([8b0a412](https://github.com/oneweave/event-api/commit/8b0a4125a2decc607803c3fce34a5bbc34a2de28))
+* **vcs:** add VCS webhook and liveness event domain ([cc1bb25](https://github.com/oneweave/event-api/commit/cc1bb25a557ba7797adc8f62f255d786716debc9))
+
+
+### Bug Fixes
+
+* restore workflow body and trigger on main, release branches, and PRs to main [skip ci] ([935069c](https://github.com/oneweave/event-api/commit/935069c8fdfc3ca7fd7ba977d55bcce3fbebe21c))
+* restore workflow body and trigger on main, release branches, and PRs to main [skip ci] ([0f0db60](https://github.com/oneweave/event-api/commit/0f0db605ca958a214113b0d0a87b0c294829466e))
+* **security:** harden VCS event validation, channels, and repo URL checks ([a0016ea](https://github.com/oneweave/event-api/commit/a0016eafe9314ecac10f14f3b4516e211c3bb0fa))
+
 ## [2.11.0](https://github.com/oneweave/event-api/compare/v2.10.0...v2.11.0) (2026-12-23)
 
 

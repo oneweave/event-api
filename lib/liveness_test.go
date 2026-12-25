@@ -12,6 +12,7 @@ import (
 	"github.com/oneweave/event-api/v2/lib/registry"
 	"github.com/oneweave/event-api/v2/lib/release"
 	"github.com/oneweave/event-api/v2/lib/tenant"
+	"github.com/oneweave/event-api/v2/lib/vcs"
 	a "github.com/stretchr/testify/assert"
 )
 
@@ -72,6 +73,12 @@ func TestLivenessConstructors_Defaults(t *testing.T) {
 				requested: tenant.NewLivenessRequestedData(),
 				passed:    tenant.NewLivenessPassedData(),
 				failed:    tenant.NewLivenessFailedData("tenant error"),
+			},
+			{
+				name:      "vcs",
+				requested: vcs.NewLivenessRequestedData(),
+				passed:    vcs.NewLivenessPassedData(),
+				failed:    vcs.NewLivenessFailedData("vcs error"),
 			},
 		}
 

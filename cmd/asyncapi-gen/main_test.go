@@ -84,6 +84,7 @@ func TestGenerateFiles_DeterministicAndUpToDate(t *testing.T) {
 		filepath.Join("registry", "models_gen.go"),
 		filepath.Join("release", "models_gen.go"),
 		filepath.Join("tenant", "models_gen.go"),
+		filepath.Join("vcs", "models_gen.go"),
 	}
 
 	require.Len(t, files1, len(expectedFiles))

@@ -10,6 +10,8 @@ x-go-packages:
     prefix: ctl
   tenant:
     prefix: tnt
+  vcs:
+    prefix: vcs
   registry: {}
 info:
   title: OneWeave Generic Event API Components
@@ -482,6 +484,29 @@ components:
       payload:
         $ref: "#/components/schemas/RegistryServiceRetiredCloudEvent"
 
+    # --- VCS Domain ---
+    VcsTagCreatedV1:
+      name: VcsTagCreatedV1
+      title: vcs.tag.created.v1
+      summary: A VCS tag was created in a tracked repository.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/VcsTagCreatedCloudEvent"
+    VcsReleasePublishedV1:
+      name: VcsReleasePublishedV1
+      title: vcs.release.published.v1
+      summary: A VCS release was published in a tracked repository.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/VcsReleasePublishedCloudEvent"
+    VcsBranchPushedV1:
+      name: VcsBranchPushedV1
+      title: vcs.branch.pushed.v1
+      summary: A branch was pushed in a tracked repository.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/VcsBranchPushedCloudEvent"
+
     # --- Liveness Domain ---
     ArtifactBuilderLivenessRequested:
       name: ArtifactBuilderLivenessRequested
@@ -614,6 +639,28 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/TenantManagementLivenessFailedCloudEvent"
+
+    ServiceVcsLivenessRequested:
+      name: ServiceVcsLivenessRequested
+      title: service.vcs.liveness.requested
+      summary: Liveness check requested for service-vcs.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ServiceVcsLivenessRequestedCloudEvent"
+    ServiceVcsLivenessPassed:
+      name: ServiceVcsLivenessPassed
+      title: service.vcs.liveness.passed
+      summary: Liveness check passed for service-vcs.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ServiceVcsLivenessPassedCloudEvent"
+    ServiceVcsLivenessFailed:
+      name: ServiceVcsLivenessFailed
+      title: service.vcs.liveness.failed
+      summary: Liveness check failed for service-vcs.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ServiceVcsLivenessFailedCloudEvent"
 
   schemas:
     # --- Base event-id Identifier ---
@@ -931,6 +978,42 @@ components:
           enum: [registry.service.retired.v1]
         data:
           $ref: "#/components/schemas/RegistryServiceRetiredData"
+
+    VcsTagCreatedCloudEvent:
+      x-go-package: vcs
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [vcs.tag.created.v1]
+        data:
+          $ref: "#/components/schemas/VcsBaseData"
+
+    VcsReleasePublishedCloudEvent:
+      x-go-package: vcs
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [vcs.release.published.v1]
+        data:
+          $ref: "#/components/schemas/VcsReleasePublishedData"
+
+    VcsBranchPushedCloudEvent:
+      x-go-package: vcs
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [vcs.branch.pushed.v1]
+        data:
+          $ref: "#/components/schemas/VcsBaseData"
 
 
 
@@ -2020,6 +2103,54 @@ components:
         serviceName:
           type: string
 
+    # --- VCS Domain Data Payloads ---
+
+    VcsBaseData:
+      x-go-package: vcs
+      type: object
+      required:
+        - repository
+        - ref
+        - commitSha
+      properties:
+        repository:
+          $ref: "#/components/schemas/ReleaseSourceRepository"
+        ref:
+          type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
+        commitSha:
+          type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
+
+    VcsReleasePublishedData:
+      x-go-package: vcs
+      x-go-embed: [VcsBaseData]
+      type: object
+      required:
+        - repository
+        - ref
+        - commitSha
+      properties:
+        repository:
+          $ref: "#/components/schemas/ReleaseSourceRepository"
+        ref:
+          type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
+        commitSha:
+          type: string
+          minLength: 1
+          pattern: "^[^-\\s\\\\][^\\s\\\\]*$"
+          x-go-validate: safe_gitref
+        prerelease:
+          type: boolean
+          nullable: true
+
     # --- Liveness Domain Data Payloads ---
     LivenessRequestedData:
       type: object
@@ -2287,5 +2418,45 @@ components:
         type:
           type: string
           enum: [tenant.management.liveness.failed]
+        data:
+          $ref: "#/components/schemas/LivenessFailedData"
+
+    ServiceVcsLivenessRequestedCloudEvent:
+      x-go-package: vcs
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [service.vcs.liveness.requested]
+        data:
+          $ref: "#/components/schemas/LivenessRequestedData"
+
+    ServiceVcsLivenessPassedCloudEvent:
+      x-go-package: vcs
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [service.vcs.liveness.passed]
+        data:
+          $ref: "#/components/schemas/LivenessPassedData"
+
+    ServiceVcsLivenessFailedCloudEvent:
+      x-go-package: vcs
+      x-go-constructor-params:
+        - name: errStr
+          type: string
+      x-go-pass-param-to-data-ctor: true
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [service.vcs.liveness.failed]
         data:
           $ref: "#/components/schemas/LivenessFailedData"

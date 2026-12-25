@@ -18,6 +18,7 @@ import (
 	"github.com/oneweave/event-api/v2/lib/registry"
 	"github.com/oneweave/event-api/v2/lib/release"
 	"github.com/oneweave/event-api/v2/lib/tenant"
+	"github.com/oneweave/event-api/v2/lib/vcs"
 	eventid "github.com/oneweave/event-id"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 	a "github.com/stretchr/testify/assert"
@@ -462,6 +463,11 @@ func registeredSchemas() map[string]reflect.Type {
 		"RegistryServiceUpdatedCloudEvent": reflect.TypeOf(registry.RegistryServiceUpdatedCloudEvent{}),
 		"RegistryServiceRetiredCloudEvent": reflect.TypeOf(registry.RegistryServiceRetiredCloudEvent{}),
 
+		// CloudEvent Envelopes - VCS
+		"VcsTagCreatedCloudEvent":       reflect.TypeOf(vcs.VcsTagCreatedCloudEvent{}),
+		"VcsReleasePublishedCloudEvent": reflect.TypeOf(vcs.VcsReleasePublishedCloudEvent{}),
+		"VcsBranchPushedCloudEvent":     reflect.TypeOf(vcs.VcsBranchPushedCloudEvent{}),
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   reflect.TypeOf(build.ArtifactBuilderLivenessRequestedCloudEvent{}),
 		"ArtifactBuilderLivenessPassedCloudEvent":      reflect.TypeOf(build.ArtifactBuilderLivenessPassedCloudEvent{}),
@@ -481,6 +487,9 @@ func registeredSchemas() map[string]reflect.Type {
 		"TenantManagementLivenessRequestedCloudEvent":  reflect.TypeOf(tenant.TenantManagementLivenessRequestedCloudEvent{}),
 		"TenantManagementLivenessPassedCloudEvent":     reflect.TypeOf(tenant.TenantManagementLivenessPassedCloudEvent{}),
 		"TenantManagementLivenessFailedCloudEvent":     reflect.TypeOf(tenant.TenantManagementLivenessFailedCloudEvent{}),
+		"ServiceVcsLivenessRequestedCloudEvent":        reflect.TypeOf(vcs.ServiceVcsLivenessRequestedCloudEvent{}),
+		"ServiceVcsLivenessPassedCloudEvent":           reflect.TypeOf(vcs.ServiceVcsLivenessPassedCloudEvent{}),
+		"ServiceVcsLivenessFailedCloudEvent":           reflect.TypeOf(vcs.ServiceVcsLivenessFailedCloudEvent{}),
 
 		// Data Payloads - Release
 		"ArtifactReleaseBaseData":       reflect.TypeOf(release.ArtifactReleaseBaseData{}),
@@ -557,6 +566,10 @@ func registeredSchemas() map[string]reflect.Type {
 		"RegistryServiceVersion":     reflect.TypeOf(registry.RegistryServiceVersion{}),
 		"RegistryServiceUpdatedData": reflect.TypeOf(registry.RegistryServiceUpdatedData{}),
 		"RegistryServiceRetiredData": reflect.TypeOf(registry.RegistryServiceRetiredData{}),
+
+		// Data Payloads - VCS
+		"VcsBaseData":             reflect.TypeOf(vcs.VcsBaseData{}),
+		"VcsReleasePublishedData": reflect.TypeOf(vcs.VcsReleasePublishedData{}),
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
@@ -1310,6 +1323,61 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	tmLiveFail.Dataschema = "https://oneweave.io/schemas/tenant.management.liveness.failed"
 	tmLiveFail.TenantID = tenantID
 
+	// VCS payloads & envelopes
+	vcsBase := vcs.NewVcsBaseData()
+	vcsBase.Repository = repo
+	vcsBase.Ref = "refs/tags/v1.0.0"
+	vcsBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
+
+	vcsTagEv := vcs.NewVcsTagCreatedCloudEvent()
+	vcsTagEv.Source = "https://oneweave.io/service-vcs"
+	vcsTagEv.Subject = "oneweave/plugin-example"
+	vcsTagEv.Dataschema = "https://oneweave.io/schemas/vcs.tag.created.v1"
+	vcsTagEv.TenantID = tenantID
+	vcsTagEv.Data = vcsBase
+
+	prerelease := false
+	vcsRelData := vcs.NewVcsReleasePublishedData()
+	vcsRelData.VcsBaseData = vcsBase
+	vcsRelData.Prerelease = &prerelease
+
+	vcsRelEv := vcs.NewVcsReleasePublishedCloudEvent()
+	vcsRelEv.Source = "https://oneweave.io/service-vcs"
+	vcsRelEv.Subject = "oneweave/plugin-example"
+	vcsRelEv.Dataschema = "https://oneweave.io/schemas/vcs.release.published.v1"
+	vcsRelEv.TenantID = tenantID
+	vcsRelEv.Data = vcsRelData
+
+	vcsPushBase := vcs.NewVcsBaseData()
+	vcsPushBase.Repository = repo
+	vcsPushBase.Ref = "refs/heads/main"
+	vcsPushBase.CommitSha = "abcdef1234567890abcdef1234567890abcdef12"
+
+	vcsPushEv := vcs.NewVcsBranchPushedCloudEvent()
+	vcsPushEv.Source = "https://oneweave.io/service-vcs"
+	vcsPushEv.Subject = "oneweave/plugin-example"
+	vcsPushEv.Dataschema = "https://oneweave.io/schemas/vcs.branch.pushed.v1"
+	vcsPushEv.TenantID = tenantID
+	vcsPushEv.Data = vcsPushBase
+
+	svLiveReq := vcs.NewServiceVcsLivenessRequestedCloudEvent()
+	svLiveReq.Source = "https://oneweave.io/monitor"
+	svLiveReq.Subject = "service-vcs"
+	svLiveReq.Dataschema = "https://oneweave.io/schemas/service.vcs.liveness.requested"
+	svLiveReq.TenantID = tenantID
+
+	svLivePass := vcs.NewServiceVcsLivenessPassedCloudEvent()
+	svLivePass.Source = "https://oneweave.io/service-vcs"
+	svLivePass.Subject = "service-vcs"
+	svLivePass.Dataschema = "https://oneweave.io/schemas/service.vcs.liveness.passed"
+	svLivePass.TenantID = tenantID
+
+	svLiveFail := vcs.NewServiceVcsLivenessFailedCloudEvent("webhook secret invalid")
+	svLiveFail.Source = "https://oneweave.io/service-vcs"
+	svLiveFail.Subject = "service-vcs"
+	svLiveFail.Dataschema = "https://oneweave.io/schemas/service.vcs.liveness.failed"
+	svLiveFail.TenantID = tenantID
+
 	return map[string]any{
 		// CloudEvent Envelopes - Release
 		"ArtifactReleaseRequestedCloudEvent":  relReqEv,
@@ -1346,6 +1414,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"RegistryServiceUpdatedCloudEvent": regSvcUpdEv,
 		"RegistryServiceRetiredCloudEvent": regSvcRetEv,
 
+		// CloudEvent Envelopes - VCS
+		"VcsTagCreatedCloudEvent":       vcsTagEv,
+		"VcsReleasePublishedCloudEvent": vcsRelEv,
+		"VcsBranchPushedCloudEvent":     vcsPushEv,
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   abLiveReq,
 		"ArtifactBuilderLivenessPassedCloudEvent":      abLivePass,
@@ -1365,6 +1438,9 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"TenantManagementLivenessRequestedCloudEvent":  tmLiveReq,
 		"TenantManagementLivenessPassedCloudEvent":     tmLivePass,
 		"TenantManagementLivenessFailedCloudEvent":     tmLiveFail,
+		"ServiceVcsLivenessRequestedCloudEvent":        svLiveReq,
+		"ServiceVcsLivenessPassedCloudEvent":           svLivePass,
+		"ServiceVcsLivenessFailedCloudEvent":           svLiveFail,
 
 		// Data Payloads - Release
 		"ArtifactReleaseBaseData":       relBase,
@@ -1441,6 +1517,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"RegistryServiceVersion":     regSvcVersion,
 		"RegistryServiceUpdatedData": regSvcUpdatedData,
 		"RegistryServiceRetiredData": regSvcRetiredData,
+
+		// Data Payloads - VCS
+		"VcsBaseData":             vcsBase,
+		"VcsReleasePublishedData": vcsRelData,
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,

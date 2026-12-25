@@ -43,6 +43,11 @@ var canonicalEventDataSchemas = map[string]string{
 	"registry.service.updated.v1": DefaultDataSchemaPrefix + "registry.service.updated.v1",
 	"registry.service.retired.v1": DefaultDataSchemaPrefix + "registry.service.retired.v1",
 
+	// VCS events
+	"vcs.tag.created.v1":       DefaultDataSchemaPrefix + "vcs.tag.created.v1",
+	"vcs.release.published.v1": DefaultDataSchemaPrefix + "vcs.release.published.v1",
+	"vcs.branch.pushed.v1":     DefaultDataSchemaPrefix + "vcs.branch.pushed.v1",
+
 	// Liveness events
 	"artifact.builder.liveness.requested":   DefaultDataSchemaPrefix + "artifact.builder.liveness.requested",
 	"artifact.builder.liveness.passed":      DefaultDataSchemaPrefix + "artifact.builder.liveness.passed",
@@ -62,6 +67,9 @@ var canonicalEventDataSchemas = map[string]string{
 	"tenant.management.liveness.requested":  DefaultDataSchemaPrefix + "tenant.management.liveness.requested",
 	"tenant.management.liveness.passed":     DefaultDataSchemaPrefix + "tenant.management.liveness.passed",
 	"tenant.management.liveness.failed":     DefaultDataSchemaPrefix + "tenant.management.liveness.failed",
+	"service.vcs.liveness.requested":        DefaultDataSchemaPrefix + "service.vcs.liveness.requested",
+	"service.vcs.liveness.passed":           DefaultDataSchemaPrefix + "service.vcs.liveness.passed",
+	"service.vcs.liveness.failed":           DefaultDataSchemaPrefix + "service.vcs.liveness.failed",
 }
 
 // DefaultDataSchema returns the canonical dataschema URI for a known OneWeave event type.

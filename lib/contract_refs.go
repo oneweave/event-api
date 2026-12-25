@@ -21,7 +21,7 @@ type ResolvedContractRefs struct {
 }
 
 // ValidateContractRef validates and resolves an optional contract reference path
-// (such as openApiRef or asyncApiRef) relative to serviceRoot.
+// (such as spec.interfaces.rest.spec or spec.interfaces.events.spec) relative to serviceRoot.
 // When ref is nil (omitted or explicit null), it skips resolution and returns ("", nil).
 // Otherwise it rejects empty/whitespace-only values, unsafe relative paths,
 // missing files, directories, and symlink escapes outside serviceRoot.
@@ -88,16 +88,16 @@ func ValidateContractRef(serviceRoot, fieldName string, ref *string) (string, er
 	return realTarget, nil
 }
 
-// ValidateManifestContractRefs validates openApiRef and asyncApiRef on
+// ValidateManifestContractRefs validates spec.interfaces.rest.spec and spec.interfaces.events.spec on
 // PluginManifestInterfaces relative to serviceRoot. Omitted or null pointer
 // fields are skipped without error. Returns a zero ResolvedContractRefs on failure.
 func ValidateManifestContractRefs(serviceRoot string, interfaces PluginManifestInterfaces) (ResolvedContractRefs, error) {
-	openAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.rest.openApiRef", interfaces.REST.OpenAPIRef)
+	openAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.rest.spec", interfaces.REST.Spec)
 	if err != nil {
 		return ResolvedContractRefs{}, err
 	}
 
-	asyncAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.events.asyncApiRef", interfaces.Events.AsyncAPIRef)
+	asyncAPIPath, err := ValidateContractRef(serviceRoot, "spec.interfaces.events.spec", interfaces.Events.Spec)
 	if err != nil {
 		return ResolvedContractRefs{}, err
 	}

@@ -413,10 +413,10 @@ func TestPluginManifestValidation_EmptyArrays(t *testing.T) {
 	manifest.Spec.ImagePullTarget.Namespace = "my-project/"
 	manifest.Spec.ImagePullTarget.Tags = []string{"latest"}
 
-	manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
-	manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
-	manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
-	manifest.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+	manifest.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{}
+	manifest.Spec.Interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{}
+	manifest.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{}
+	manifest.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{}
 	manifest.Spec.Dependencies.Services = []PluginManifestDependency{}
 
 	manifest.Spec.Observability.CorrelationIdHeader = "X-Correlation-ID"
@@ -1050,23 +1050,23 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 
 	t.Run("accepts manifest with empty interfaces and dependencies slices", func(t *testing.T) {
 		m := newValidPluginManifest()
-		m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
-		m.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
-		m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
-		m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+		m.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{}
+		m.Spec.Interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{}
+		m.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{}
+		m.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{}
 		m.Spec.Dependencies.Services = []PluginManifestDependency{}
 		a.NoError(t, ValidateStruct(&m))
 	})
 
 	t.Run("accepts valid declared REST, events, and dependencies", func(t *testing.T) {
 		m := newValidPluginManifest()
-		m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+		m.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{
 			{Path: "/v1/payments", Methods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}},
 		}
-		m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+		m.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{
 			{Name: "payments.charge.completed.v1"},
 		}
-		m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+		m.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{
 			{Name: "orders.created.v2"},
 		}
 		m.Spec.Dependencies.Services = []PluginManifestDependency{
@@ -1149,7 +1149,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		{
 			name: "invalid REST HTTP method",
 			mutate: func(m *PluginManifest) {
-				m.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+				m.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{
 					{Path: "/v1/payments", Methods: []string{"TRACE"}},
 				}
 			},
@@ -1158,7 +1158,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		{
 			name: "lowercase REST HTTP method",
 			mutate: func(m *PluginManifest) {
-				m.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{
+				m.Spec.Interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{
 					{Path: "/internal/health", Methods: []string{"get"}},
 				}
 			},
@@ -1167,7 +1167,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		{
 			name: "invalid published event name",
 			mutate: func(m *PluginManifest) {
-				m.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+				m.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{
 					{Name: "payments.v1"},
 				}
 			},
@@ -1176,7 +1176,7 @@ func TestPluginManifestValidation_GovernanceTags(t *testing.T) {
 		{
 			name: "invalid consumed event version v0",
 			mutate: func(m *PluginManifest) {
-				m.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+				m.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{
 					{Name: "payments.charge.completed.v0"},
 				}
 			},

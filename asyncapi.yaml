@@ -1591,11 +1591,21 @@ components:
       x-go-file: v1alphamanifest
       type: object
       properties:
-        openApiRef:
+        spec:
           type: string
           minLength: 1
           nullable: true
           x-go-validate: safe_relpath
+        endpoints:
+          $ref: "#/components/schemas/PluginManifestRESTEndpoints"
+          x-go-pointer: false
+          x-go-omitempty: false
+          x-go-validate-override: ""
+
+    PluginManifestRESTEndpoints:
+      x-go-file: v1alphamanifest
+      type: object
+      properties:
         public:
           type: array
           x-go-omitempty: false
@@ -1635,11 +1645,21 @@ components:
       x-go-file: v1alphamanifest
       type: object
       properties:
-        asyncApiRef:
+        spec:
           type: string
           minLength: 1
           nullable: true
           x-go-validate: safe_relpath
+        events:
+          $ref: "#/components/schemas/PluginManifestEventDeclarations"
+          x-go-pointer: false
+          x-go-omitempty: false
+          x-go-validate-override: ""
+
+    PluginManifestEventDeclarations:
+      x-go-file: v1alphamanifest
+      type: object
+      properties:
         publishes:
           type: array
           x-go-omitempty: false

@@ -97,26 +97,26 @@ func normalizeManifestSections(
 	configuration *PluginManifestConfiguration,
 ) {
 	if interfaces != nil {
-		if interfaces.REST.Public == nil {
-			interfaces.REST.Public = []PluginManifestRestEndpoint{}
+		if interfaces.REST.Endpoints.Public == nil {
+			interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{}
 		}
-		if interfaces.REST.Internal == nil {
-			interfaces.REST.Internal = []PluginManifestRestEndpoint{}
+		if interfaces.REST.Endpoints.Internal == nil {
+			interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{}
 		}
-		if interfaces.Events.Publishes == nil {
-			interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
+		if interfaces.Events.Events.Publishes == nil {
+			interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{}
 		}
-		for i := range interfaces.Events.Publishes {
-			if interfaces.Events.Publishes[i].RequiresCapabilities == nil {
-				interfaces.Events.Publishes[i].RequiresCapabilities = []string{}
+		for i := range interfaces.Events.Events.Publishes {
+			if interfaces.Events.Events.Publishes[i].RequiresCapabilities == nil {
+				interfaces.Events.Events.Publishes[i].RequiresCapabilities = []string{}
 			}
 		}
-		if interfaces.Events.Consumes == nil {
-			interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+		if interfaces.Events.Events.Consumes == nil {
+			interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{}
 		}
-		for i := range interfaces.Events.Consumes {
-			if interfaces.Events.Consumes[i].RequiresCapabilities == nil {
-				interfaces.Events.Consumes[i].RequiresCapabilities = []string{}
+		for i := range interfaces.Events.Events.Consumes {
+			if interfaces.Events.Events.Consumes[i].RequiresCapabilities == nil {
+				interfaces.Events.Events.Consumes[i].RequiresCapabilities = []string{}
 			}
 		}
 	}

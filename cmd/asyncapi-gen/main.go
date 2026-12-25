@@ -534,13 +534,27 @@ func ctorNameForSchema(s *schemaSpec) string {
 	return "New" + s.Name
 }
 
+var envelopePropertyKeys = []string{
+	"id",
+	"source",
+	"specversion",
+	"subject",
+	"time",
+	"datacontenttype",
+	"dataschema",
+	"correlationid",
+	"causationid",
+	"tenantid",
+	"actor",
+}
+
 // embeddedPropertySet returns the set of JSON property names already provided by embedded structs.
 func embeddedPropertySet(s *schemaSpec, doc *asyncAPIDoc) map[string]bool {
 	out := map[string]bool{}
 	for _, emb := range s.GoEmbed {
 		switch emb {
 		case "lib.Envelope":
-			for _, k := range []string{"id", "source", "specversion", "subject", "time", "datacontenttype", "dataschema", "correlationid", "causationid", "tenantid", "actor"} {
+			for _, k := range envelopePropertyKeys {
 				out[k] = true
 			}
 		case "lib.EventFailure":
@@ -712,8 +726,9 @@ func buildValidateTag(prop *schemaSpec, required bool, isPtr bool, refTarget *sc
 		}
 	} else {
 		// Optional field
-		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" || prop.Format != "" || len(prop.Enum) > 0 {
-			if isPtr && (prop.MinLength != nil || prop.GoValidate != "" || prop.Format != "" || len(prop.Enum) > 0) {
+		isRefStringEnum := refTarget != nil && isStringEnumSchema(refTarget)
+		if prop.GoValidate != "" || prop.Type == "array" || (prop.MinLength != nil && *prop.MinLength > 0) || prop.Ref != "" || prop.Format != "" || len(prop.Enum) > 0 || isRefStringEnum {
+			if isPtr && (prop.MinLength != nil || prop.GoValidate != "" || prop.Format != "" || len(prop.Enum) > 0 || isRefStringEnum) {
 				tokens = append(tokens, "omitnil")
 			} else {
 				tokens = append(tokens, "omitempty")
@@ -1033,7 +1048,7 @@ func generateFiles(doc *asyncAPIDoc) (map[string][]byte, error) {
 		// Properties already covered by embedded structs
 		skipProps := embeddedPropertySet(s, doc)
 		if isCloudEventSchema(s) {
-			for _, k := range []string{"id", "source", "specversion", "subject", "time", "datacontenttype", "dataschema", "correlationid", "causationid", "tenantid", "actor"} {
+			for _, k := range envelopePropertyKeys {
 				skipProps[k] = true
 			}
 		}

@@ -2,6 +2,7 @@ package lib
 
 import (
 	"fmt"
+	"strings"
 	"time"
 
 	cloudevents "github.com/cloudevents/sdk-go/v2"
@@ -146,6 +147,9 @@ func envelopeFromCloudEvent(event cloudevents.Event) (Envelope, error) {
 		actor, ok := rawActor.(string)
 		if !ok {
 			return Envelope{}, fmt.Errorf("invalid %s extension type %T: expected string", ActorExtensionKey, rawActor)
+		}
+		if strings.TrimSpace(actor) == "" {
+			return Envelope{}, fmt.Errorf("invalid %s extension value: must be a non-empty string", ActorExtensionKey)
 		}
 		envelope.Actor = actor
 	}

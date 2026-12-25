@@ -120,6 +120,20 @@ func TestEnvelope_Validation(t *testing.T) {
 			},
 			expectErr: true,
 		},
+		{
+			name: "valid with non-empty actor",
+			mutate: func(e *Envelope) {
+				e.Actor = "usr_01j9example"
+			},
+			expectErr: false,
+		},
+		{
+			name: "fails with whitespace-only actor",
+			mutate: func(e *Envelope) {
+				e.Actor = "   "
+			},
+			expectErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -224,6 +238,7 @@ func TestNewEnvelopeFromEnvelope(t *testing.T) {
 		CorrelationID:   corrID,
 		CausationID:     grandparentID,
 		TenantID:        "tnt_parent",
+		Actor:           "usr_parent",
 	}
 
 	child := NewEnvelopeFromEnvelope(parent)
@@ -231,6 +246,7 @@ func TestNewEnvelopeFromEnvelope(t *testing.T) {
 	assert.Equal(parent.CorrelationID, child.CorrelationID)
 	assert.Equal(parent.ID, child.CausationID, "CausationID must be set to parent ID, not parent CausationID")
 	assert.Equal(parent.TenantID, child.TenantID)
+	assert.Equal(parent.Actor, child.Actor)
 	assert.Equal(parent.Dataschema, child.Dataschema)
 	assert.Equal(parent.Source, child.Source)
 	assert.Equal(parent.Subject, child.Subject)
@@ -257,6 +273,7 @@ func TestCloneSiblingEnvelope(t *testing.T) {
 		CorrelationID:   corrID,
 		CausationID:     incomingID,
 		TenantID:        "tnt_sibling",
+		Actor:           "usr_sibling",
 	}
 
 	siblingA := CloneSiblingEnvelope(template)
@@ -271,7 +288,67 @@ func TestCloneSiblingEnvelope(t *testing.T) {
 	assert.Equal(incomingID, siblingB.CausationID, "sibling must preserve original CausationID")
 	assert.Equal(template.TenantID, siblingA.TenantID)
 	assert.Equal(template.TenantID, siblingB.TenantID)
+	assert.Equal(template.Actor, siblingA.Actor)
+	assert.Equal(template.Actor, siblingB.Actor)
 	assert.Equal(template.Dataschema, siblingA.Dataschema)
 	assert.Equal(template.Source, siblingA.Source)
 	assert.Equal(template.Subject, siblingA.Subject)
+}
+
+func TestEnvelopeFromCloudEvent_Actor(t *testing.T) {
+	validID, err := eventid.New(Prefix)
+	require.NoError(t, err)
+
+	newBaseEvent := func() cloudevents.Event {
+		event := cloudevents.NewEvent()
+		event.SetID(validID)
+		event.SetSource("oneweave://europe-west3.artifact-registry")
+		event.SetSubject("rel_01j9example")
+		event.SetType("artifact.release.created.v1")
+		event.SetTime(time.Now().UTC())
+		event.SetDataSchema("uri://oneweave/schemas/events/artifact.release.created.v1")
+		event.SetExtension(TenantIdExtensionKey, "tnt_01j9example")
+		return event
+	}
+
+	t.Run("extracts valid actor extension", func(t *testing.T) {
+		event := newBaseEvent()
+		event.SetExtension(ActorExtensionKey, "usr_01j9example")
+
+		env, err := envelopeFromCloudEvent(event)
+		require.NoError(t, err)
+		a.Equal(t, "usr_01j9example", env.Actor)
+	})
+
+	t.Run("leaves actor empty when omitted", func(t *testing.T) {
+		event := newBaseEvent()
+
+		env, err := envelopeFromCloudEvent(event)
+		require.NoError(t, err)
+		a.Empty(t, env.Actor)
+	})
+
+	t.Run("rejects non-string actor extension", func(t *testing.T) {
+		event := newBaseEvent()
+		event.SetExtension(ActorExtensionKey, 12345)
+
+		_, err := envelopeFromCloudEvent(event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects empty string actor extension", func(t *testing.T) {
+		event := newBaseEvent()
+		event.SetExtension(ActorExtensionKey, "")
+
+		_, err := envelopeFromCloudEvent(event)
+		a.Error(t, err)
+	})
+
+	t.Run("rejects whitespace-only actor extension", func(t *testing.T) {
+		event := newBaseEvent()
+		event.SetExtension(ActorExtensionKey, "   ")
+
+		_, err := envelopeFromCloudEvent(event)
+		a.Error(t, err)
+	})
 }

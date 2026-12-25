@@ -81,13 +81,23 @@ func NewPluginManifestInterfaces() PluginManifestInterfaces {
 }
 
 type PluginManifestREST struct {
-	OpenAPIRef *string                      `json:"openApiRef,omitempty" bson:"open_api_ref,omitempty" validate:"omitnil,safe_relpath"`
-	Public     []PluginManifestRestEndpoint `json:"public" bson:"public" validate:"omitempty,dive"`
-	Internal   []PluginManifestRestEndpoint `json:"internal" bson:"internal" validate:"omitempty,dive"`
+	Spec      *string                     `json:"spec,omitempty" bson:"spec,omitempty" validate:"omitnil,safe_relpath"`
+	Endpoints PluginManifestRESTEndpoints `json:"endpoints" bson:"endpoints"`
 }
 
 func NewPluginManifestREST() PluginManifestREST {
 	return PluginManifestREST{
+		Endpoints: NewPluginManifestRESTEndpoints(),
+	}
+}
+
+type PluginManifestRESTEndpoints struct {
+	Public   []PluginManifestRestEndpoint `json:"public" bson:"public" validate:"omitempty,dive"`
+	Internal []PluginManifestRestEndpoint `json:"internal" bson:"internal" validate:"omitempty,dive"`
+}
+
+func NewPluginManifestRESTEndpoints() PluginManifestRESTEndpoints {
+	return PluginManifestRESTEndpoints{
 		Public:   []PluginManifestRestEndpoint{},
 		Internal: []PluginManifestRestEndpoint{},
 	}
@@ -104,13 +114,23 @@ func NewPluginManifestRestEndpoint() PluginManifestRestEndpoint {
 }
 
 type PluginManifestEvents struct {
-	AsyncAPIRef *string                         `json:"asyncApiRef,omitempty" bson:"async_api_ref,omitempty" validate:"omitnil,safe_relpath"`
-	Publishes   []PluginManifestEventDescriptor `json:"publishes" bson:"publishes" validate:"omitempty,dive"`
-	Consumes    []PluginManifestEventDescriptor `json:"consumes" bson:"consumes" validate:"omitempty,dive"`
+	Spec   *string                         `json:"spec,omitempty" bson:"spec,omitempty" validate:"omitnil,safe_relpath"`
+	Events PluginManifestEventDeclarations `json:"events" bson:"events"`
 }
 
 func NewPluginManifestEvents() PluginManifestEvents {
 	return PluginManifestEvents{
+		Events: NewPluginManifestEventDeclarations(),
+	}
+}
+
+type PluginManifestEventDeclarations struct {
+	Publishes []PluginManifestEventDescriptor `json:"publishes" bson:"publishes" validate:"omitempty,dive"`
+	Consumes  []PluginManifestEventDescriptor `json:"consumes" bson:"consumes" validate:"omitempty,dive"`
+}
+
+func NewPluginManifestEventDeclarations() PluginManifestEventDeclarations {
+	return PluginManifestEventDeclarations{
 		Publishes: []PluginManifestEventDescriptor{},
 		Consumes:  []PluginManifestEventDescriptor{},
 	}

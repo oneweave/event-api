@@ -26,8 +26,8 @@ func TestValidateManifestContractRefs(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(root, "contracts", "asyncapi.yaml"), []byte("asyncapi: 3.0.0\n"), 0o600))
 
 		interfaces := NewPluginManifestInterfaces()
-		interfaces.REST.OpenAPIRef = strPtr("./openapi.yaml")
-		interfaces.Events.AsyncAPIRef = strPtr("contracts/asyncapi.yaml")
+		interfaces.REST.Spec = strPtr("./openapi.yaml")
+		interfaces.Events.Spec = strPtr("contracts/asyncapi.yaml")
 
 		resolved, err := ValidateManifestContractRefs(root, interfaces)
 		require.NoError(t, err)
@@ -40,8 +40,8 @@ func TestValidateManifestContractRefs(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(root, "openapi.yaml"), []byte("openapi: 3.1.0\n"), 0o600))
 
 		interfaces := NewPluginManifestInterfaces()
-		interfaces.REST.OpenAPIRef = strPtr("./openapi.yaml")
-		interfaces.Events.AsyncAPIRef = strPtr("./missing.yaml")
+		interfaces.REST.Spec = strPtr("./openapi.yaml")
+		interfaces.Events.Spec = strPtr("./missing.yaml")
 
 		resolved, err := ValidateManifestContractRefs(root, interfaces)
 		require.Error(t, err)
@@ -57,7 +57,7 @@ func TestValidateManifestContractRefs(t *testing.T) {
 		require.NoError(t, os.Symlink(target, filepath.Join(root, "openapi.yaml")))
 
 		interfaces := NewPluginManifestInterfaces()
-		interfaces.REST.OpenAPIRef = strPtr("openapi.yaml")
+		interfaces.REST.Spec = strPtr("openapi.yaml")
 
 		resolved, err := ValidateManifestContractRefs(root, interfaces)
 		require.NoError(t, err)
@@ -92,7 +92,7 @@ func TestValidateManifestContractRefs(t *testing.T) {
 
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
-				_, err := ValidateContractRef(root, "spec.interfaces.rest.openApiRef", strPtr(tc.ref))
+				_, err := ValidateContractRef(root, "spec.interfaces.rest.spec", strPtr(tc.ref))
 				require.Error(t, err)
 				assert.True(t, errors.Is(err, ErrInvalidContractRef))
 				assert.Contains(t, err.Error(), tc.wantSubstr)
@@ -105,27 +105,27 @@ func TestContractRefs_StructValidationSafeRelPath(t *testing.T) {
 	t.Run("accepts nil and safe relative paths", func(t *testing.T) {
 		rest := NewPluginManifestREST()
 		assert.NoError(t, ValidateStruct(&rest))
-		rest.OpenAPIRef = strPtr("./openapi.yaml")
+		rest.Spec = strPtr("./openapi.yaml")
 		assert.NoError(t, ValidateStruct(&rest))
 
 		events := NewPluginManifestEvents()
 		assert.NoError(t, ValidateStruct(&events))
-		events.AsyncAPIRef = strPtr("contracts/asyncapi.yaml")
+		events.Spec = strPtr("contracts/asyncapi.yaml")
 		assert.NoError(t, ValidateStruct(&events))
 	})
 
 	t.Run("rejects unsafe paths via safe_relpath tag", func(t *testing.T) {
 		for _, bad := range []string{"../openapi.yaml", "/etc/passwd", `docs\openapi.yaml`, " ./openapi.yaml"} {
 			rest := NewPluginManifestREST()
-			rest.OpenAPIRef = strPtr(bad)
+			rest.Spec = strPtr(bad)
 			err := ValidateStruct(&rest)
-			require.Error(t, err, "expected OpenAPIRef=%q to fail validation", bad)
+			require.Error(t, err, "expected REST.Spec=%q to fail validation", bad)
 			assert.Contains(t, err.Error(), "safe_relpath")
 
 			events := NewPluginManifestEvents()
-			events.AsyncAPIRef = strPtr(bad)
+			events.Spec = strPtr(bad)
 			err = ValidateStruct(&events)
-			require.Error(t, err, "expected AsyncAPIRef=%q to fail validation", bad)
+			require.Error(t, err, "expected Events.Spec=%q to fail validation", bad)
 			assert.Contains(t, err.Error(), "safe_relpath")
 		}
 	})

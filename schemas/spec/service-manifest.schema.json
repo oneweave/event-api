@@ -54,6 +54,108 @@
               "required": [
                 "imagePullTarget"
               ]
+            },
+            "properties": {
+              "interfaces": {
+                "properties": {
+                  "rest": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "spec"
+                        ],
+                        "properties": {
+                          "spec": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "endpoints"
+                        ],
+                        "properties": {
+                          "endpoints": {
+                            "anyOf": [
+                              {
+                                "required": [
+                                  "public"
+                                ],
+                                "properties": {
+                                  "public": {
+                                    "type": "array",
+                                    "minItems": 1
+                                  }
+                                }
+                              },
+                              {
+                                "required": [
+                                  "internal"
+                                ],
+                                "properties": {
+                                  "internal": {
+                                    "type": "array",
+                                    "minItems": 1
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "events": {
+                    "anyOf": [
+                      {
+                        "required": [
+                          "spec"
+                        ],
+                        "properties": {
+                          "spec": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        }
+                      },
+                      {
+                        "required": [
+                          "events"
+                        ],
+                        "properties": {
+                          "events": {
+                            "anyOf": [
+                              {
+                                "required": [
+                                  "publishes"
+                                ],
+                                "properties": {
+                                  "publishes": {
+                                    "type": "array",
+                                    "minItems": 1
+                                  }
+                                }
+                              },
+                              {
+                                "required": [
+                                  "consumes"
+                                ],
+                                "properties": {
+                                  "consumes": {
+                                    "type": "array",
+                                    "minItems": 1
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
             }
           }
         }
@@ -249,14 +351,26 @@
     "RestInterface": {
       "type": "object",
       "properties": {
-        "openApiRef": {
+        "spec": {
           "type": [
             "string",
             "null"
           ],
           "minLength": 1,
-          "description": "Optional relative path to the service OpenAPI 3.1 contract file. When omitted or null, OpenAPI contract file resolution MUST be skipped without falling back to a default filename."
+          "description": "Optional relative path to the service OpenAPI 3.1 contract file. When omitted or null, OpenAPI contract file resolution MUST be skipped without falling back to a default filename and inline endpoints MUST declare at least one entry."
         },
+        "endpoints": {
+          "$ref": "#/$defs/RestEndpoints"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "RestEndpoints": {
+      "type": "object",
+      "properties": {
         "public": {
           "type": "array",
           "items": {
@@ -317,14 +431,26 @@
     "EventInterface": {
       "type": "object",
       "properties": {
-        "asyncApiRef": {
+        "spec": {
           "type": [
             "string",
             "null"
           ],
           "minLength": 1,
-          "description": "Optional relative path to the service AsyncAPI 3.x contract file. When omitted or null, AsyncAPI contract file resolution MUST be skipped without falling back to a default filename."
+          "description": "Optional relative path to the service AsyncAPI 3.x contract file. When omitted or null, AsyncAPI contract file resolution MUST be skipped without falling back to a default filename and inline events MUST declare at least one entry."
         },
+        "events": {
+          "$ref": "#/$defs/EventDeclarations"
+        }
+      },
+      "patternProperties": {
+        "^x-": {}
+      },
+      "additionalProperties": false
+    },
+    "EventDeclarations": {
+      "type": "object",
+      "properties": {
         "publishes": {
           "type": "array",
           "items": {

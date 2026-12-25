@@ -15,26 +15,28 @@ spec:
     pluginApiVersion: oneweave/v1alpha
   interfaces:
     rest:
-      public:
-        - path: /healthz
-          methods:
-            - GET
-          allowAnonymous: true
-      internal:
-        - path: /internal/status
-          methods:
-            - GET
+      endpoints:
+        public:
+          - path: /healthz
+            methods:
+              - GET
+            allowAnonymous: true
+        internal:
+          - path: /internal/status
+            methods:
+              - GET
     events:
-      publishes:
-        - name: artifact.release.published.v1
-          requiresCapabilities:
-            - oneweave.core.write
-          required: true
-      consumes:
-        - name: artifact.release.requested.v1
-          requiresCapabilities:
-            - oneweave.core.read
-          required: true
+      events:
+        publishes:
+          - name: artifact.release.published.v1
+            requiresCapabilities:
+              - oneweave.core.write
+            required: true
+        consumes:
+          - name: artifact.release.requested.v1
+            requiresCapabilities:
+              - oneweave.core.read
+            required: true
   dependencies:
     services:
       - name: api-gateway

@@ -73,10 +73,10 @@ func TestExtPluginManifestValidation_Variants(t *testing.T) {
 				manifest.Metadata.Version = "1.0.0"
 				manifest.Metadata.Owner = strPtr("platform-team")
 				manifest.Metadata.Documentation = "https://docs.oneweave.io/services/test-plugin"
-				manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{}
-				manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{}
-				manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{}
-				manifest.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{}
+				manifest.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{}
+				manifest.Spec.Interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{}
+				manifest.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{}
+				manifest.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{}
 				manifest.Spec.Dependencies.Services = []PluginManifestDependency{}
 				manifest.Spec.Configuration.EnvironmentVariables = []PluginManifestEnvironmentVariable{}
 				manifest.Spec.Configuration.EnvironmentVariablesFromSecrets = []PluginManifestEnvironmentVariableFromSecret{}
@@ -136,27 +136,27 @@ func TestExtPluginManifestValidation_FullyConfigured(t *testing.T) {
 	}
 
 	manifest.Spec.Compatibility.PluginAPIVersion = v1alphaPluginManifestAPIVersion
-	manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+	manifest.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{
 		{
 			Path:           "/healthz",
 			Methods:        []string{"GET"},
 			AllowAnonymous: boolPtr(true),
 		},
 	}
-	manifest.Spec.Interfaces.REST.Internal = []PluginManifestRestEndpoint{
+	manifest.Spec.Interfaces.REST.Endpoints.Internal = []PluginManifestRestEndpoint{
 		{
 			Path:    "/internal/status",
 			Methods: []string{"GET"},
 		},
 	}
-	manifest.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+	manifest.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{
 		{
 			Name:                 "artifact.release.published.v1",
 			RequiresCapabilities: []string{"oneweave.core.write"},
 			Required:             boolPtr(true),
 		},
 	}
-	manifest.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+	manifest.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{
 		{
 			Name:                 "artifact.release.requested.v1",
 			RequiresCapabilities: []string{"oneweave.core.read"},
@@ -287,7 +287,7 @@ func TestExtPluginManifestValidation_Invalid(t *testing.T) {
 				manifest.Metadata.Namespace = "test-ns"
 				manifest.Metadata.Name = "test-plugin"
 				manifest.Metadata.Version = "1.0.0"
-				manifest.Spec.Interfaces.REST.Public = []PluginManifestRestEndpoint{
+				manifest.Spec.Interfaces.REST.Endpoints.Public = []PluginManifestRestEndpoint{
 					{
 						Path:    "healthz",
 						Methods: []string{"GET"},
@@ -364,10 +364,10 @@ func TestExtPluginManifestToInternal_NormalizesNilSlicesAndElementDefaults(t *te
 		ext.Metadata.Namespace = "test-ns"
 		ext.Metadata.Name = "nil-slices-plugin"
 		ext.Metadata.Version = "1.0.0"
-		ext.Spec.Interfaces.REST.Public = nil
-		ext.Spec.Interfaces.REST.Internal = nil
-		ext.Spec.Interfaces.Events.Publishes = nil
-		ext.Spec.Interfaces.Events.Consumes = nil
+		ext.Spec.Interfaces.REST.Endpoints.Public = nil
+		ext.Spec.Interfaces.REST.Endpoints.Internal = nil
+		ext.Spec.Interfaces.Events.Events.Publishes = nil
+		ext.Spec.Interfaces.Events.Events.Consumes = nil
 		ext.Spec.Dependencies.Services = nil
 		ext.Spec.Permissions.DataAccess.Owns = nil
 		ext.Spec.Permissions.DataAccess.DependsOn = nil
@@ -379,14 +379,14 @@ func TestExtPluginManifestToInternal_NormalizesNilSlicesAndElementDefaults(t *te
 		assert.Equal(pluginManifestKind, internal.Kind)
 		assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 
-		assert.NotNil(internal.Spec.Interfaces.REST.Public)
-		assert.Empty(internal.Spec.Interfaces.REST.Public)
-		assert.NotNil(internal.Spec.Interfaces.REST.Internal)
-		assert.Empty(internal.Spec.Interfaces.REST.Internal)
-		assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
-		assert.Empty(internal.Spec.Interfaces.Events.Publishes)
-		assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
-		assert.Empty(internal.Spec.Interfaces.Events.Consumes)
+		assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Public)
+		assert.Empty(internal.Spec.Interfaces.REST.Endpoints.Public)
+		assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Internal)
+		assert.Empty(internal.Spec.Interfaces.REST.Endpoints.Internal)
+		assert.NotNil(internal.Spec.Interfaces.Events.Events.Publishes)
+		assert.Empty(internal.Spec.Interfaces.Events.Events.Publishes)
+		assert.NotNil(internal.Spec.Interfaces.Events.Events.Consumes)
+		assert.Empty(internal.Spec.Interfaces.Events.Events.Consumes)
 		assert.NotNil(internal.Spec.Dependencies.Services)
 		assert.Empty(internal.Spec.Dependencies.Services)
 		assert.NotNil(internal.Spec.Permissions.DataAccess.Owns)
@@ -406,10 +406,10 @@ func TestExtPluginManifestToInternal_NormalizesNilSlicesAndElementDefaults(t *te
 		ext.Metadata.Namespace = "test-ns"
 		ext.Metadata.Name = "defaults-plugin"
 		ext.Metadata.Version = "1.0.0"
-		ext.Spec.Interfaces.Events.Publishes = []PluginManifestEventDescriptor{
+		ext.Spec.Interfaces.Events.Events.Publishes = []PluginManifestEventDescriptor{
 			{Name: "orders.created.v1", RequiresCapabilities: nil},
 		}
-		ext.Spec.Interfaces.Events.Consumes = []PluginManifestEventDescriptor{
+		ext.Spec.Interfaces.Events.Events.Consumes = []PluginManifestEventDescriptor{
 			{Name: "orders.requested.v1", RequiresCapabilities: nil},
 		}
 		ext.Spec.Dependencies.Services = []PluginManifestDependency{
@@ -424,13 +424,13 @@ func TestExtPluginManifestToInternal_NormalizesNilSlicesAndElementDefaults(t *te
 		internal, err := ext.ToInternal()
 		assert.NoError(err)
 
-		if assert.Len(internal.Spec.Interfaces.Events.Publishes, 1) {
-			assert.NotNil(internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
-			assert.Empty(internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
+		if assert.Len(internal.Spec.Interfaces.Events.Events.Publishes, 1) {
+			assert.NotNil(internal.Spec.Interfaces.Events.Events.Publishes[0].RequiresCapabilities)
+			assert.Empty(internal.Spec.Interfaces.Events.Events.Publishes[0].RequiresCapabilities)
 		}
-		if assert.Len(internal.Spec.Interfaces.Events.Consumes, 1) {
-			assert.NotNil(internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
-			assert.Empty(internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
+		if assert.Len(internal.Spec.Interfaces.Events.Events.Consumes, 1) {
+			assert.NotNil(internal.Spec.Interfaces.Events.Events.Consumes[0].RequiresCapabilities)
+			assert.Empty(internal.Spec.Interfaces.Events.Events.Consumes[0].RequiresCapabilities)
 		}
 		if assert.Len(internal.Spec.Dependencies.Services, 2) {
 			if assert.NotNil(internal.Spec.Dependencies.Services[0].Required) {

@@ -529,8 +529,10 @@ func registeredSchemas() map[string]reflect.Type {
 		"PluginManifestCompatibility":                 reflect.TypeOf(lib.PluginManifestCompatibility{}),
 		"PluginManifestInterfaces":                    reflect.TypeOf(lib.PluginManifestInterfaces{}),
 		"PluginManifestREST":                          reflect.TypeOf(lib.PluginManifestREST{}),
+		"PluginManifestRESTEndpoints":                 reflect.TypeOf(lib.PluginManifestRESTEndpoints{}),
 		"PluginManifestRestEndpoint":                  reflect.TypeOf(lib.PluginManifestRestEndpoint{}),
 		"PluginManifestEvents":                        reflect.TypeOf(lib.PluginManifestEvents{}),
+		"PluginManifestEventDeclarations":             reflect.TypeOf(lib.PluginManifestEventDeclarations{}),
 		"PluginManifestEventDescriptor":               reflect.TypeOf(lib.PluginManifestEventDescriptor{}),
 		"PluginManifestDependencies":                  reflect.TypeOf(lib.PluginManifestDependencies{}),
 		"PluginManifestDependency":                    reflect.TypeOf(lib.PluginManifestDependency{}),
@@ -839,12 +841,16 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	observability.CorrelationIdHeader = "X-Correlation-ID"
 
 	compat := lib.NewPluginManifestCompatibility()
+	restEndpoints := lib.NewPluginManifestRESTEndpoints()
+	restEndpoints.Public = []lib.PluginManifestRestEndpoint{restEndpoint}
 	rest := lib.NewPluginManifestREST()
-	rest.OpenAPIRef = ptr("./openapi.yaml")
-	rest.Public = []lib.PluginManifestRestEndpoint{restEndpoint}
+	rest.Spec = ptr("./openapi.yaml")
+	rest.Endpoints = restEndpoints
+	eventDecls := lib.NewPluginManifestEventDeclarations()
+	eventDecls.Publishes = []lib.PluginManifestEventDescriptor{eventDesc}
 	events := lib.NewPluginManifestEvents()
-	events.AsyncAPIRef = ptr("./asyncapi.yaml")
-	events.Publishes = []lib.PluginManifestEventDescriptor{eventDesc}
+	events.Spec = ptr("./asyncapi.yaml")
+	events.Events = eventDecls
 	interfaces := lib.NewPluginManifestInterfaces()
 	interfaces.REST = rest
 	interfaces.Events = events
@@ -1407,8 +1413,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"PluginManifestCompatibility":                 compat,
 		"PluginManifestInterfaces":                    interfaces,
 		"PluginManifestREST":                          rest,
+		"PluginManifestRESTEndpoints":                 restEndpoints,
 		"PluginManifestRestEndpoint":                  restEndpoint,
 		"PluginManifestEvents":                        events,
+		"PluginManifestEventDeclarations":             eventDecls,
 		"PluginManifestEventDescriptor":               eventDesc,
 		"PluginManifestDependencies":                  deps,
 		"PluginManifestDependency":                    dep,
@@ -1607,22 +1615,22 @@ func TestAsyncAPIJSONSchema_RejectsInvalidPayloads(t *testing.T) {
 		a.Error(t, validateValueAgainstSchema(t, schema, ep))
 	})
 
-	t.Run("optional openApiRef and asyncApiRef allow nil and reject empty string", func(t *testing.T) {
+	t.Run("optional rest.spec and events.spec allow nil and reject empty string", func(t *testing.T) {
 		rest := fixtures["PluginManifestREST"].(lib.PluginManifestREST)
 		restSchema := compileAsyncAPISchema(t, compiler, "PluginManifestREST")
-		rest.OpenAPIRef = nil
+		rest.Spec = nil
 		a.NoError(t, validateValueAgainstSchema(t, restSchema, rest))
 		a.NoError(t, lib.ValidateStruct(&rest))
-		rest.OpenAPIRef = ptr("")
+		rest.Spec = ptr("")
 		a.Error(t, validateValueAgainstSchema(t, restSchema, rest))
 		a.Error(t, lib.ValidateStruct(&rest))
 
 		events := fixtures["PluginManifestEvents"].(lib.PluginManifestEvents)
 		eventsSchema := compileAsyncAPISchema(t, compiler, "PluginManifestEvents")
-		events.AsyncAPIRef = nil
+		events.Spec = nil
 		a.NoError(t, validateValueAgainstSchema(t, eventsSchema, events))
 		a.NoError(t, lib.ValidateStruct(&events))
-		events.AsyncAPIRef = ptr("")
+		events.Spec = ptr("")
 		a.Error(t, validateValueAgainstSchema(t, eventsSchema, events))
 		a.Error(t, lib.ValidateStruct(&events))
 	})
@@ -1771,8 +1779,10 @@ metadata:
   x-cost-center: platform-core
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services:
       - name: artifact-registry
@@ -1828,11 +1838,11 @@ x-extension-demo:
 			},
 			{
 				name: "only rest interface",
-				spec: "spec:\n  interfaces:\n    rest: {}",
+				spec: "spec:\n  interfaces:\n    rest:\n      spec: ./openapi.yaml",
 			},
 			{
 				name: "only events interface",
-				spec: "spec:\n  interfaces:\n    events: {}",
+				spec: "spec:\n  interfaces:\n    events:\n      spec: ./asyncapi.yaml",
 			},
 			{
 				name: "empty dependencies and omitted interfaces",
@@ -1856,14 +1866,14 @@ metadata:
 				a.NoError(t, validateRawYAMLAgainstSchema(t, schema, raw), "%s must satisfy service-manifest.schema.json", tc.name)
 				converted, err := lib.ParseAndConvertManifest(raw, pullTarget)
 				require.NoError(t, err, "%s must pass ParseAndConvertManifest", tc.name)
-				a.NotNil(t, converted.Spec.Interfaces.REST.Public)
-				a.Empty(t, converted.Spec.Interfaces.REST.Public)
-				a.NotNil(t, converted.Spec.Interfaces.REST.Internal)
-				a.Empty(t, converted.Spec.Interfaces.REST.Internal)
-				a.NotNil(t, converted.Spec.Interfaces.Events.Publishes)
-				a.Empty(t, converted.Spec.Interfaces.Events.Publishes)
-				a.NotNil(t, converted.Spec.Interfaces.Events.Consumes)
-				a.Empty(t, converted.Spec.Interfaces.Events.Consumes)
+				a.NotNil(t, converted.Spec.Interfaces.REST.Endpoints.Public)
+				a.Empty(t, converted.Spec.Interfaces.REST.Endpoints.Public)
+				a.NotNil(t, converted.Spec.Interfaces.REST.Endpoints.Internal)
+				a.Empty(t, converted.Spec.Interfaces.REST.Endpoints.Internal)
+				a.NotNil(t, converted.Spec.Interfaces.Events.Events.Publishes)
+				a.Empty(t, converted.Spec.Interfaces.Events.Events.Publishes)
+				a.NotNil(t, converted.Spec.Interfaces.Events.Events.Consumes)
+				a.Empty(t, converted.Spec.Interfaces.Events.Events.Consumes)
 				a.NotNil(t, converted.Spec.Dependencies.Services)
 				a.Empty(t, converted.Spec.Dependencies.Services)
 				a.NoError(t, validateValueAgainstSchema(t, schema, converted), "converted %s must satisfy service-manifest.schema.json", tc.name)

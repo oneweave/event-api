@@ -53,14 +53,14 @@ func TestParseAndNormalizeManifest_WeaveMin(t *testing.T) {
 	assert.Equal(PlatformProfileTenantUnprivileged, internal.Spec.Permissions.PlatformProfile)
 
 	// Verify that arrays/slices are non-nil (normalized to empty arrays instead of nil)
-	assert.NotNil(internal.Spec.Interfaces.REST.Public)
-	assert.Len(internal.Spec.Interfaces.REST.Public, 0)
-	assert.NotNil(internal.Spec.Interfaces.REST.Internal)
-	assert.Len(internal.Spec.Interfaces.REST.Internal, 0)
-	assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
-	assert.Len(internal.Spec.Interfaces.Events.Publishes, 0)
-	assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
-	assert.Len(internal.Spec.Interfaces.Events.Consumes, 0)
+	assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Public)
+	assert.Len(internal.Spec.Interfaces.REST.Endpoints.Public, 0)
+	assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Internal)
+	assert.Len(internal.Spec.Interfaces.REST.Endpoints.Internal, 0)
+	assert.NotNil(internal.Spec.Interfaces.Events.Events.Publishes)
+	assert.Len(internal.Spec.Interfaces.Events.Events.Publishes, 0)
+	assert.NotNil(internal.Spec.Interfaces.Events.Events.Consumes)
+	assert.Len(internal.Spec.Interfaces.Events.Events.Consumes, 0)
 	assert.NotNil(internal.Spec.Dependencies.Services)
 	assert.Len(internal.Spec.Dependencies.Services, 0)
 	assert.NotNil(internal.Spec.Permissions.DataAccess.Owns)
@@ -113,27 +113,27 @@ func TestParseAndNormalizeManifest_WeaveInternal(t *testing.T) {
 	assert.Equal("core", internal.Metadata.Annotations["team"])
 
 	// Verify interfaces and dependencies are parsed
-	req.Len(internal.Spec.Interfaces.REST.Public, 1)
-	assert.Equal("/healthz", internal.Spec.Interfaces.REST.Public[0].Path)
-	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Public[0].Methods)
-	req.NotNil(internal.Spec.Interfaces.REST.Public[0].AllowAnonymous)
-	assert.True(*internal.Spec.Interfaces.REST.Public[0].AllowAnonymous)
+	req.Len(internal.Spec.Interfaces.REST.Endpoints.Public, 1)
+	assert.Equal("/healthz", internal.Spec.Interfaces.REST.Endpoints.Public[0].Path)
+	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Endpoints.Public[0].Methods)
+	req.NotNil(internal.Spec.Interfaces.REST.Endpoints.Public[0].AllowAnonymous)
+	assert.True(*internal.Spec.Interfaces.REST.Endpoints.Public[0].AllowAnonymous)
 
-	req.Len(internal.Spec.Interfaces.REST.Internal, 1)
-	assert.Equal("/internal/status", internal.Spec.Interfaces.REST.Internal[0].Path)
-	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Internal[0].Methods)
+	req.Len(internal.Spec.Interfaces.REST.Endpoints.Internal, 1)
+	assert.Equal("/internal/status", internal.Spec.Interfaces.REST.Endpoints.Internal[0].Path)
+	assert.Equal([]string{"GET"}, internal.Spec.Interfaces.REST.Endpoints.Internal[0].Methods)
 
-	req.Len(internal.Spec.Interfaces.Events.Publishes, 1)
-	assert.Equal("artifact.release.published.v1", internal.Spec.Interfaces.Events.Publishes[0].Name)
-	assert.Equal([]string{"oneweave.core.write"}, internal.Spec.Interfaces.Events.Publishes[0].RequiresCapabilities)
-	req.NotNil(internal.Spec.Interfaces.Events.Publishes[0].Required)
-	assert.True(*internal.Spec.Interfaces.Events.Publishes[0].Required)
+	req.Len(internal.Spec.Interfaces.Events.Events.Publishes, 1)
+	assert.Equal("artifact.release.published.v1", internal.Spec.Interfaces.Events.Events.Publishes[0].Name)
+	assert.Equal([]string{"oneweave.core.write"}, internal.Spec.Interfaces.Events.Events.Publishes[0].RequiresCapabilities)
+	req.NotNil(internal.Spec.Interfaces.Events.Events.Publishes[0].Required)
+	assert.True(*internal.Spec.Interfaces.Events.Events.Publishes[0].Required)
 
-	req.Len(internal.Spec.Interfaces.Events.Consumes, 1)
-	assert.Equal("artifact.release.requested.v1", internal.Spec.Interfaces.Events.Consumes[0].Name)
-	assert.Equal([]string{"oneweave.core.read"}, internal.Spec.Interfaces.Events.Consumes[0].RequiresCapabilities)
-	req.NotNil(internal.Spec.Interfaces.Events.Consumes[0].Required)
-	assert.True(*internal.Spec.Interfaces.Events.Consumes[0].Required)
+	req.Len(internal.Spec.Interfaces.Events.Events.Consumes, 1)
+	assert.Equal("artifact.release.requested.v1", internal.Spec.Interfaces.Events.Events.Consumes[0].Name)
+	assert.Equal([]string{"oneweave.core.read"}, internal.Spec.Interfaces.Events.Events.Consumes[0].RequiresCapabilities)
+	req.NotNil(internal.Spec.Interfaces.Events.Events.Consumes[0].Required)
+	assert.True(*internal.Spec.Interfaces.Events.Events.Consumes[0].Required)
 
 	req.Len(internal.Spec.Dependencies.Services, 1)
 	assert.Equal("api-gateway", internal.Spec.Dependencies.Services[0].Name)
@@ -184,8 +184,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/orders-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services:
       - name: telemetry-service
@@ -238,8 +240,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/omitted-lists-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
   permissions:
@@ -250,10 +254,10 @@ spec:
 	internal, err := ParseAndConvertManifest(yamlData, testImagePullTarget())
 	require.NoError(t, err)
 
-	assert.NotNil(internal.Spec.Interfaces.REST.Public)
-	assert.NotNil(internal.Spec.Interfaces.REST.Internal)
-	assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
-	assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
+	assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Public)
+	assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Internal)
+	assert.NotNil(internal.Spec.Interfaces.Events.Events.Publishes)
+	assert.NotNil(internal.Spec.Interfaces.Events.Events.Consumes)
 	assert.NotNil(internal.Spec.Dependencies.Services)
 	assert.NotNil(internal.Spec.Permissions.DataAccess.Owns)
 	assert.NotNil(internal.Spec.Permissions.DataAccess.DependsOn)
@@ -280,8 +284,10 @@ spec:
     nested: true
   interfaces:
     rest:
+      spec: ./openapi.yaml
       x-rest-ext: true
-    events: {}
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services:
       - name: payment-gateway
@@ -326,8 +332,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -347,8 +355,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
   configuration:
@@ -375,8 +385,10 @@ metadata:
     env: 123
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -396,8 +408,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
   unexpectedKey: true
@@ -426,8 +440,10 @@ spec:
     tags:
       - latest
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -447,8 +463,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -469,8 +487,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
   permissions:
@@ -493,8 +513,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
   permissions:
@@ -517,8 +539,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -546,13 +570,15 @@ func TestParseAndConvertManifest_OptionalInterfacesAndDependencies(t *testing.T)
 			name: "interfaces with only rest omits events and dependencies",
 			spec: `spec:
   interfaces:
-    rest: {}`,
+    rest:
+      spec: ./openapi.yaml`,
 		},
 		{
 			name: "interfaces with only events omits rest and dependencies",
 			spec: `spec:
   interfaces:
-    events: {}`,
+    events:
+      spec: ./asyncapi.yaml`,
 		},
 		{
 			name: "empty dependencies block omits interfaces and services",
@@ -580,14 +606,14 @@ metadata:
 			require.NoError(t, err)
 			assert.NoError(ValidateStruct(&internal))
 
-			assert.NotNil(internal.Spec.Interfaces.REST.Public)
-			assert.Empty(internal.Spec.Interfaces.REST.Public)
-			assert.NotNil(internal.Spec.Interfaces.REST.Internal)
-			assert.Empty(internal.Spec.Interfaces.REST.Internal)
-			assert.NotNil(internal.Spec.Interfaces.Events.Publishes)
-			assert.Empty(internal.Spec.Interfaces.Events.Publishes)
-			assert.NotNil(internal.Spec.Interfaces.Events.Consumes)
-			assert.Empty(internal.Spec.Interfaces.Events.Consumes)
+			assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Public)
+			assert.Empty(internal.Spec.Interfaces.REST.Endpoints.Public)
+			assert.NotNil(internal.Spec.Interfaces.REST.Endpoints.Internal)
+			assert.Empty(internal.Spec.Interfaces.REST.Endpoints.Internal)
+			assert.NotNil(internal.Spec.Interfaces.Events.Events.Publishes)
+			assert.Empty(internal.Spec.Interfaces.Events.Events.Publishes)
+			assert.NotNil(internal.Spec.Interfaces.Events.Events.Consumes)
+			assert.Empty(internal.Spec.Interfaces.Events.Events.Consumes)
 			assert.NotNil(internal.Spec.Dependencies.Services)
 			assert.Empty(internal.Spec.Dependencies.Services)
 		})
@@ -609,8 +635,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/example-service
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services:
       - name: optional-service
@@ -650,8 +678,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/test
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `, tc.namespace, tc.name))
@@ -675,8 +705,10 @@ metadata:
   documentation: https://docs.oneweave.io/services/test
 spec:
   interfaces:
-    rest: {}
-    events: {}
+    rest:
+      spec: ./openapi.yaml
+    events:
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
@@ -774,7 +806,7 @@ spec: {}
 func TestParseAndConvertManifest_ContractRefs(t *testing.T) {
 	pullTarget := testImagePullTarget()
 
-	t.Run("preserves non-empty openApiRef and asyncApiRef", func(t *testing.T) {
+	t.Run("preserves non-empty rest.spec and events.spec", func(t *testing.T) {
 		yamlData := []byte(`
 apiVersion: oneweave/v1alpha
 kind: Manifest
@@ -787,21 +819,21 @@ metadata:
 spec:
   interfaces:
     rest:
-      openApiRef: ./openapi.yaml
+      spec: ./openapi.yaml
     events:
-      asyncApiRef: ./asyncapi.yaml
+      spec: ./asyncapi.yaml
   dependencies:
     services: []
 `)
 		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
 		require.NoError(t, err)
-		require.NotNil(t, internal.Spec.Interfaces.REST.OpenAPIRef)
-		a.Equal(t, "./openapi.yaml", *internal.Spec.Interfaces.REST.OpenAPIRef)
-		require.NotNil(t, internal.Spec.Interfaces.Events.AsyncAPIRef)
-		a.Equal(t, "./asyncapi.yaml", *internal.Spec.Interfaces.Events.AsyncAPIRef)
+		require.NotNil(t, internal.Spec.Interfaces.REST.Spec)
+		a.Equal(t, "./openapi.yaml", *internal.Spec.Interfaces.REST.Spec)
+		require.NotNil(t, internal.Spec.Interfaces.Events.Spec)
+		a.Equal(t, "./asyncapi.yaml", *internal.Spec.Interfaces.Events.Spec)
 	})
 
-	t.Run("allows omitted and explicit null contract refs", func(t *testing.T) {
+	t.Run("allows omitted and explicit null spec when inline endpoints or events are declared", func(t *testing.T) {
 		yamlData := []byte(`
 apiVersion: oneweave/v1alpha
 kind: Manifest
@@ -814,19 +846,71 @@ metadata:
 spec:
   interfaces:
     rest:
-      openApiRef: null
+      spec: null
+      endpoints:
+        public:
+          - path: /v1/items
+            methods:
+              - GET
     events:
-      asyncApiRef: null
+      spec: null
+      events:
+        publishes:
+          - name: tenant.item.created.v1
   dependencies:
     services: []
 `)
 		internal, err := ParseAndConvertManifest(yamlData, pullTarget)
 		require.NoError(t, err)
-		a.Nil(t, internal.Spec.Interfaces.REST.OpenAPIRef)
-		a.Nil(t, internal.Spec.Interfaces.Events.AsyncAPIRef)
+		a.Nil(t, internal.Spec.Interfaces.REST.Spec)
+		a.Nil(t, internal.Spec.Interfaces.Events.Spec)
+		a.Len(t, internal.Spec.Interfaces.REST.Endpoints.Public, 1)
+		a.Len(t, internal.Spec.Interfaces.Events.Events.Publishes, 1)
 	})
 
-	t.Run("rejects empty string openApiRef and asyncApiRef", func(t *testing.T) {
+	t.Run("rejects omitted or null spec when inline endpoints or events are empty", func(t *testing.T) {
+		emptyRest := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: empty-rest-service
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/empty-rest-service
+spec:
+  interfaces:
+    rest:
+      spec: null
+      endpoints:
+        public: []
+        internal: []
+`)
+		_, err := ParseAndConvertManifest(emptyRest, pullTarget)
+		require.Error(t, err)
+
+		emptyEvents := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: empty-events-service
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/empty-events-service
+spec:
+  interfaces:
+    events:
+      spec: null
+      events:
+        publishes: []
+        consumes: []
+`)
+		_, err = ParseAndConvertManifest(emptyEvents, pullTarget)
+		require.Error(t, err)
+	})
+
+	t.Run("rejects empty string rest.spec and events.spec", func(t *testing.T) {
 		emptyOpenAPI := []byte(`
 apiVersion: oneweave/v1alpha
 kind: Manifest
@@ -839,11 +923,11 @@ metadata:
 spec:
   interfaces:
     rest:
-      openApiRef: ""
+      spec: ""
 `)
 		_, err := ParseAndConvertManifest(emptyOpenAPI, pullTarget)
 		require.Error(t, err)
-		a.Contains(t, err.Error(), "/spec/interfaces/rest/openApiRef")
+		a.Contains(t, err.Error(), "/spec/interfaces/rest/spec")
 		a.Contains(t, err.Error(), "minLength")
 
 		emptyAsyncAPI := []byte(`
@@ -858,11 +942,49 @@ metadata:
 spec:
   interfaces:
     events:
-      asyncApiRef: ""
+      spec: ""
 `)
 		_, err = ParseAndConvertManifest(emptyAsyncAPI, pullTarget)
 		require.Error(t, err)
-		a.Contains(t, err.Error(), "/spec/interfaces/events/asyncApiRef")
+		a.Contains(t, err.Error(), "/spec/interfaces/events/spec")
 		a.Contains(t, err.Error(), "minLength")
+	})
+
+	t.Run("rejects legacy openApiRef and asyncApiRef fields", func(t *testing.T) {
+		legacyOpenAPI := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-rest-service
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-rest-service
+spec:
+  interfaces:
+    rest:
+      openApiRef: ./openapi.yaml
+`)
+		_, err := ParseAndConvertManifest(legacyOpenAPI, pullTarget)
+		require.Error(t, err)
+		a.Contains(t, err.Error(), "openApiRef")
+
+		legacyAsyncAPI := []byte(`
+apiVersion: oneweave/v1alpha
+kind: Manifest
+metadata:
+  namespace: tenant-a
+  name: legacy-events-service
+  version: "1.0.0"
+  owner: platform-team
+  documentation: https://docs.oneweave.io/services/legacy-events-service
+spec:
+  interfaces:
+    events:
+      asyncApiRef: ./asyncapi.yaml
+`)
+		_, err = ParseAndConvertManifest(legacyAsyncAPI, pullTarget)
+		require.Error(t, err)
+		a.Contains(t, err.Error(), "asyncApiRef")
 	})
 }

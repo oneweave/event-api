@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.13.0](https://github.com/oneweave/event-api/compare/v2.12.0...v2.13.0) (2026-12-25)
+
+
+### Features
+
+* **release:** add artifact and release fact event schemas and actor envelope extension ([bd2de9b](https://github.com/oneweave/event-api/commit/bd2de9b3d4b2bd2dd7ef23c56f87297733ccc1ec))
+* **release:** add restricted artifact and release fact event contracts and actor envelope extension ([d958892](https://github.com/oneweave/event-api/commit/d9588928cfecb361916ac603fb05efb58b6df071))
+
+
+### Bug Fixes
+
+* address PR review findings for actor validation, ref enum omitnil, and tests ([30df0f7](https://github.com/oneweave/event-api/commit/30df0f75952e52a58603285ab1504a7048e239b7))
+
 ## [2.12.0](https://github.com/oneweave/event-api/compare/v2.11.0...v2.12.0) (2026-12-25)
 
 

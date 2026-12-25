@@ -81,6 +81,11 @@
       "minLength": 1,
       "description": "Tenant identifier."
     },
+    "actor": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Optional identifier of the actor (e.g., authenticated user or service principal) that initiated the action."
+    },
     "data": {
       "type": "object",
       "description": "Event payload object."

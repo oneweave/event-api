@@ -9,6 +9,10 @@ import (
 const (
 	Prefix = "rel"
 
+	ArtifactRegisteredV1Type              = "artifact.registered.v1"
+	ArtifactUpdatedV1Type                 = "artifact.updated.v1"
+	ArtifactReleaseCreatedV1Type          = "artifact.release.created.v1"
+	ArtifactReleaseUpdatedV1Type          = "artifact.release.updated.v1"
 	ArtifactReleaseRequestedV1Type        = "artifact.release.requested.v1"
 	ArtifactReleaseValidatedV1Type        = "artifact.release.validated.v1"
 	ArtifactReleaseRejectedV1Type         = "artifact.release.rejected.v1"
@@ -44,6 +48,17 @@ func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
 }
 
+type ReleaseStatus string
+
+const (
+	ReleaseStatusDraft      ReleaseStatus = "draft"
+	ReleaseStatusValidated  ReleaseStatus = "validated"
+	ReleaseStatusPublished  ReleaseStatus = "published"
+	ReleaseStatusRejected   ReleaseStatus = "rejected"
+	ReleaseStatusDeprecated ReleaseStatus = "deprecated"
+	ReleaseStatusRetired    ReleaseStatus = "retired"
+)
+
 type ArtifactReleaseRequestedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
 	Type         string                       `json:"type" bson:"type" validate:"required,eq=artifact.release.requested.v1"`
@@ -55,6 +70,62 @@ func NewArtifactReleaseRequestedCloudEvent() ArtifactReleaseRequestedCloudEvent 
 		Envelope: lib.NewEnvelope(),
 		Type:     ArtifactReleaseRequestedV1Type,
 		Data:     NewArtifactReleaseRequestedData(),
+	}
+}
+
+type ArtifactRegisteredCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                 `json:"type" bson:"type" validate:"required,eq=artifact.registered.v1"`
+	Data         ArtifactRegisteredData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewArtifactRegisteredCloudEvent() ArtifactRegisteredCloudEvent {
+	return ArtifactRegisteredCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ArtifactRegisteredV1Type,
+		Data:     NewArtifactRegisteredData(),
+	}
+}
+
+type ArtifactUpdatedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string              `json:"type" bson:"type" validate:"required,eq=artifact.updated.v1"`
+	Data         ArtifactUpdatedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewArtifactUpdatedCloudEvent() ArtifactUpdatedCloudEvent {
+	return ArtifactUpdatedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ArtifactUpdatedV1Type,
+		Data:     NewArtifactUpdatedData(),
+	}
+}
+
+type ArtifactReleaseCreatedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=artifact.release.created.v1"`
+	Data         ArtifactReleaseCreatedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewArtifactReleaseCreatedCloudEvent() ArtifactReleaseCreatedCloudEvent {
+	return ArtifactReleaseCreatedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ArtifactReleaseCreatedV1Type,
+		Data:     NewArtifactReleaseCreatedData(),
+	}
+}
+
+type ArtifactReleaseUpdatedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=artifact.release.updated.v1"`
+	Data         ArtifactReleaseUpdatedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewArtifactReleaseUpdatedCloudEvent() ArtifactReleaseUpdatedCloudEvent {
+	return ArtifactReleaseUpdatedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ArtifactReleaseUpdatedV1Type,
+		Data:     NewArtifactReleaseUpdatedData(),
 	}
 }
 
@@ -126,6 +197,60 @@ func NewArtifactReleaseRetiredCloudEvent() ArtifactReleaseRetiredCloudEvent {
 		Type:     ArtifactReleaseRetiredV1Type,
 		Data:     NewArtifactReleaseBaseData(),
 	}
+}
+
+type ArtifactRegisteredData struct {
+	ArtifactID     string                      `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	DisplayName    string                      `json:"displayName" bson:"display_name" validate:"required,min=1"`
+	Description    string                      `json:"description" bson:"description" validate:"required,min=1"`
+	ArtifactSource lib.ReleaseSourceRepository `json:"artifactSource" bson:"artifact_source" validate:"required"`
+}
+
+func NewArtifactRegisteredData() ArtifactRegisteredData {
+	return ArtifactRegisteredData{
+		ArtifactSource: lib.NewReleaseSourceRepository(),
+	}
+}
+
+type ArtifactUpdatedData struct {
+	ArtifactID     string                      `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	DisplayName    string                      `json:"displayName" bson:"display_name" validate:"required,min=1"`
+	Description    string                      `json:"description" bson:"description" validate:"required,min=1"`
+	ArtifactSource lib.ReleaseSourceRepository `json:"artifactSource" bson:"artifact_source" validate:"required"`
+}
+
+func NewArtifactUpdatedData() ArtifactUpdatedData {
+	return ArtifactUpdatedData{
+		ArtifactSource: lib.NewReleaseSourceRepository(),
+	}
+}
+
+type ArtifactReleaseCreatedData struct {
+	ReleaseID     string `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ArtifactID    string `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	PublicVersion string `json:"publicVersion" bson:"public_version" validate:"required,min=1"`
+	Status        string `json:"status" bson:"status" validate:"required,eq=draft"`
+	BuildID       string `json:"buildId" bson:"build_id" validate:"required,eventid"`
+}
+
+func NewArtifactReleaseCreatedData() ArtifactReleaseCreatedData {
+	return ArtifactReleaseCreatedData{
+		Status: "draft",
+	}
+}
+
+type ArtifactReleaseUpdatedData struct {
+	ReleaseID     string        `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ArtifactID    string        `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	PublicVersion string        `json:"publicVersion" bson:"public_version" validate:"required,min=1"`
+	Status        ReleaseStatus `json:"status" bson:"status" validate:"required,oneof=draft validated published rejected deprecated retired"`
+	BuildID       string        `json:"buildId" bson:"build_id" validate:"required,eventid"`
+	FailureCode   *string       `json:"failureCode,omitempty" bson:"failure_code,omitempty"`
+	FailureReason *string       `json:"failureReason,omitempty" bson:"failure_reason,omitempty"`
+}
+
+func NewArtifactReleaseUpdatedData() ArtifactReleaseUpdatedData {
+	return ArtifactReleaseUpdatedData{}
 }
 
 type ArtifactReleaseBaseData struct {

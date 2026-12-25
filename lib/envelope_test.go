@@ -149,11 +149,13 @@ func TestNewEnvelopeFromCloudEvent(t *testing.T) {
 		event.SetSubject("rel_01j9example")
 		event.SetExtension(CorrelationIdExtensionKey, corrID)
 		event.SetExtension(TenantIdExtensionKey, "tnt_01j9example")
+		event.SetExtension(ActorExtensionKey, "usr_01j9example")
 
 		env := NewEnvelopeFromCloudEvent(event)
 		assert.NotEqual(parentID, env.ID)
 		assert.Equal(corrID, env.CorrelationID)
 		assert.Equal("tnt_01j9example", env.TenantID)
+		assert.Equal("usr_01j9example", env.Actor)
 		assert.Equal(parentID, env.CausationID)
 		assert.Equal("rel_01j9example", env.Subject)
 	})

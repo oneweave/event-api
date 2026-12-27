@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.15.0](https://github.com/oneweave/event-api/compare/v2.14.0...v2.15.0) (2026-12-27)
+
+
+### Features
+
+* add manifestOverlayPaths, baseManifest, and manifestOverlays to AsyncAPI schemas ([6001151](https://github.com/oneweave/event-api/commit/6001151e99798fae5054e79e6522d27b6d5537df))
+* add YAML manifest overlay fields to build and release event schemas ([a0a5a38](https://github.com/oneweave/event-api/commit/a0a5a384e3d122d33b1715f0da902e788eeb97f2))
+
+
+### Bug Fixes
+
+* address PR [#90](https://github.com/oneweave/event-api/issues/90) review feedback on manifest overlay schema and validation ([df9332e](https://github.com/oneweave/event-api/commit/df9332ec5a3162953fb4cbc396b1c2ae97b0d2a6))
+
 ## [2.14.0](https://github.com/oneweave/event-api/compare/v2.13.0...v2.14.0) (2026-12-27)
 
 

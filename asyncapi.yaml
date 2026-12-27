@@ -1383,6 +1383,18 @@ components:
           $ref: "#/components/schemas/ReleaseTarget"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
+        baseManifest:
+          type: string
+          nullable: true
+          x-go-pointer: true
+          x-go-omitempty: true
+        manifestOverlays:
+          type: object
+          x-go-pointer: false
+          x-go-omitempty: true
+          x-go-validate-override: "omitempty,max=20,dive,keys,safe_relpath,endkeys,min=1"
+          additionalProperties:
+            type: string
 
     ArtifactReleaseDeprecatedData:
       x-go-package: release
@@ -1424,6 +1436,15 @@ components:
           pattern: "^[^/\\\\][^\\\\]*$"
           x-go-validate: safe_relpath
           x-go-default: weave.yaml
+        manifestOverlayPaths:
+          type: array
+          maxItems: 20
+          x-go-validate-override: "omitempty,max=20,dive,safe_relpath"
+          items:
+            type: string
+            minLength: 1
+            pattern: "^[^/\\\\][^\\\\]*$"
+            x-go-validate: safe_relpath
         dockerContextPath:
           type: string
           nullable: true
@@ -1623,6 +1644,18 @@ components:
             $ref: "#/components/schemas/ReleaseImagePullTarget"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
+        baseManifest:
+          type: string
+          nullable: true
+          x-go-pointer: true
+          x-go-omitempty: true
+        manifestOverlays:
+          type: object
+          x-go-pointer: false
+          x-go-omitempty: true
+          x-go-validate-override: "omitempty,max=20,dive,keys,safe_relpath,endkeys,min=1"
+          additionalProperties:
+            type: string
 
     ArtifactBuildFailedData:
       x-go-package: build

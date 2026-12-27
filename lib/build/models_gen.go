@@ -147,6 +147,8 @@ type ArtifactBuildSucceededData struct {
 	ArtifactBuildBaseData `json:",inline" yaml:",inline"`
 	ImagePullTargets      []lib.ReleaseImagePullTarget `json:"imagePullTargets" bson:"image_pull_targets" validate:"required,dive"`
 	Manifest              lib.PluginManifest           `json:"manifest" bson:"manifest" validate:"required"`
+	BaseManifest          *string                      `json:"baseManifest,omitempty" bson:"base_manifest,omitempty"`
+	ManifestOverlays      map[string]string            `json:"manifestOverlays,omitempty" bson:"manifest_overlays,omitempty" validate:"omitempty,max=20,dive,keys,safe_relpath,endkeys,min=1"`
 }
 
 func NewArtifactBuildSucceededData() ArtifactBuildSucceededData {

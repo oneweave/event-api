@@ -254,6 +254,33 @@ func TestReleaseSource(t *testing.T) {
 		}
 		assert.Error(ValidateStruct(&src))
 	})
+
+	t.Run("manifestOverlayPaths validation", func(t *testing.T) {
+		assert := a.New(t)
+
+		makeSrc := func(paths []string) ReleaseSource {
+			src := NewReleaseSource()
+			src.Repository.URL = "https://github.com/oneweave/example.git"
+			src.SourceRevision = "main"
+			src.ManifestOverlayPaths = paths
+			return src
+		}
+
+		// Valid relative overlay paths
+		assert.NoError(ValidateStruct(makeSrc([]string{"weave.staging.yaml", "overlays/weave.prod.yaml"})))
+
+		// Rejects path traversal and absolute paths
+		assert.Error(ValidateStruct(makeSrc([]string{"../weave.prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{"/etc/weave.prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{""})))
+
+		// Rejects more than 20 overlay paths
+		tooMany := make([]string, 21)
+		for i := range tooMany {
+			tooMany[i] = "weave.env.yaml"
+		}
+		assert.Error(ValidateStruct(makeSrc(tooMany)))
+	})
 }
 
 func TestReleaseTarget(t *testing.T) {

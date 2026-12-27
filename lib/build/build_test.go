@@ -151,6 +151,42 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		assert.Error(lib.ValidateStruct(&ev))
 	})
 
+	t.Run("ArtifactBuildSucceededCloudEvent with baseManifest and manifestOverlays", func(t *testing.T) {
+		baseYAML := "apiVersion: oneweave.io/v1alpha1\nkind: Service\n"
+		makeEv := func() build.ArtifactBuildSucceededCloudEvent {
+			ev := build.NewArtifactBuildSucceededCloudEvent()
+			ev.Source = "https://oneweave.io/artifact-builder"
+			ev.Subject = buildID
+			ev.Dataschema = "https://oneweave.io/schemas/artifact.build.succeeded.v1"
+			ev.TenantID = "tnt_test"
+			ev.Data.BuildID = buildID
+			ev.Data.ReleaseID = releaseID
+			pullTarget := lib.NewReleaseSourceImagePullTarget()
+			pullTarget.Name = "example-image"
+			pullTarget.BaseURL = "gcr.io/"
+			pullTarget.Namespace = "oneweave/"
+			pullTarget.Tags = []string{"v1.0.0"}
+			ev.Data.ImagePullTargets = []lib.ReleaseImagePullTarget{pullTarget}
+			ev.Data.Manifest = validManifest()
+			ev.Data.BaseManifest = &baseYAML
+			ev.Data.ManifestOverlays = map[string]string{
+				"weave.staging.yaml": "metadata:\n  name: demo-staging\n",
+			}
+			return ev
+		}
+
+		valid := makeEv()
+		assert.NoError(lib.ValidateStruct(&valid))
+
+		badKey := makeEv()
+		badKey.Data.ManifestOverlays = map[string]string{"../escape.yaml": "metadata:\n  name: bad\n"}
+		assert.Error(lib.ValidateStruct(&badKey))
+
+		emptyVal := makeEv()
+		emptyVal.Data.ManifestOverlays = map[string]string{"weave.staging.yaml": ""}
+		assert.Error(lib.ValidateStruct(&emptyVal))
+	})
+
 	t.Run("ArtifactBuildFailedCloudEvent", func(t *testing.T) {
 		ev := build.NewArtifactBuildFailedCloudEvent()
 		ev.Source = "https://oneweave.io/artifact-builder"

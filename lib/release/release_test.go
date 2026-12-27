@@ -245,4 +245,31 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		failed.TenantID = "tnt_test"
 		assert.NoError(lib.ValidateStruct(&failed))
 	})
+
+	t.Run("ArtifactReleasePublishedCloudEvent with baseManifest and manifestOverlays", func(t *testing.T) {
+		baseYAML := "apiVersion: oneweave.io/v1alpha1\nkind: Service\n"
+		makeEv := func() release.ArtifactReleasePublishedCloudEvent {
+			ev := release.NewArtifactReleasePublishedCloudEvent()
+			ev.Source = "https://oneweave.io/artifact-registry"
+			ev.Subject = releaseID
+			ev.Dataschema = "https://oneweave.io/schemas/artifact.release.published.v1"
+			ev.TenantID = "tnt_test"
+			ev.Data.ReleaseID = releaseID
+			ev.Data.ArtifactID = artifactID
+			ev.Data.ReleaseTarget = validReleaseTarget()
+			ev.Data.Manifest = validManifest()
+			ev.Data.BaseManifest = &baseYAML
+			ev.Data.ManifestOverlays = map[string]string{
+				"weave.prod.yaml": "metadata:\n  name: demo-prod\n",
+			}
+			return ev
+		}
+
+		valid := makeEv()
+		assert.NoError(lib.ValidateStruct(&valid))
+
+		badKey := makeEv()
+		badKey.Data.ManifestOverlays = map[string]string{"/abs/weave.prod.yaml": "metadata:\n  name: bad\n"}
+		assert.Error(lib.ValidateStruct(&badKey))
+	})
 }

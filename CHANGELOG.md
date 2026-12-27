@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.14.0](https://github.com/oneweave/event-api/compare/v2.13.0...v2.14.0) (2026-12-27)
+
+
+### Features
+
+* allow git+https protocol in ReleaseSourceRepository ([67ebe81](https://github.com/oneweave/event-api/commit/67ebe81704c8d96f95435486e6ab712fa4f56489))
+* allow git+https protocol in ReleaseSourceRepository ([63d2dea](https://github.com/oneweave/event-api/commit/63d2dead2d4a7ed9eecc3b37df90f380e755c56f))
+* **controller:** add controller.deployment.started.v1 event ([587764b](https://github.com/oneweave/event-api/commit/587764bc5331932826ce426473b99d165bbdc3f1))
+* restrict ReleaseSourceRepository protocol to https and git+https ([b6782a2](https://github.com/oneweave/event-api/commit/b6782a2fe56c3d8b34ee63447f603f3ad911022f))
+
 ## [2.13.0](https://github.com/oneweave/event-api/compare/v2.12.0...v2.13.0) (2026-12-25)
 
 

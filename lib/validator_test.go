@@ -605,16 +605,11 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "valid https URL with public IPv6", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]/oneweave/example.git", expectError: false},
 		{name: "valid https URL with single trailing dot", protocol: "https", url: "https://github.com./oneweave/example.git", expectError: false},
 		{name: "valid https URL with public domain containing internal substring", protocol: "https", url: "https://corp.example.com/oneweave/example.git", expectError: false},
-		{name: "valid ssh URL", protocol: "ssh", url: "ssh://git@github.com/oneweave/example.git", expectError: false},
-		{name: "valid ssh URL with port", protocol: "ssh", url: "ssh://git@github.com:22/oneweave/example.git", expectError: false},
-		{name: "valid SCP-style ssh URL", protocol: "ssh", url: "git@github.com:oneweave/example.git", expectError: false},
-		{name: "valid SCP-style ssh URL with bracketed host and port", protocol: "ssh", url: "git@[github.com:22]:org/repo.git", expectError: false},
-		{name: "valid SCP-style ssh URL with bracketed host and min port", protocol: "ssh", url: "git@[github.com:1]:org/repo.git", expectError: false},
-		{name: "valid SCP-style ssh URL with bracketed host and max port", protocol: "ssh", url: "git@[github.com:65535]:org/repo.git", expectError: false},
-		{name: "valid SCP-style ssh URL with bracketed public IPv4", protocol: "ssh", url: "git@[93.184.216.34]:org/repo.git", expectError: false},
-		{name: "valid SCP-style ssh URL with bracketed public IPv4 and port", protocol: "ssh", url: "git@[93.184.216.34:2222]:org/repo.git", expectError: false},
-		{name: "valid SCP-style ssh URL with public IPv6", protocol: "ssh", url: "git@[2606:2800:220:1:248:1893:25c8:1946]:oneweave/example.git", expectError: false},
-		{name: "valid git URL", protocol: "git", url: "git://github.com/oneweave/example.git", expectError: false},
+
+		// Disallowed protocols (ssh and git are not permitted)
+		{name: "disallowed ssh protocol with ssh URL", protocol: "ssh", url: "ssh://git@github.com/oneweave/example.git", expectError: true},
+		{name: "disallowed ssh protocol with SCP-style URL", protocol: "ssh", url: "git@github.com:oneweave/example.git", expectError: true},
+		{name: "disallowed git protocol with git URL", protocol: "git", url: "git://github.com/oneweave/example.git", expectError: true},
 
 		// Scheme mismatches & disallowed schemes
 		{name: "https protocol with file scheme", protocol: "https", url: "file:///tmp/canary-local-repo", expectError: true},
@@ -624,6 +619,7 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "https protocol with ext helper", protocol: "https", url: "ext::sh -c id", expectError: true},
 		{name: "https protocol with opaque URL", protocol: "https", url: "https:github.com/oneweave/example.git", expectError: true},
 		{name: "https protocol with empty host", protocol: "https", url: "https:///oneweave/example.git", expectError: true},
+		{name: "git+https protocol with git+https scheme", protocol: "git+https", url: "git+https://github.com/oneweave/example.git", expectError: true},
 		{name: "git+https protocol with http scheme", protocol: "git+https", url: "http://github.com/oneweave/example.git", expectError: true},
 		{name: "git+https protocol with ssh scheme", protocol: "git+https", url: "ssh://git@github.com/oneweave/example.git", expectError: true},
 		{name: "git+https protocol with private IP", protocol: "git+https", url: "https://127.0.0.1/oneweave/example.git", expectError: true},

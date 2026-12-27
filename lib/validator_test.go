@@ -931,6 +931,27 @@ func TestSafeRelPathBypassRegression(t *testing.T) {
 	})
 }
 
+func TestIsSafeOverlayPath(t *testing.T) {
+	assert := a.New(t)
+
+	// Dots in filenames must remain allowed
+	assert.True(IsSafeOverlayPath("weave.staging.yaml"))
+	assert.True(IsSafeOverlayPath("overlays/weave.prod.yaml"))
+	assert.True(IsSafeOverlayPath("config/env.us-east-1.yaml"))
+
+	// MongoDB-sensitive characters ('$' and NUL) must be rejected
+	assert.False(IsSafeOverlayPath("$overlay.yaml"))
+	assert.False(IsSafeOverlayPath("overlays/$prod.yaml"))
+	assert.False(IsSafeOverlayPath("weave.$prod.yaml"))
+	assert.False(IsSafeOverlayPath("weave.staging\x00.yaml"))
+
+	// Standard safe_relpath rejections still apply
+	assert.False(IsSafeOverlayPath(""))
+	assert.False(IsSafeOverlayPath("../weave.prod.yaml"))
+	assert.False(IsSafeOverlayPath("/etc/weave.prod.yaml"))
+	assert.False(IsSafeOverlayPath(`overlays\weave.prod.yaml`))
+}
+
 func TestParseSemVer(t *testing.T) {
 	valid := []struct {
 		input      string

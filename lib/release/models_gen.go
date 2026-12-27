@@ -303,6 +303,8 @@ type ArtifactReleasePublishedData struct {
 	ArtifactReleaseBaseData `json:",inline" yaml:",inline"`
 	ReleaseTarget           lib.ReleaseTarget  `json:"releaseTarget" bson:"release_target" validate:"required"`
 	Manifest                lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+	BaseManifest            *string            `json:"baseManifest,omitempty" bson:"base_manifest,omitempty" validate:"omitnil,min=1,max=1048576"`
+	ManifestOverlays        map[string]string  `json:"manifestOverlays,omitempty" bson:"manifest_overlays,omitempty" validate:"omitempty,max=20,dive,keys,safe_overlay_path,endkeys,min=1,max=65536"`
 }
 
 func NewArtifactReleasePublishedData() ArtifactReleasePublishedData {

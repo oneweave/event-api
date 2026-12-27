@@ -65,6 +65,7 @@ func init() {
 	_ = defaultValidator.RegisterValidation("dep_version", ValidateDependencyVersion)
 	_ = defaultValidator.RegisterValidation("http_method", ValidateHTTPMethod)
 	_ = defaultValidator.RegisterValidation("safe_relpath", ValidateSafeRelPath)
+	_ = defaultValidator.RegisterValidation("safe_overlay_path", ValidateSafeOverlayPath)
 	_ = defaultValidator.RegisterValidation("safe_gitref", ValidateSafeGitRef)
 	_ = defaultValidator.RegisterValidation("git_sha", ValidateGitSHA)
 	defaultValidator.RegisterStructValidation(validateEnvelope, Envelope{})
@@ -296,6 +297,22 @@ func IsSafeRelPath(s string) bool {
 // ValidateSafeRelPath validates that a path is a safe repository-relative path.
 func ValidateSafeRelPath(fl validator.FieldLevel) bool {
 	return IsSafeRelPath(fl.Field().String())
+}
+
+// IsSafeOverlayPath reports whether s is a safe repository-relative overlay path
+// that is also safe to use as a MongoDB/BSON map key. It enforces all IsSafeRelPath
+// checks (including rejecting NUL bytes) and additionally rejects '$' while allowing
+// '.' for filenames such as "weave.staging.yaml".
+func IsSafeOverlayPath(s string) bool {
+	if !IsSafeRelPath(s) {
+		return false
+	}
+	return !strings.ContainsRune(s, '$')
+}
+
+// ValidateSafeOverlayPath validates that a path is a safe repository-relative overlay path.
+func ValidateSafeOverlayPath(fl validator.FieldLevel) bool {
+	return IsSafeOverlayPath(fl.Field().String())
 }
 
 // ValidateGitSHA validates that a string is a 40-char (SHA-1) or 64-char (SHA-256)

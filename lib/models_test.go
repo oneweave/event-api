@@ -1,6 +1,8 @@
 package lib
 
 import (
+	"encoding/json"
+	"fmt"
 	"testing"
 
 	a "github.com/stretchr/testify/assert"
@@ -253,6 +255,57 @@ func TestReleaseSource(t *testing.T) {
 			{Name: ""},
 		}
 		assert.Error(ValidateStruct(&src))
+	})
+
+	t.Run("manifestOverlayPaths validation", func(t *testing.T) {
+		assert := a.New(t)
+
+		makeSrc := func(paths []string) ReleaseSource {
+			src := NewReleaseSource()
+			src.Repository.URL = "https://github.com/oneweave/example.git"
+			src.SourceRevision = "main"
+			src.ManifestOverlayPaths = paths
+			return src
+		}
+
+		// Valid relative overlay paths with dots in filenames
+		assert.NoError(ValidateStruct(makeSrc([]string{"weave.staging.yaml", "overlays/weave.prod.yaml"})))
+
+		// Exactly 20 unique overlay paths are accepted
+		exactTwenty := make([]string, 20)
+		for i := range exactTwenty {
+			exactTwenty[i] = fmt.Sprintf("overlays/weave.env%d.yaml", i)
+		}
+		assert.NoError(ValidateStruct(makeSrc(exactTwenty)))
+
+		// Rejects 21 unique overlay paths
+		tooMany := append(append([]string(nil), exactTwenty...), "overlays/weave.env20.yaml")
+		assert.Error(ValidateStruct(makeSrc(tooMany)))
+
+		// Rejects duplicate overlay paths
+		assert.Error(ValidateStruct(makeSrc([]string{"weave.staging.yaml", "weave.staging.yaml"})))
+
+		// Rejects path traversal, absolute paths, and empty entries
+		assert.Error(ValidateStruct(makeSrc([]string{"../weave.prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{"/etc/weave.prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{""})))
+
+		// Rejects MongoDB-sensitive characters ('$' and NUL)
+		assert.Error(ValidateStruct(makeSrc([]string{"$overlay.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{"overlays/$prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{"weave.$prod.yaml"})))
+		assert.Error(ValidateStruct(makeSrc([]string{"weave.prod\x00.yaml"})))
+
+		// JSON omitempty round-trip when ManifestOverlayPaths is unset
+		unset := makeSrc(nil)
+		assert.NoError(ValidateStruct(&unset))
+		raw, err := json.Marshal(unset)
+		require.NoError(t, err)
+		assert.NotContains(string(raw), "manifestOverlayPaths")
+		var decoded ReleaseSource
+		require.NoError(t, json.Unmarshal(raw, &decoded))
+		assert.Nil(decoded.ManifestOverlayPaths)
+		assert.NoError(ValidateStruct(&decoded))
 	})
 }
 

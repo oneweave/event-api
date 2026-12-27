@@ -1383,6 +1383,37 @@ components:
           $ref: "#/components/schemas/ReleaseTarget"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
+        baseManifest:
+          type: string
+          description: >-
+            Raw base weave.yaml manifest document captured at build time
+            (maximum 1 MiB). Used as the immutable base when merging a selected
+            overlay at deploy time.
+          nullable: true
+          minLength: 1
+          maxLength: 1048576
+          x-go-pointer: true
+          x-go-omitempty: true
+          x-go-validate-override: "omitnil,min=1,max=1048576"
+        manifestOverlays:
+          type: object
+          description: >-
+            Map of repository-relative overlay filenames to raw YAML overlay
+            documents (up to 20 overlays, each up to 64 KiB). Each entry is an
+            independent per-environment overlay merged on top of baseManifest at
+            deploy time rather than an ordered layer stack, so map key ordering
+            is not semantically significant.
+          maxProperties: 20
+          propertyNames:
+            minLength: 1
+            pattern: "^[^/\\\\$][^\\\\$]*$"
+          x-go-pointer: false
+          x-go-omitempty: true
+          x-go-validate-override: "omitempty,max=20,dive,keys,safe_overlay_path,endkeys,min=1,max=65536"
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 65536
 
     ArtifactReleaseDeprecatedData:
       x-go-package: release
@@ -1424,6 +1455,21 @@ components:
           pattern: "^[^/\\\\][^\\\\]*$"
           x-go-validate: safe_relpath
           x-go-default: weave.yaml
+        manifestOverlayPaths:
+          type: array
+          description: >-
+            Optional repository-relative paths to independent per-environment
+            YAML overlay files (e.g. weave.staging.yaml). Each overlay is merged
+            independently on top of the base manifest at deploy time rather than
+            applied as an ordered stack; paths must be unique.
+          maxItems: 20
+          uniqueItems: true
+          x-go-validate-override: "omitempty,max=20,unique,dive,safe_overlay_path"
+          items:
+            type: string
+            minLength: 1
+            pattern: "^[^/\\\\$][^\\\\$]*$"
+            x-go-validate: safe_overlay_path
         dockerContextPath:
           type: string
           nullable: true
@@ -1623,6 +1669,37 @@ components:
             $ref: "#/components/schemas/ReleaseImagePullTarget"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
+        baseManifest:
+          type: string
+          description: >-
+            Raw base weave.yaml manifest document captured at build time
+            (maximum 1 MiB). Used as the immutable base when merging a selected
+            overlay at deploy time.
+          nullable: true
+          minLength: 1
+          maxLength: 1048576
+          x-go-pointer: true
+          x-go-omitempty: true
+          x-go-validate-override: "omitnil,min=1,max=1048576"
+        manifestOverlays:
+          type: object
+          description: >-
+            Map of repository-relative overlay filenames to raw YAML overlay
+            documents (up to 20 overlays, each up to 64 KiB). Each entry is an
+            independent per-environment overlay merged on top of baseManifest at
+            deploy time rather than an ordered layer stack, so map key ordering
+            is not semantically significant.
+          maxProperties: 20
+          propertyNames:
+            minLength: 1
+            pattern: "^[^/\\\\$][^\\\\$]*$"
+          x-go-pointer: false
+          x-go-omitempty: true
+          x-go-validate-override: "omitempty,max=20,dive,keys,safe_overlay_path,endkeys,min=1,max=65536"
+          additionalProperties:
+            type: string
+            minLength: 1
+            maxLength: 65536
 
     ArtifactBuildFailedData:
       x-go-package: build

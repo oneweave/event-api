@@ -3,13 +3,14 @@
 package lib
 
 type ReleaseSource struct {
-	Repository        ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
-	SourceRevisionRef *string                 `json:"sourceRevisionRef,omitempty" bson:"source_revision_ref,omitempty" validate:"omitnil,safe_gitref"`
-	SourceRevision    string                  `json:"sourceRevision" bson:"source_revision" validate:"required,safe_gitref"`
-	ManifestFilePath  *string                 `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitnil,safe_relpath"`
-	DockerContextPath *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitnil,safe_relpath"`
-	DockerfilePath    *string                 `json:"dockerfilePath,omitempty" bson:"dockerfile_path,omitempty" validate:"omitnil,safe_relpath"`
-	BuildArgs         []ReleaseSourceBuildArg `json:"buildArgs,omitempty" bson:"build_args,omitempty" validate:"omitempty,dive"`
+	Repository           ReleaseSourceRepository `json:"repository" bson:"repository" validate:"required"`
+	SourceRevisionRef    *string                 `json:"sourceRevisionRef,omitempty" bson:"source_revision_ref,omitempty" validate:"omitnil,safe_gitref"`
+	SourceRevision       string                  `json:"sourceRevision" bson:"source_revision" validate:"required,safe_gitref"`
+	ManifestFilePath     *string                 `json:"manifestFilePath,omitempty" bson:"manifest_file_path,omitempty" validate:"omitnil,safe_relpath"`
+	ManifestOverlayPaths []string                `json:"manifestOverlayPaths,omitempty" bson:"manifest_overlay_paths,omitempty" validate:"omitempty,max=20,unique,dive,safe_overlay_path"`
+	DockerContextPath    *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitnil,safe_relpath"`
+	DockerfilePath       *string                 `json:"dockerfilePath,omitempty" bson:"dockerfile_path,omitempty" validate:"omitnil,safe_relpath"`
+	BuildArgs            []ReleaseSourceBuildArg `json:"buildArgs,omitempty" bson:"build_args,omitempty" validate:"omitempty,dive"`
 }
 
 func NewReleaseSource() ReleaseSource {

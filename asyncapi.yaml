@@ -1455,12 +1455,12 @@ components:
           enum: [git]
         protocol:
           type: string
-          enum: [https, ssh, git]
+          enum: [https, git+https]
           x-go-default: https
         url:
           type: string
           minLength: 1
-          pattern: "^((https|ssh|git)://[^\\s]+|[^-\\s:@/]+@(\\[[^\\s\\]]+\\]|[^\\s:/@]+):[^\\s]+)$"
+          pattern: "^https://[^\\s]+$"
         credentialRef:
           type: string
           nullable: true

@@ -26,7 +26,7 @@ func NewReleaseSource() ReleaseSource {
 
 type ReleaseSourceRepository struct {
 	Kind          string  `json:"kind" bson:"kind" validate:"required,eq=git"`
-	Protocol      string  `json:"protocol" bson:"protocol" validate:"required,oneof=https ssh git"`
+	Protocol      string  `json:"protocol" bson:"protocol" validate:"required,oneof=https git+https"`
 	URL           string  `json:"url" bson:"url" validate:"required"`
 	CredentialRef *string `json:"credentialRef,omitempty" bson:"credential_ref,omitempty"`
 }

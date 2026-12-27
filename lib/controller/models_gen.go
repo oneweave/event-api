@@ -10,6 +10,7 @@ const (
 	Prefix = "ctl"
 
 	ControllerDeploymentRequestedV1Type    = "controller.deployment.requested.v1"
+	ControllerDeploymentStartedV1Type      = "controller.deployment.started.v1"
 	ControllerDeploymentSucceededV1Type    = "controller.deployment.succeeded.v1"
 	ControllerDeploymentFailedV1Type       = "controller.deployment.failed.v1"
 	ControllerDeploymentRetiredV1Type      = "controller.deployment.retired.v1"
@@ -54,6 +55,20 @@ func NewControllerDeploymentRequestedCloudEvent() ControllerDeploymentRequestedC
 		Envelope: lib.NewEnvelope(),
 		Type:     ControllerDeploymentRequestedV1Type,
 		Data:     NewControllerDeploymentRequestedData(),
+	}
+}
+
+type ControllerDeploymentStartedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                          `json:"type" bson:"type" validate:"required,eq=controller.deployment.started.v1"`
+	Data         ControllerDeploymentStartedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewControllerDeploymentStartedCloudEvent() ControllerDeploymentStartedCloudEvent {
+	return ControllerDeploymentStartedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentStartedV1Type,
+		Data:     NewControllerDeploymentStartedData(),
 	}
 }
 
@@ -123,6 +138,19 @@ type ControllerDeploymentRequestedData struct {
 
 func NewControllerDeploymentRequestedData() ControllerDeploymentRequestedData {
 	return ControllerDeploymentRequestedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		Manifest:                     lib.NewPluginManifest(),
+	}
+}
+
+type ControllerDeploymentStartedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string             `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+	Manifest                     lib.PluginManifest `json:"manifest" bson:"manifest" validate:"required"`
+}
+
+func NewControllerDeploymentStartedData() ControllerDeploymentStartedData {
+	return ControllerDeploymentStartedData{
 		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
 		Manifest:                     lib.NewPluginManifest(),
 	}

@@ -34,6 +34,7 @@ var canonicalEventDataSchemas = map[string]string{
 
 	// Controller events
 	"controller.deployment.requested.v1": DefaultDataSchemaPrefix + "controller.deployment.requested.v1",
+	"controller.deployment.started.v1":   DefaultDataSchemaPrefix + "controller.deployment.started.v1",
 	"controller.deployment.succeeded.v1": DefaultDataSchemaPrefix + "controller.deployment.succeeded.v1",
 	"controller.deployment.failed.v1":    DefaultDataSchemaPrefix + "controller.deployment.failed.v1",
 	"controller.deployment.retired.v1":   DefaultDataSchemaPrefix + "controller.deployment.retired.v1",

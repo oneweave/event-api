@@ -454,6 +454,7 @@ func registeredSchemas() map[string]reflect.Type {
 
 		// CloudEvent Envelopes - Controller
 		"ControllerDeploymentRequestedCloudEvent": reflect.TypeOf(controller.ControllerDeploymentRequestedCloudEvent{}),
+		"ControllerDeploymentStartedCloudEvent":   reflect.TypeOf(controller.ControllerDeploymentStartedCloudEvent{}),
 		"ControllerDeploymentSucceededCloudEvent": reflect.TypeOf(controller.ControllerDeploymentSucceededCloudEvent{}),
 		"ControllerDeploymentFailedCloudEvent":    reflect.TypeOf(controller.ControllerDeploymentFailedCloudEvent{}),
 		"ControllerDeploymentRetiredCloudEvent":   reflect.TypeOf(controller.ControllerDeploymentRetiredCloudEvent{}),
@@ -534,6 +535,7 @@ func registeredSchemas() map[string]reflect.Type {
 		// Data Payloads - Controller
 		"ControllerDeploymentBaseData":      reflect.TypeOf(controller.ControllerDeploymentBaseData{}),
 		"ControllerDeploymentRequestedData": reflect.TypeOf(controller.ControllerDeploymentRequestedData{}),
+		"ControllerDeploymentStartedData":   reflect.TypeOf(controller.ControllerDeploymentStartedData{}),
 		"ControllerDeploymentSucceededData": reflect.TypeOf(controller.ControllerDeploymentSucceededData{}),
 		"ControllerDeploymentFailedData":    reflect.TypeOf(controller.ControllerDeploymentFailedData{}),
 		"ControllerDeploymentRetiredData":   reflect.TypeOf(controller.ControllerDeploymentRetiredData{}),
@@ -1160,6 +1162,10 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	ctlReqData := controller.NewControllerDeploymentRequestedData()
 	ctlReqData.Manifest = manifest
 
+	ctlStartData := controller.NewControllerDeploymentStartedData()
+	ctlStartData.ControllerID = ctlID
+	ctlStartData.Manifest = manifest
+
 	ctlSuccData := controller.NewControllerDeploymentSucceededData()
 	ctlSuccData.ControllerID = ctlID
 	ctlSuccData.Tags = []string{"v1"}
@@ -1189,6 +1195,13 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	ctlReqEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.requested.v1"
 	ctlReqEv.TenantID = tenantID
 	ctlReqEv.Data = ctlReqData
+
+	ctlStartEv := controller.NewControllerDeploymentStartedCloudEvent()
+	ctlStartEv.Source = "https://oneweave.io/service-controller"
+	ctlStartEv.Subject = ctlID
+	ctlStartEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.started.v1"
+	ctlStartEv.TenantID = tenantID
+	ctlStartEv.Data = ctlStartData
 
 	ctlSuccEv := controller.NewControllerDeploymentSucceededCloudEvent()
 	ctlSuccEv.Source = "https://oneweave.io/service-controller"
@@ -1475,6 +1488,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 
 		// CloudEvent Envelopes - Controller
 		"ControllerDeploymentRequestedCloudEvent": ctlReqEv,
+		"ControllerDeploymentStartedCloudEvent":   ctlStartEv,
 		"ControllerDeploymentSucceededCloudEvent": ctlSuccEv,
 		"ControllerDeploymentFailedCloudEvent":    ctlFailEv,
 		"ControllerDeploymentRetiredCloudEvent":   ctlRetEv,
@@ -1555,6 +1569,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		// Data Payloads - Controller
 		"ControllerDeploymentBaseData":      ctlBase,
 		"ControllerDeploymentRequestedData": ctlReqData,
+		"ControllerDeploymentStartedData":   ctlStartData,
 		"ControllerDeploymentSucceededData": ctlSuccData,
 		"ControllerDeploymentFailedData":    ctlFailData,
 		"ControllerDeploymentRetiredData":   ctlRetData,

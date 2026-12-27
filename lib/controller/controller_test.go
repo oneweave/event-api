@@ -43,6 +43,23 @@ func TestControllerEvents_ConstructorsAndValidation(t *testing.T) {
 		assert.NoError(lib.ValidateStruct(&ev))
 	})
 
+	t.Run("ControllerDeploymentStartedCloudEvent initializes nested Data defaults", func(t *testing.T) {
+		ev := controller.NewControllerDeploymentStartedCloudEvent()
+		assert.Equal("oneweave/v1alpha", ev.Data.Manifest.APIVersion, "Data.Manifest must be initialized via NewPluginManifest")
+
+		ev.Source = "https://oneweave.io/service-controller"
+		ev.Subject = ctlID
+		ev.Dataschema = "https://oneweave.io/schemas/controller.deployment.started.v1"
+		ev.TenantID = "tnt_test"
+		ev.Data.ControllerID = ctlID
+		ev.Data.Manifest = validManifest()
+
+		assert.NoError(lib.ValidateStruct(&ev))
+
+		ev.Data.ControllerID = "invalid"
+		assert.Error(lib.ValidateStruct(&ev))
+	})
+
 	t.Run("ControllerDeploymentSucceededCloudEvent initializes nested Data defaults", func(t *testing.T) {
 		ev := controller.NewControllerDeploymentSucceededCloudEvent()
 		assert.Equal("oneweave/v1alpha", ev.Data.Manifest.APIVersion, "Data.Manifest must be initialized via NewPluginManifest")

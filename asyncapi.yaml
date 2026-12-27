@@ -154,6 +154,13 @@ channels:
     messages:
       ControllerDeploymentRequestedV1:
         $ref: "#/components/messages/ControllerDeploymentRequestedV1"
+  controller.deployment.started.v1:
+    address: controller.deployment.started.v1
+    summary: Controller deployment execution has started.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentStartedV1:
+        $ref: "#/components/messages/ControllerDeploymentStartedV1"
   controller.deployment.succeeded.v1:
     address: controller.deployment.succeeded.v1
     summary: Controller deployment succeeded.
@@ -521,6 +528,13 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/ControllerDeploymentRequestedCloudEvent"
+    ControllerDeploymentStartedV1:
+      name: ControllerDeploymentStartedV1
+      title: controller.deployment.started.v1
+      summary: Controller deployment execution has started.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentStartedCloudEvent"
     ControllerDeploymentSucceededV1:
       name: ControllerDeploymentSucceededV1
       title: controller.deployment.succeeded.v1
@@ -1031,6 +1045,18 @@ components:
           enum: [controller.deployment.requested.v1]
         data:
           $ref: "#/components/schemas/ControllerDeploymentRequestedData"
+
+    ControllerDeploymentStartedCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.started.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentStartedData"
 
     ControllerDeploymentSucceededCloudEvent:
       x-go-package: controller
@@ -1707,6 +1733,19 @@ components:
       required:
         - manifest
       properties:
+        manifest:
+          $ref: "#/components/schemas/PluginManifest"
+
+    ControllerDeploymentStartedData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData]
+      type: object
+      required:
+        - controllerId
+        - manifest
+      properties:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
         manifest:
           $ref: "#/components/schemas/PluginManifest"
 

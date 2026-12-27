@@ -598,6 +598,8 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 	}{
 		// Valid URLs
 		{name: "valid https URL", protocol: "https", url: "https://github.com/oneweave/example.git", expectError: false},
+		{name: "valid git+https URL", protocol: "git+https", url: "https://github.com/oneweave/example.git", expectError: false},
+		{name: "valid git+https self-hosted URL", protocol: "git+https", url: "https://gitlab.example.com/oneweave/example.git", expectError: false},
 		{name: "valid https URL with port", protocol: "https", url: "https://git.example.com:8443/oneweave/example.git", expectError: false},
 		{name: "valid https URL with public IPv4", protocol: "https", url: "https://93.184.216.34/oneweave/example.git", expectError: false},
 		{name: "valid https URL with public IPv6", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]/oneweave/example.git", expectError: false},
@@ -622,6 +624,10 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 		{name: "https protocol with ext helper", protocol: "https", url: "ext::sh -c id", expectError: true},
 		{name: "https protocol with opaque URL", protocol: "https", url: "https:github.com/oneweave/example.git", expectError: true},
 		{name: "https protocol with empty host", protocol: "https", url: "https:///oneweave/example.git", expectError: true},
+		{name: "git+https protocol with http scheme", protocol: "git+https", url: "http://github.com/oneweave/example.git", expectError: true},
+		{name: "git+https protocol with ssh scheme", protocol: "git+https", url: "ssh://git@github.com/oneweave/example.git", expectError: true},
+		{name: "git+https protocol with private IP", protocol: "git+https", url: "https://127.0.0.1/oneweave/example.git", expectError: true},
+		{name: "git+https protocol with credentials", protocol: "git+https", url: "https://user:pass@github.com/oneweave/example.git", expectError: true},
 		{name: "ssh protocol with file scheme", protocol: "ssh", url: "file:///tmp/canary-local-repo", expectError: true},
 		{name: "ssh protocol with https scheme", protocol: "ssh", url: "https://github.com/oneweave/example.git", expectError: true},
 		{name: "ssh protocol with ext helper", protocol: "ssh", url: "ext::sh -c id", expectError: true},

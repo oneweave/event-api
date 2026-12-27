@@ -1429,7 +1429,7 @@ components:
           enum: [git]
         protocol:
           type: string
-          enum: [https, ssh, git]
+          enum: [https, git+https, ssh, git]
           x-go-default: https
         url:
           type: string

@@ -364,12 +364,24 @@ func isSafeRepoURL(protocol, rawURL string) bool {
 	}
 
 	switch protocol {
-	case "https", "git":
+	case "https", "git+https":
 		u, err := url.Parse(rawURL)
 		if err != nil {
 			return false
 		}
-		if u.Scheme != protocol || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
+		if u.Scheme != "https" || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
+			return false
+		}
+		if u.User != nil {
+			return false
+		}
+		return isSafeRepoHost(u.Hostname())
+	case "git":
+		u, err := url.Parse(rawURL)
+		if err != nil {
+			return false
+		}
+		if u.Scheme != "git" || u.Host == "" || u.Hostname() == "" || u.Opaque != "" {
 			return false
 		}
 		if u.User != nil {

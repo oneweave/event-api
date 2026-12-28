@@ -1507,6 +1507,7 @@ components:
           type: string
           minLength: 1
           pattern: "^https://[^\\s]+$"
+          description: "Public HTTPS Git repository URL using the default HTTPS port 443 (omitted port or explicit :443)."
         credentialRef:
           type: string
           nullable: true

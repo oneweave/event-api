@@ -870,6 +870,12 @@ func TestReleaseSourceValidation(t *testing.T) {
 		{name: "dotdot in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/../../main") }, expectError: true},
 		{name: "reflog syntax in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/main@{0}") }, expectError: true},
 		{name: "whitespace in sourceRevisionRef", mutate: func(s *ReleaseSource) { s.SourceRevisionRef = strPtr("refs/heads/my branch") }, expectError: true},
+		{name: "nil buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = nil }, expectError: false},
+		{name: "auto buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = strPtr("auto") }, expectError: false},
+		{name: "docker buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = strPtr("docker") }, expectError: false},
+		{name: "buildpacks buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = strPtr("buildpacks") }, expectError: false},
+		{name: "invalid buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = strPtr("kaniko") }, expectError: true},
+		{name: "empty buildStrategy", mutate: func(s *ReleaseSource) { s.BuildStrategy = strPtr("") }, expectError: true},
 	}
 
 	for _, tc := range tests {

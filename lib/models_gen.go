@@ -10,6 +10,7 @@ type ReleaseSource struct {
 	ManifestOverlayPaths []string                `json:"manifestOverlayPaths,omitempty" bson:"manifest_overlay_paths,omitempty" validate:"omitempty,max=20,unique,dive,safe_overlay_path"`
 	DockerContextPath    *string                 `json:"dockerContextPath,omitempty" bson:"docker_context_path,omitempty" validate:"omitnil,safe_relpath"`
 	DockerfilePath       *string                 `json:"dockerfilePath,omitempty" bson:"dockerfile_path,omitempty" validate:"omitnil,safe_relpath"`
+	BuildStrategy        *string                 `json:"buildStrategy,omitempty" bson:"build_strategy,omitempty" validate:"omitnil,oneof=auto docker buildpacks"`
 	BuildArgs            []ReleaseSourceBuildArg `json:"buildArgs,omitempty" bson:"build_args,omitempty" validate:"omitempty,dive"`
 }
 
@@ -17,11 +18,13 @@ func NewReleaseSource() ReleaseSource {
 	manifestFilePathDefault := "weave.yaml"
 	dockerContextPathDefault := "."
 	dockerfilePathDefault := "Dockerfile"
+	buildStrategyDefault := "auto"
 	return ReleaseSource{
 		Repository:        NewReleaseSourceRepository(),
 		ManifestFilePath:  &manifestFilePathDefault,
 		DockerContextPath: &dockerContextPathDefault,
 		DockerfilePath:    &dockerfilePathDefault,
+		BuildStrategy:     &buildStrategyDefault,
 	}
 }
 

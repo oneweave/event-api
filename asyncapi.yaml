@@ -1484,6 +1484,16 @@ components:
           pattern: "^[^/\\\\][^\\\\]*$"
           x-go-validate: safe_relpath
           x-go-default: Dockerfile
+        buildStrategy:
+          type: string
+          nullable: true
+          enum: [auto, docker, buildpacks]
+          default: auto
+          x-go-default: auto
+          description: >-
+            Container build strategy for the release source. Defaults to auto,
+            which uses Docker when a Dockerfile is present and falls back to
+            Google Cloud Buildpacks otherwise.
         buildArgs:
           type: array
           items:

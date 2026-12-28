@@ -172,6 +172,19 @@
             "string",
             "null"
           ]
+        },
+        "buildStrategy": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "auto",
+            "docker",
+            "buildpacks",
+            null
+          ],
+          "default": "auto"
         }
       },
       "patternProperties": {

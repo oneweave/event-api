@@ -1,5 +1,19 @@
 # Changelog
 
+## [2.16.0](https://github.com/oneweave/event-api/compare/v2.15.0...v2.16.0) (2026-12-28)
+
+
+### Features
+
+* add optional buildStrategy to ReleaseSource schema ([#92](https://github.com/oneweave/event-api/issues/92)) ([85dc2b6](https://github.com/oneweave/event-api/commit/85dc2b64fcbd447da8f511c8d51b8ffbc167fa7f))
+* **release-source:** add optional buildStrategy enum ([a8f087f](https://github.com/oneweave/event-api/commit/a8f087f13410c60b2401ae2abfda92e3d77ae700))
+
+
+### Bug Fixes
+
+* **validator:** enforce default HTTPS port 443 in isSafeRepoURL ([ddd3169](https://github.com/oneweave/event-api/commit/ddd3169820825f24522ac0bc7eb2e784613e1b6d))
+* **validator:** enforce default HTTPS port 443 in isSafeRepoURL ([#93](https://github.com/oneweave/event-api/issues/93)) ([6e9aa37](https://github.com/oneweave/event-api/commit/6e9aa37620228e4e6613c40eb7e89dc9c2e465a7))
+
 ## [2.15.0](https://github.com/oneweave/event-api/compare/v2.14.0...v2.15.0) (2026-12-27)
 
 

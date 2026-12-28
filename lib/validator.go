@@ -3,6 +3,7 @@ package lib
 import (
 	"fmt"
 	"log"
+	"net"
 	"net/netip"
 	"net/url"
 	"path"
@@ -391,11 +392,26 @@ func isSafeRepoURL(protocol, rawURL string) bool {
 		if u.User != nil {
 			return false
 		}
+		if !hasAllowedHTTPSPort(u.Host) {
+			return false
+		}
 		return isSafeRepoHost(u.Hostname())
 	default:
 		// Unknown protocol is rejected by the oneof tag.
 		return true
 	}
+}
+
+func hasAllowedHTTPSPort(host string) bool {
+	// Bare IPv6 literals like "[2001:db8::1]" have colons inside brackets and no port.
+	if !strings.Contains(host, ":") || strings.HasSuffix(host, "]") {
+		return true
+	}
+	_, port, err := net.SplitHostPort(host)
+	if err != nil {
+		return false
+	}
+	return port == "443"
 }
 
 func isSafeRepoHost(host string) bool {

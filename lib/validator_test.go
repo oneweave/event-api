@@ -598,13 +598,22 @@ func TestReleaseSourceRepositoryValidation(t *testing.T) {
 	}{
 		// Valid URLs
 		{name: "valid https URL", protocol: "https", url: "https://github.com/oneweave/example.git", expectError: false},
+		{name: "valid https URL with explicit port 443", protocol: "https", url: "https://git.example.com:443/oneweave/example.git", expectError: false},
 		{name: "valid git+https URL", protocol: "git+https", url: "https://github.com/oneweave/example.git", expectError: false},
+		{name: "valid git+https URL with explicit port 443", protocol: "git+https", url: "https://git.example.com:443/oneweave/example.git", expectError: false},
 		{name: "valid git+https self-hosted URL", protocol: "git+https", url: "https://gitlab.example.com/oneweave/example.git", expectError: false},
-		{name: "valid https URL with port", protocol: "https", url: "https://git.example.com:8443/oneweave/example.git", expectError: false},
 		{name: "valid https URL with public IPv4", protocol: "https", url: "https://93.184.216.34/oneweave/example.git", expectError: false},
 		{name: "valid https URL with public IPv6", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]/oneweave/example.git", expectError: false},
+		{name: "valid https URL with public IPv6 and explicit port 443", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]:443/oneweave/example.git", expectError: false},
 		{name: "valid https URL with single trailing dot", protocol: "https", url: "https://github.com./oneweave/example.git", expectError: false},
 		{name: "valid https URL with public domain containing internal substring", protocol: "https", url: "https://corp.example.com/oneweave/example.git", expectError: false},
+
+		// Disallowed HTTPS ports (only omitted port or explicit :443 is allowed)
+		{name: "https URL with custom port 8443", protocol: "https", url: "https://git.example.com:8443/oneweave/example.git", expectError: true},
+		{name: "https URL with port 80", protocol: "https", url: "https://git.example.com:80/oneweave/example.git", expectError: true},
+		{name: "git+https URL with custom port 8443", protocol: "git+https", url: "https://git.example.com:8443/oneweave/example.git", expectError: true},
+		{name: "https URL with public IPv6 and custom port 8443", protocol: "https", url: "https://[2606:2800:220:1:248:1893:25c8:1946]:8443/oneweave/example.git", expectError: true},
+		{name: "https URL with empty port", protocol: "https", url: "https://git.example.com:/oneweave/example.git", expectError: true},
 
 		// Disallowed protocols (ssh and git are not permitted)
 		{name: "disallowed ssh protocol with ssh URL", protocol: "ssh", url: "ssh://git@github.com/oneweave/example.git", expectError: true},

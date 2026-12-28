@@ -131,8 +131,7 @@
               "type": "string",
               "enum": [
                 "https",
-                "ssh",
-                "git"
+                "git+https"
               ]
             },
             "url": {

@@ -449,18 +449,26 @@ func registeredSchemas() map[string]reflect.Type {
 		"ArtifactBuildFailedCloudEvent":    reflect.TypeOf(build.ArtifactBuildFailedCloudEvent{}),
 
 		// CloudEvent Envelopes - Broker
-		"BrokerUpdateRequestedCloudEvent": reflect.TypeOf(broker.BrokerUpdateRequestedCloudEvent{}),
-		"BrokerUpdateSucceededCloudEvent": reflect.TypeOf(broker.BrokerUpdateSucceededCloudEvent{}),
-		"BrokerUpdateFailedCloudEvent":    reflect.TypeOf(broker.BrokerUpdateFailedCloudEvent{}),
-		"BrokerUpdateRejectedCloudEvent":  reflect.TypeOf(broker.BrokerUpdateRejectedCloudEvent{}),
+		"BrokerUpdateRequestedCloudEvent":  reflect.TypeOf(broker.BrokerUpdateRequestedCloudEvent{}),
+		"BrokerUpdateSucceededCloudEvent":  reflect.TypeOf(broker.BrokerUpdateSucceededCloudEvent{}),
+		"BrokerUpdateFailedCloudEvent":     reflect.TypeOf(broker.BrokerUpdateFailedCloudEvent{}),
+		"BrokerUpdateRejectedCloudEvent":   reflect.TypeOf(broker.BrokerUpdateRejectedCloudEvent{}),
+		"BrokerRemovalRequestedCloudEvent": reflect.TypeOf(broker.BrokerRemovalRequestedCloudEvent{}),
+		"BrokerRemovalSucceededCloudEvent": reflect.TypeOf(broker.BrokerRemovalSucceededCloudEvent{}),
+		"BrokerRemovalFailedCloudEvent":    reflect.TypeOf(broker.BrokerRemovalFailedCloudEvent{}),
+		"BrokerRemovalRejectedCloudEvent":  reflect.TypeOf(broker.BrokerRemovalRejectedCloudEvent{}),
 
 		// CloudEvent Envelopes - Controller
-		"ControllerDeploymentRequestedCloudEvent": reflect.TypeOf(controller.ControllerDeploymentRequestedCloudEvent{}),
-		"ControllerDeploymentStartedCloudEvent":   reflect.TypeOf(controller.ControllerDeploymentStartedCloudEvent{}),
-		"ControllerDeploymentSucceededCloudEvent": reflect.TypeOf(controller.ControllerDeploymentSucceededCloudEvent{}),
-		"ControllerDeploymentFailedCloudEvent":    reflect.TypeOf(controller.ControllerDeploymentFailedCloudEvent{}),
-		"ControllerDeploymentRetiredCloudEvent":   reflect.TypeOf(controller.ControllerDeploymentRetiredCloudEvent{}),
-		"ControllerDeploymentRejectedCloudEvent":  reflect.TypeOf(controller.ControllerDeploymentRejectedCloudEvent{}),
+		"ControllerDeploymentRequestedCloudEvent":        reflect.TypeOf(controller.ControllerDeploymentRequestedCloudEvent{}),
+		"ControllerDeploymentStartedCloudEvent":          reflect.TypeOf(controller.ControllerDeploymentStartedCloudEvent{}),
+		"ControllerDeploymentSucceededCloudEvent":        reflect.TypeOf(controller.ControllerDeploymentSucceededCloudEvent{}),
+		"ControllerDeploymentFailedCloudEvent":           reflect.TypeOf(controller.ControllerDeploymentFailedCloudEvent{}),
+		"ControllerDeploymentRetiredCloudEvent":          reflect.TypeOf(controller.ControllerDeploymentRetiredCloudEvent{}),
+		"ControllerDeploymentRejectedCloudEvent":         reflect.TypeOf(controller.ControllerDeploymentRejectedCloudEvent{}),
+		"ControllerDeploymentRemovalRequestedCloudEvent": reflect.TypeOf(controller.ControllerDeploymentRemovalRequestedCloudEvent{}),
+		"ControllerDeploymentRemovalSucceededCloudEvent": reflect.TypeOf(controller.ControllerDeploymentRemovalSucceededCloudEvent{}),
+		"ControllerDeploymentRemovalFailedCloudEvent":    reflect.TypeOf(controller.ControllerDeploymentRemovalFailedCloudEvent{}),
+		"ControllerDeploymentRemovalRejectedCloudEvent":  reflect.TypeOf(controller.ControllerDeploymentRemovalRejectedCloudEvent{}),
 
 		// CloudEvent Envelopes - Tenant
 		"TenantRegisteredCloudEvent": reflect.TypeOf(tenant.TenantRegisteredCloudEvent{}),
@@ -542,20 +550,29 @@ func registeredSchemas() map[string]reflect.Type {
 		"ArtifactBuildFailedData":    reflect.TypeOf(build.ArtifactBuildFailedData{}),
 
 		// Data Payloads - Broker
-		"BrokerUpdateBaseData":      reflect.TypeOf(broker.BrokerUpdateBaseData{}),
-		"BrokerUpdateRequestedData": reflect.TypeOf(broker.BrokerUpdateRequestedData{}),
-		"BrokerUpdateSucceededData": reflect.TypeOf(broker.BrokerUpdateSucceededData{}),
-		"BrokerUpdateFailedData":    reflect.TypeOf(broker.BrokerUpdateFailedData{}),
-		"BrokerUpdateRejectedData":  reflect.TypeOf(broker.BrokerUpdateRejectedData{}),
+		"BrokerUpdateBaseData":       reflect.TypeOf(broker.BrokerUpdateBaseData{}),
+		"BrokerUpdateRequestedData":  reflect.TypeOf(broker.BrokerUpdateRequestedData{}),
+		"BrokerUpdateSucceededData":  reflect.TypeOf(broker.BrokerUpdateSucceededData{}),
+		"BrokerUpdateFailedData":     reflect.TypeOf(broker.BrokerUpdateFailedData{}),
+		"BrokerUpdateRejectedData":   reflect.TypeOf(broker.BrokerUpdateRejectedData{}),
+		"BrokerRemovalBaseData":      reflect.TypeOf(broker.BrokerRemovalBaseData{}),
+		"BrokerRemovalRequestedData": reflect.TypeOf(broker.BrokerRemovalRequestedData{}),
+		"BrokerRemovalSucceededData": reflect.TypeOf(broker.BrokerRemovalSucceededData{}),
+		"BrokerRemovalFailedData":    reflect.TypeOf(broker.BrokerRemovalFailedData{}),
+		"BrokerRemovalRejectedData":  reflect.TypeOf(broker.BrokerRemovalRejectedData{}),
 
 		// Data Payloads - Controller
-		"ControllerDeploymentBaseData":      reflect.TypeOf(controller.ControllerDeploymentBaseData{}),
-		"ControllerDeploymentRequestedData": reflect.TypeOf(controller.ControllerDeploymentRequestedData{}),
-		"ControllerDeploymentStartedData":   reflect.TypeOf(controller.ControllerDeploymentStartedData{}),
-		"ControllerDeploymentSucceededData": reflect.TypeOf(controller.ControllerDeploymentSucceededData{}),
-		"ControllerDeploymentFailedData":    reflect.TypeOf(controller.ControllerDeploymentFailedData{}),
-		"ControllerDeploymentRetiredData":   reflect.TypeOf(controller.ControllerDeploymentRetiredData{}),
-		"ControllerDeploymentRejectedData":  reflect.TypeOf(controller.ControllerDeploymentRejectedData{}),
+		"ControllerDeploymentBaseData":             reflect.TypeOf(controller.ControllerDeploymentBaseData{}),
+		"ControllerDeploymentRequestedData":        reflect.TypeOf(controller.ControllerDeploymentRequestedData{}),
+		"ControllerDeploymentStartedData":          reflect.TypeOf(controller.ControllerDeploymentStartedData{}),
+		"ControllerDeploymentSucceededData":        reflect.TypeOf(controller.ControllerDeploymentSucceededData{}),
+		"ControllerDeploymentFailedData":           reflect.TypeOf(controller.ControllerDeploymentFailedData{}),
+		"ControllerDeploymentRetiredData":          reflect.TypeOf(controller.ControllerDeploymentRetiredData{}),
+		"ControllerDeploymentRejectedData":         reflect.TypeOf(controller.ControllerDeploymentRejectedData{}),
+		"ControllerDeploymentRemovalRequestedData": reflect.TypeOf(controller.ControllerDeploymentRemovalRequestedData{}),
+		"ControllerDeploymentRemovalSucceededData": reflect.TypeOf(controller.ControllerDeploymentRemovalSucceededData{}),
+		"ControllerDeploymentRemovalFailedData":    reflect.TypeOf(controller.ControllerDeploymentRemovalFailedData{}),
+		"ControllerDeploymentRemovalRejectedData":  reflect.TypeOf(controller.ControllerDeploymentRemovalRejectedData{}),
 
 		// Plugin Manifest
 		"PluginManifest":                              reflect.TypeOf(lib.PluginManifest{}),
@@ -1200,6 +1217,55 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	brokerRejEv.TenantID = tenantID
 	brokerRejEv.Data = brokerRejData
 
+	brokerRemBase := broker.NewBrokerRemovalBaseData()
+	brokerRemBase.ServiceID = serviceID
+	brokerRemBase.ReleaseID = ptr(releaseID)
+
+	brokerRemReqData := broker.NewBrokerRemovalRequestedData()
+	brokerRemReqData.BrokerRemovalBaseData = brokerRemBase
+
+	brokerRemSuccData := broker.NewBrokerRemovalSucceededData()
+	brokerRemSuccData.BrokerRemovalBaseData = brokerRemBase
+
+	brokerRemFailData := broker.NewBrokerRemovalFailedData()
+	brokerRemFailData.BrokerRemovalBaseData = brokerRemBase
+	brokerRemFailData.FailureCode = "REMOVAL_ERR"
+	brokerRemFailData.FailureMessage = ptr("destroy failed")
+
+	brokerRemRejData := broker.NewBrokerRemovalRejectedData()
+	brokerRemRejData.RequestID = requestID
+	brokerRemRejData.RejectionReason = ptr("active dependents exist")
+	brokerRemRejData.Details = ptr(map[string]any{"dependents": []string{"svc_dep"}})
+	brokerRemRejData.Payload = brokerRemBase
+
+	brokerRemReqEv := broker.NewBrokerRemovalRequestedCloudEvent()
+	brokerRemReqEv.Source = "https://oneweave.io/service-broker"
+	brokerRemReqEv.Subject = serviceID
+	brokerRemReqEv.Dataschema = "uri://oneweave/schemas/events/broker.removal.requested.v1"
+	brokerRemReqEv.TenantID = tenantID
+	brokerRemReqEv.Data = brokerRemReqData
+
+	brokerRemSuccEv := broker.NewBrokerRemovalSucceededCloudEvent()
+	brokerRemSuccEv.Source = "https://oneweave.io/service-broker"
+	brokerRemSuccEv.Subject = serviceID
+	brokerRemSuccEv.Dataschema = "uri://oneweave/schemas/events/broker.removal.succeeded.v1"
+	brokerRemSuccEv.TenantID = tenantID
+	brokerRemSuccEv.Data = brokerRemSuccData
+
+	brokerRemFailEv := broker.NewBrokerRemovalFailedCloudEvent()
+	brokerRemFailEv.Source = "https://oneweave.io/service-broker"
+	brokerRemFailEv.Subject = serviceID
+	brokerRemFailEv.Dataschema = "uri://oneweave/schemas/events/broker.removal.failed.v1"
+	brokerRemFailEv.TenantID = tenantID
+	brokerRemFailEv.Data = brokerRemFailData
+
+	brokerRemRejEv := broker.NewBrokerRemovalRejectedCloudEvent()
+	brokerRemRejEv.Source = "https://oneweave.io/service-broker"
+	brokerRemRejEv.Subject = serviceID
+	brokerRemRejEv.Dataschema = "uri://oneweave/schemas/events/broker.removal.rejected.v1"
+	brokerRemRejEv.TenantID = tenantID
+	brokerRemRejEv.Data = brokerRemRejData
+
 	// Controller payloads & envelopes
 	ctlBase := controller.ControllerDeploymentBaseData{}
 
@@ -1274,6 +1340,55 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	ctlRejEv.Dataschema = "https://oneweave.io/schemas/controller.deployment.rejected.v1"
 	ctlRejEv.TenantID = tenantID
 	ctlRejEv.Data = ctlRejData
+
+	ctlRemReqData := controller.NewControllerDeploymentRemovalRequestedData()
+	ctlRemReqData.ServiceName = "example"
+	ctlRemReqData.Namespace = "core"
+	ctlRemReqData.Version = ptr("1.0.0")
+	ctlRemReqData.Manifest = &manifest
+
+	ctlRemSuccData := controller.NewControllerDeploymentRemovalSucceededData()
+	ctlRemSuccData.ControllerID = ctlID
+	ctlRemSuccData.ServiceName = "example"
+	ctlRemSuccData.Namespace = "core"
+	ctlRemSuccData.Version = ptr("1.0.0")
+
+	ctlRemFailData := controller.NewControllerDeploymentRemovalFailedData()
+	ctlRemFailData.ControllerID = ctlID
+	ctlRemFailData.FailureCode = "DESTROY_FAILED"
+	ctlRemFailData.FailureMessage = ptr("pulumi destroy failed")
+
+	ctlRemRejData := controller.NewControllerDeploymentRemovalRejectedData()
+	ctlRemRejData.ControllerID = ctlID
+	ctlRemRejData.RejectionReason = ptr("invalid removal request")
+
+	ctlRemReqEv := controller.NewControllerDeploymentRemovalRequestedCloudEvent()
+	ctlRemReqEv.Source = "https://oneweave.io/service-broker"
+	ctlRemReqEv.Subject = serviceID
+	ctlRemReqEv.Dataschema = "uri://oneweave/schemas/events/controller.deployment.removal.requested.v1"
+	ctlRemReqEv.TenantID = tenantID
+	ctlRemReqEv.Data = ctlRemReqData
+
+	ctlRemSuccEv := controller.NewControllerDeploymentRemovalSucceededCloudEvent()
+	ctlRemSuccEv.Source = "https://oneweave.io/service-controller"
+	ctlRemSuccEv.Subject = serviceID
+	ctlRemSuccEv.Dataschema = "uri://oneweave/schemas/events/controller.deployment.removal.succeeded.v1"
+	ctlRemSuccEv.TenantID = tenantID
+	ctlRemSuccEv.Data = ctlRemSuccData
+
+	ctlRemFailEv := controller.NewControllerDeploymentRemovalFailedCloudEvent()
+	ctlRemFailEv.Source = "https://oneweave.io/service-controller"
+	ctlRemFailEv.Subject = serviceID
+	ctlRemFailEv.Dataschema = "uri://oneweave/schemas/events/controller.deployment.removal.failed.v1"
+	ctlRemFailEv.TenantID = tenantID
+	ctlRemFailEv.Data = ctlRemFailData
+
+	ctlRemRejEv := controller.NewControllerDeploymentRemovalRejectedCloudEvent()
+	ctlRemRejEv.Source = "https://oneweave.io/service-controller"
+	ctlRemRejEv.Subject = serviceID
+	ctlRemRejEv.Dataschema = "uri://oneweave/schemas/events/controller.deployment.removal.rejected.v1"
+	ctlRemRejEv.TenantID = tenantID
+	ctlRemRejEv.Data = ctlRemRejData
 
 	// Tenant payloads & envelopes
 	tenantUser := tenant.NewTenantUser()
@@ -1660,18 +1775,26 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"ArtifactBuildFailedCloudEvent":    buildFailEv,
 
 		// CloudEvent Envelopes - Broker
-		"BrokerUpdateRequestedCloudEvent": brokerReqEv,
-		"BrokerUpdateSucceededCloudEvent": brokerSuccEv,
-		"BrokerUpdateFailedCloudEvent":    brokerFailEv,
-		"BrokerUpdateRejectedCloudEvent":  brokerRejEv,
+		"BrokerUpdateRequestedCloudEvent":  brokerReqEv,
+		"BrokerUpdateSucceededCloudEvent":  brokerSuccEv,
+		"BrokerUpdateFailedCloudEvent":     brokerFailEv,
+		"BrokerUpdateRejectedCloudEvent":   brokerRejEv,
+		"BrokerRemovalRequestedCloudEvent": brokerRemReqEv,
+		"BrokerRemovalSucceededCloudEvent": brokerRemSuccEv,
+		"BrokerRemovalFailedCloudEvent":    brokerRemFailEv,
+		"BrokerRemovalRejectedCloudEvent":  brokerRemRejEv,
 
 		// CloudEvent Envelopes - Controller
-		"ControllerDeploymentRequestedCloudEvent": ctlReqEv,
-		"ControllerDeploymentStartedCloudEvent":   ctlStartEv,
-		"ControllerDeploymentSucceededCloudEvent": ctlSuccEv,
-		"ControllerDeploymentFailedCloudEvent":    ctlFailEv,
-		"ControllerDeploymentRetiredCloudEvent":   ctlRetEv,
-		"ControllerDeploymentRejectedCloudEvent":  ctlRejEv,
+		"ControllerDeploymentRequestedCloudEvent":        ctlReqEv,
+		"ControllerDeploymentStartedCloudEvent":          ctlStartEv,
+		"ControllerDeploymentSucceededCloudEvent":        ctlSuccEv,
+		"ControllerDeploymentFailedCloudEvent":           ctlFailEv,
+		"ControllerDeploymentRetiredCloudEvent":          ctlRetEv,
+		"ControllerDeploymentRejectedCloudEvent":         ctlRejEv,
+		"ControllerDeploymentRemovalRequestedCloudEvent": ctlRemReqEv,
+		"ControllerDeploymentRemovalSucceededCloudEvent": ctlRemSuccEv,
+		"ControllerDeploymentRemovalFailedCloudEvent":    ctlRemFailEv,
+		"ControllerDeploymentRemovalRejectedCloudEvent":  ctlRemRejEv,
 
 		// CloudEvent Envelopes - Tenant
 		"TenantRegisteredCloudEvent": tenantRegEv,
@@ -1753,20 +1876,29 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"ArtifactBuildFailedData":    buildFailData,
 
 		// Data Payloads - Broker
-		"BrokerUpdateBaseData":      brokerBase,
-		"BrokerUpdateRequestedData": brokerReqData,
-		"BrokerUpdateSucceededData": brokerSuccData,
-		"BrokerUpdateFailedData":    brokerFailData,
-		"BrokerUpdateRejectedData":  brokerRejData,
+		"BrokerUpdateBaseData":       brokerBase,
+		"BrokerUpdateRequestedData":  brokerReqData,
+		"BrokerUpdateSucceededData":  brokerSuccData,
+		"BrokerUpdateFailedData":     brokerFailData,
+		"BrokerUpdateRejectedData":   brokerRejData,
+		"BrokerRemovalBaseData":      brokerRemBase,
+		"BrokerRemovalRequestedData": brokerRemReqData,
+		"BrokerRemovalSucceededData": brokerRemSuccData,
+		"BrokerRemovalFailedData":    brokerRemFailData,
+		"BrokerRemovalRejectedData":  brokerRemRejData,
 
 		// Data Payloads - Controller
-		"ControllerDeploymentBaseData":      ctlBase,
-		"ControllerDeploymentRequestedData": ctlReqData,
-		"ControllerDeploymentStartedData":   ctlStartData,
-		"ControllerDeploymentSucceededData": ctlSuccData,
-		"ControllerDeploymentFailedData":    ctlFailData,
-		"ControllerDeploymentRetiredData":   ctlRetData,
-		"ControllerDeploymentRejectedData":  ctlRejData,
+		"ControllerDeploymentBaseData":             ctlBase,
+		"ControllerDeploymentRequestedData":        ctlReqData,
+		"ControllerDeploymentStartedData":          ctlStartData,
+		"ControllerDeploymentSucceededData":        ctlSuccData,
+		"ControllerDeploymentFailedData":           ctlFailData,
+		"ControllerDeploymentRetiredData":          ctlRetData,
+		"ControllerDeploymentRejectedData":         ctlRejData,
+		"ControllerDeploymentRemovalRequestedData": ctlRemReqData,
+		"ControllerDeploymentRemovalSucceededData": ctlRemSuccData,
+		"ControllerDeploymentRemovalFailedData":    ctlRemFailData,
+		"ControllerDeploymentRemovalRejectedData":  ctlRemRejData,
 
 		// Plugin Manifest
 		"PluginManifest":                              manifest,

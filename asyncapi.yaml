@@ -156,6 +156,34 @@ channels:
     messages:
       BrokerUpdateRejectedV1:
         $ref: "#/components/messages/BrokerUpdateRejectedV1"
+  broker.removal.requested.v1:
+    address: broker.removal.requested.v1
+    summary: Broker removal request has been submitted.
+    x-event-profile: restricted
+    messages:
+      BrokerRemovalRequestedV1:
+        $ref: "#/components/messages/BrokerRemovalRequestedV1"
+  broker.removal.succeeded.v1:
+    address: broker.removal.succeeded.v1
+    summary: Broker removal succeeded.
+    x-event-profile: restricted
+    messages:
+      BrokerRemovalSucceededV1:
+        $ref: "#/components/messages/BrokerRemovalSucceededV1"
+  broker.removal.failed.v1:
+    address: broker.removal.failed.v1
+    summary: Broker removal failed.
+    x-event-profile: restricted
+    messages:
+      BrokerRemovalFailedV1:
+        $ref: "#/components/messages/BrokerRemovalFailedV1"
+  broker.removal.rejected.v1:
+    address: broker.removal.rejected.v1
+    summary: Broker removal was rejected.
+    x-event-profile: restricted
+    messages:
+      BrokerRemovalRejectedV1:
+        $ref: "#/components/messages/BrokerRemovalRejectedV1"
   controller.deployment.requested.v1:
     address: controller.deployment.requested.v1
     summary: Controller deployment request has been submitted.
@@ -198,6 +226,34 @@ channels:
     messages:
       ControllerDeploymentRejectedV1:
         $ref: "#/components/messages/ControllerDeploymentRejectedV1"
+  controller.deployment.removal.requested.v1:
+    address: controller.deployment.removal.requested.v1
+    summary: Controller deployment removal request has been submitted.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentRemovalRequestedV1:
+        $ref: "#/components/messages/ControllerDeploymentRemovalRequestedV1"
+  controller.deployment.removal.succeeded.v1:
+    address: controller.deployment.removal.succeeded.v1
+    summary: Controller deployment removal succeeded.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentRemovalSucceededV1:
+        $ref: "#/components/messages/ControllerDeploymentRemovalSucceededV1"
+  controller.deployment.removal.failed.v1:
+    address: controller.deployment.removal.failed.v1
+    summary: Controller deployment removal failed.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentRemovalFailedV1:
+        $ref: "#/components/messages/ControllerDeploymentRemovalFailedV1"
+  controller.deployment.removal.rejected.v1:
+    address: controller.deployment.removal.rejected.v1
+    summary: Controller deployment removal was rejected.
+    x-event-profile: restricted
+    messages:
+      ControllerDeploymentRemovalRejectedV1:
+        $ref: "#/components/messages/ControllerDeploymentRemovalRejectedV1"
   tenant.registered.v1:
     address: tenant.registered.v1
     summary: A new tenant has been registered in the platform.
@@ -612,6 +668,34 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/BrokerUpdateRejectedCloudEvent"
+    BrokerRemovalRequestedV1:
+      name: BrokerRemovalRequestedV1
+      title: broker.removal.requested.v1
+      summary: Broker removal request has been submitted.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/BrokerRemovalRequestedCloudEvent"
+    BrokerRemovalSucceededV1:
+      name: BrokerRemovalSucceededV1
+      title: broker.removal.succeeded.v1
+      summary: Broker removal succeeded.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/BrokerRemovalSucceededCloudEvent"
+    BrokerRemovalFailedV1:
+      name: BrokerRemovalFailedV1
+      title: broker.removal.failed.v1
+      summary: Broker removal failed.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/BrokerRemovalFailedCloudEvent"
+    BrokerRemovalRejectedV1:
+      name: BrokerRemovalRejectedV1
+      title: broker.removal.rejected.v1
+      summary: Broker removal was rejected.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/BrokerRemovalRejectedCloudEvent"
 
     # --- Controller Domain ---
     ControllerDeploymentRequestedV1:
@@ -656,6 +740,34 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/ControllerDeploymentRejectedCloudEvent"
+    ControllerDeploymentRemovalRequestedV1:
+      name: ControllerDeploymentRemovalRequestedV1
+      title: controller.deployment.removal.requested.v1
+      summary: Controller deployment removal request has been submitted.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentRemovalRequestedCloudEvent"
+    ControllerDeploymentRemovalSucceededV1:
+      name: ControllerDeploymentRemovalSucceededV1
+      title: controller.deployment.removal.succeeded.v1
+      summary: Controller deployment removal succeeded.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentRemovalSucceededCloudEvent"
+    ControllerDeploymentRemovalFailedV1:
+      name: ControllerDeploymentRemovalFailedV1
+      title: controller.deployment.removal.failed.v1
+      summary: Controller deployment removal failed.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentRemovalFailedCloudEvent"
+    ControllerDeploymentRemovalRejectedV1:
+      name: ControllerDeploymentRemovalRejectedV1
+      title: controller.deployment.removal.rejected.v1
+      summary: Controller deployment removal was rejected.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ControllerDeploymentRemovalRejectedCloudEvent"
 
     # --- Tenant Domain ---
     TenantRegisteredV1:
@@ -1219,6 +1331,54 @@ components:
         data:
           $ref: "#/components/schemas/BrokerUpdateRejectedData"
 
+    BrokerRemovalRequestedCloudEvent:
+      x-go-package: broker
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [broker.removal.requested.v1]
+        data:
+          $ref: "#/components/schemas/BrokerRemovalRequestedData"
+
+    BrokerRemovalSucceededCloudEvent:
+      x-go-package: broker
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [broker.removal.succeeded.v1]
+        data:
+          $ref: "#/components/schemas/BrokerRemovalSucceededData"
+
+    BrokerRemovalFailedCloudEvent:
+      x-go-package: broker
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [broker.removal.failed.v1]
+        data:
+          $ref: "#/components/schemas/BrokerRemovalFailedData"
+
+    BrokerRemovalRejectedCloudEvent:
+      x-go-package: broker
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [broker.removal.rejected.v1]
+        data:
+          $ref: "#/components/schemas/BrokerRemovalRejectedData"
+
     ControllerDeploymentRequestedCloudEvent:
       x-go-package: controller
       type: object
@@ -1290,6 +1450,54 @@ components:
           enum: [controller.deployment.rejected.v1]
         data:
           $ref: "#/components/schemas/ControllerDeploymentRejectedData"
+
+    ControllerDeploymentRemovalRequestedCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.removal.requested.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentRemovalRequestedData"
+
+    ControllerDeploymentRemovalSucceededCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.removal.succeeded.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentRemovalSucceededData"
+
+    ControllerDeploymentRemovalFailedCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.removal.failed.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentRemovalFailedData"
+
+    ControllerDeploymentRemovalRejectedCloudEvent:
+      x-go-package: controller
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [controller.deployment.removal.rejected.v1]
+        data:
+          $ref: "#/components/schemas/ControllerDeploymentRemovalRejectedData"
 
     TenantRegisteredCloudEvent:
       x-go-package: tenant
@@ -2108,6 +2316,78 @@ components:
         payload:
           $ref: "#/components/schemas/BrokerUpdateBaseData"
 
+    BrokerRemovalBaseData:
+      x-go-package: broker
+      type: object
+      required:
+        - serviceId
+      properties:
+        serviceId:
+          $ref: "#/components/schemas/EventID"
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+
+    BrokerRemovalRequestedData:
+      x-go-package: broker
+      x-go-embed: [BrokerRemovalBaseData]
+      type: object
+      required:
+        - serviceId
+      properties:
+        serviceId:
+          $ref: "#/components/schemas/EventID"
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+
+    BrokerRemovalSucceededData:
+      x-go-package: broker
+      x-go-embed: [BrokerRemovalBaseData]
+      type: object
+      required:
+        - serviceId
+      properties:
+        serviceId:
+          $ref: "#/components/schemas/EventID"
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+
+    BrokerRemovalFailedData:
+      x-go-package: broker
+      x-go-embed: [BrokerRemovalBaseData, lib.EventFailure]
+      type: object
+      required:
+        - serviceId
+        - failureCode
+      properties:
+        serviceId:
+          $ref: "#/components/schemas/EventID"
+        releaseId:
+          $ref: "#/components/schemas/EventID"
+        failureCode:
+          type: string
+        failureMessage:
+          type: string
+          nullable: true
+
+    BrokerRemovalRejectedData:
+      x-go-package: broker
+      type: object
+      required:
+        - requestId
+        - payload
+      properties:
+        requestId:
+          $ref: "#/components/schemas/EventID"
+        rejectionReason:
+          type: string
+          nullable: true
+        details:
+          type: object
+          additionalProperties: true
+          nullable: true
+        payload:
+          $ref: "#/components/schemas/BrokerRemovalBaseData"
+
     ControllerDeploymentBaseData:
       x-go-package: controller
       x-go-skip-constructor: true
@@ -2227,6 +2507,72 @@ components:
       properties:
         controllerId:
           $ref: "#/components/schemas/EventID"
+
+    ControllerDeploymentRemovalRequestedData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData]
+      type: object
+      required:
+        - serviceName
+        - namespace
+      properties:
+        serviceName:
+          type: string
+        namespace:
+          type: string
+        version:
+          type: string
+          nullable: true
+        manifest:
+          $ref: "#/components/schemas/PluginManifest"
+
+    ControllerDeploymentRemovalSucceededData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData]
+      type: object
+      required:
+        - controllerId
+        - serviceName
+        - namespace
+      properties:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
+        serviceName:
+          type: string
+        namespace:
+          type: string
+        version:
+          type: string
+          nullable: true
+
+    ControllerDeploymentRemovalFailedData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData, lib.EventFailure]
+      type: object
+      required:
+        - controllerId
+        - failureCode
+      properties:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
+        failureCode:
+          type: string
+        failureMessage:
+          type: string
+          nullable: true
+
+    ControllerDeploymentRemovalRejectedData:
+      x-go-package: controller
+      x-go-embed: [ControllerDeploymentBaseData]
+      type: object
+      required:
+        - controllerId
+      properties:
+        controllerId:
+          $ref: "#/components/schemas/EventID"
+        rejectionReason:
+          type: string
+          nullable: true
 
     PluginManifest:
       x-go-file: v1alphamanifest

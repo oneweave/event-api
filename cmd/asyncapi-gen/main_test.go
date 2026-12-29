@@ -101,6 +101,7 @@ func TestGenerateFiles_DeterministicAndUpToDate(t *testing.T) {
 		filepath.Join("broker", "models_gen.go"),
 		filepath.Join("build", "models_gen.go"),
 		filepath.Join("controller", "models_gen.go"),
+		filepath.Join("infra", "models_gen.go"),
 		filepath.Join("registry", "models_gen.go"),
 		filepath.Join("release", "models_gen.go"),
 		filepath.Join("tenant", "models_gen.go"),

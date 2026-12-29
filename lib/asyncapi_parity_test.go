@@ -15,6 +15,7 @@ import (
 	"github.com/oneweave/event-api/v2/lib/broker"
 	"github.com/oneweave/event-api/v2/lib/build"
 	"github.com/oneweave/event-api/v2/lib/controller"
+	"github.com/oneweave/event-api/v2/lib/infra"
 	"github.com/oneweave/event-api/v2/lib/registry"
 	"github.com/oneweave/event-api/v2/lib/release"
 	"github.com/oneweave/event-api/v2/lib/tenant"
@@ -474,6 +475,12 @@ func registeredSchemas() map[string]reflect.Type {
 		"VcsReleasePublishedCloudEvent": reflect.TypeOf(vcs.VcsReleasePublishedCloudEvent{}),
 		"VcsBranchPushedCloudEvent":     reflect.TypeOf(vcs.VcsBranchPushedCloudEvent{}),
 
+		// CloudEvent Envelopes - Infra
+		"InfraUpdateRequestedCloudEvent": reflect.TypeOf(infra.InfraUpdateRequestedCloudEvent{}),
+		"InfraUpdateStartedCloudEvent":   reflect.TypeOf(infra.InfraUpdateStartedCloudEvent{}),
+		"InfraUpdateSucceededCloudEvent": reflect.TypeOf(infra.InfraUpdateSucceededCloudEvent{}),
+		"InfraUpdateFailedCloudEvent":    reflect.TypeOf(infra.InfraUpdateFailedCloudEvent{}),
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   reflect.TypeOf(build.ArtifactBuilderLivenessRequestedCloudEvent{}),
 		"ArtifactBuilderLivenessPassedCloudEvent":      reflect.TypeOf(build.ArtifactBuilderLivenessPassedCloudEvent{}),
@@ -481,6 +488,9 @@ func registeredSchemas() map[string]reflect.Type {
 		"ArtifactRegistryLivenessRequestedCloudEvent":  reflect.TypeOf(release.ArtifactRegistryLivenessRequestedCloudEvent{}),
 		"ArtifactRegistryLivenessPassedCloudEvent":     reflect.TypeOf(release.ArtifactRegistryLivenessPassedCloudEvent{}),
 		"ArtifactRegistryLivenessFailedCloudEvent":     reflect.TypeOf(release.ArtifactRegistryLivenessFailedCloudEvent{}),
+		"InfraManagementLivenessRequestedCloudEvent":   reflect.TypeOf(infra.InfraManagementLivenessRequestedCloudEvent{}),
+		"InfraManagementLivenessPassedCloudEvent":      reflect.TypeOf(infra.InfraManagementLivenessPassedCloudEvent{}),
+		"InfraManagementLivenessFailedCloudEvent":      reflect.TypeOf(infra.InfraManagementLivenessFailedCloudEvent{}),
 		"ServiceBrokerLivenessRequestedCloudEvent":     reflect.TypeOf(broker.ServiceBrokerLivenessRequestedCloudEvent{}),
 		"ServiceBrokerLivenessPassedCloudEvent":        reflect.TypeOf(broker.ServiceBrokerLivenessPassedCloudEvent{}),
 		"ServiceBrokerLivenessFailedCloudEvent":        reflect.TypeOf(broker.ServiceBrokerLivenessFailedCloudEvent{}),
@@ -584,6 +594,15 @@ func registeredSchemas() map[string]reflect.Type {
 		"VcsReleasePublishedData": reflect.TypeOf(vcs.VcsReleasePublishedData{}),
 		"VcsBranchPushedData":     reflect.TypeOf(vcs.VcsBranchPushedData{}),
 
+		// Data Payloads - Infra
+		"InfraPubSubTopicOperation":      reflect.TypeOf(infra.InfraPubSubTopicOperation{}),
+		"InfraPubSubIamBindingOperation": reflect.TypeOf(infra.InfraPubSubIamBindingOperation{}),
+		"InfraUpdateBaseData":            reflect.TypeOf(infra.InfraUpdateBaseData{}),
+		"InfraUpdateRequestedData":       reflect.TypeOf(infra.InfraUpdateRequestedData{}),
+		"InfraUpdateStartedData":         reflect.TypeOf(infra.InfraUpdateStartedData{}),
+		"InfraUpdateSucceededData":       reflect.TypeOf(infra.InfraUpdateSucceededData{}),
+		"InfraUpdateFailedData":          reflect.TypeOf(infra.InfraUpdateFailedData{}),
+
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
 		"LivenessPassedData":    reflect.TypeOf(build.LivenessPassedData{}),
@@ -615,7 +634,8 @@ func TestAsyncAPISchemaParity(t *testing.T) {
 
 	// Verify every object schema in asyncapi.yaml is registered and matches its Go struct.
 	for schemaName, schema := range doc.Schemas {
-		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" ||
+			schemaName == "InfraPubSubTopicAction" || schemaName == "InfraPubSubIamRole" || schemaName == "InfraPubSubIamAction" {
 			continue // primitive string schema
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {
@@ -1476,6 +1496,89 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	svLiveFail.Dataschema = "https://oneweave.io/schemas/service.vcs.liveness.failed"
 	svLiveFail.TenantID = tenantID
 
+	infraUpdateID := "inf_01j9x000000000000000000000"
+	infraReason := "secret.created"
+	infraStackName := "infra-tnt-01j9x000000000000000000000"
+	infraFailMsg := "pulumi lock timeout"
+	infraTopicOp := infra.InfraPubSubTopicOperation{
+		Name:   "orders-events",
+		Action: infra.InfraPubSubTopicActionUpsert,
+	}
+	infraIamOp := infra.InfraPubSubIamBindingOperation{
+		TopicName: "orders-events",
+		Role:      infra.InfraPubSubIamRolePublisher,
+		Member:    "serviceAccount:orders@example.iam.gserviceaccount.com",
+		Action:    infra.InfraPubSubIamActionGrant,
+	}
+	infraBase := infra.InfraUpdateBaseData{}
+	infraReqData := infra.NewInfraUpdateRequestedData()
+	infraReqData.UpdateID = &infraUpdateID
+	infraReqData.Reason = &infraReason
+	infraReqData.PubsubTopics = []infra.InfraPubSubTopicOperation{infraTopicOp}
+	infraReqData.PubsubIamBindings = []infra.InfraPubSubIamBindingOperation{infraIamOp}
+
+	infraReqEv := infra.NewInfraUpdateRequestedCloudEvent()
+	infraReqEv.Source = "https://oneweave.io/infra-management"
+	infraReqEv.Subject = tenantID
+	infraReqEv.Dataschema = "https://oneweave.io/schemas/infra.update.requested.v1"
+	infraReqEv.TenantID = tenantID
+	infraReqEv.Data = infraReqData
+
+	infraStartData := infra.NewInfraUpdateStartedData()
+	infraStartData.UpdateID = infraUpdateID
+	infraStartData.StackName = infraStackName
+
+	infraStartEv := infra.NewInfraUpdateStartedCloudEvent()
+	infraStartEv.Source = "https://oneweave.io/infra-management"
+	infraStartEv.Subject = tenantID
+	infraStartEv.Dataschema = "https://oneweave.io/schemas/infra.update.started.v1"
+	infraStartEv.TenantID = tenantID
+	infraStartEv.Data = infraStartData
+
+	infraSuccData := infra.NewInfraUpdateSucceededData()
+	infraSuccData.UpdateID = infraUpdateID
+	infraSuccData.StackName = infraStackName
+	infraSuccData.ManagedTopics = []string{"oneweave-tnt-orders-events"}
+	infraSuccData.ManagedSecrets = []string{"t12345678-api-key"}
+
+	infraSuccEv := infra.NewInfraUpdateSucceededCloudEvent()
+	infraSuccEv.Source = "https://oneweave.io/infra-management"
+	infraSuccEv.Subject = tenantID
+	infraSuccEv.Dataschema = "https://oneweave.io/schemas/infra.update.succeeded.v1"
+	infraSuccEv.TenantID = tenantID
+	infraSuccEv.Data = infraSuccData
+
+	infraFailData := infra.NewInfraUpdateFailedData()
+	infraFailData.UpdateID = infraUpdateID
+	infraFailData.StackName = &infraStackName
+	infraFailData.FailureCode = "RECONCILE_FAILED"
+	infraFailData.FailureMessage = &infraFailMsg
+
+	infraFailEv := infra.NewInfraUpdateFailedCloudEvent()
+	infraFailEv.Source = "https://oneweave.io/infra-management"
+	infraFailEv.Subject = tenantID
+	infraFailEv.Dataschema = "https://oneweave.io/schemas/infra.update.failed.v1"
+	infraFailEv.TenantID = tenantID
+	infraFailEv.Data = infraFailData
+
+	imLiveReq := infra.NewInfraManagementLivenessRequestedCloudEvent()
+	imLiveReq.Source = "https://oneweave.io/monitor"
+	imLiveReq.Subject = "infra-management"
+	imLiveReq.Dataschema = "https://oneweave.io/schemas/infra.management.liveness.requested"
+	imLiveReq.TenantID = tenantID
+
+	imLivePass := infra.NewInfraManagementLivenessPassedCloudEvent()
+	imLivePass.Source = "https://oneweave.io/infra-management"
+	imLivePass.Subject = "infra-management"
+	imLivePass.Dataschema = "https://oneweave.io/schemas/infra.management.liveness.passed"
+	imLivePass.TenantID = tenantID
+
+	imLiveFail := infra.NewInfraManagementLivenessFailedCloudEvent("reconciler unavailable")
+	imLiveFail.Source = "https://oneweave.io/infra-management"
+	imLiveFail.Subject = "infra-management"
+	imLiveFail.Dataschema = "https://oneweave.io/schemas/infra.management.liveness.failed"
+	imLiveFail.TenantID = tenantID
+
 	return map[string]any{
 		// CloudEvent Envelopes - Release
 		"ArtifactRegisteredCloudEvent":        artRegEv,
@@ -1523,6 +1626,12 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"VcsReleasePublishedCloudEvent": vcsRelEv,
 		"VcsBranchPushedCloudEvent":     vcsPushEv,
 
+		// CloudEvent Envelopes - Infra
+		"InfraUpdateRequestedCloudEvent": infraReqEv,
+		"InfraUpdateStartedCloudEvent":   infraStartEv,
+		"InfraUpdateSucceededCloudEvent": infraSuccEv,
+		"InfraUpdateFailedCloudEvent":    infraFailEv,
+
 		// CloudEvent Envelopes - Liveness
 		"ArtifactBuilderLivenessRequestedCloudEvent":   abLiveReq,
 		"ArtifactBuilderLivenessPassedCloudEvent":      abLivePass,
@@ -1530,6 +1639,9 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"ArtifactRegistryLivenessRequestedCloudEvent":  arLiveReq,
 		"ArtifactRegistryLivenessPassedCloudEvent":     arLivePass,
 		"ArtifactRegistryLivenessFailedCloudEvent":     arLiveFail,
+		"InfraManagementLivenessRequestedCloudEvent":   imLiveReq,
+		"InfraManagementLivenessPassedCloudEvent":      imLivePass,
+		"InfraManagementLivenessFailedCloudEvent":      imLiveFail,
 		"ServiceBrokerLivenessRequestedCloudEvent":     sbLiveReq,
 		"ServiceBrokerLivenessPassedCloudEvent":        sbLivePass,
 		"ServiceBrokerLivenessFailedCloudEvent":        sbLiveFail,
@@ -1633,6 +1745,15 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"VcsReleasePublishedData": vcsRelData,
 		"VcsBranchPushedData":     vcsPushData,
 
+		// Data Payloads - Infra
+		"InfraPubSubTopicOperation":      infraTopicOp,
+		"InfraPubSubIamBindingOperation": infraIamOp,
+		"InfraUpdateBaseData":            infraBase,
+		"InfraUpdateRequestedData":       infraReqData,
+		"InfraUpdateStartedData":         infraStartData,
+		"InfraUpdateSucceededData":       infraSuccData,
+		"InfraUpdateFailedData":          infraFailData,
+
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,
 		"LivenessPassedData":    livePassData,
@@ -1668,7 +1789,8 @@ func TestAsyncAPIJSONSchemaFixtures(t *testing.T) {
 	})
 
 	for schemaName := range doc.Schemas {
-		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" ||
+			schemaName == "InfraPubSubTopicAction" || schemaName == "InfraPubSubIamRole" || schemaName == "InfraPubSubIamAction" {
 			continue
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {

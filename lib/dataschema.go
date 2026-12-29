@@ -54,6 +54,12 @@ var canonicalEventDataSchemas = map[string]string{
 	"vcs.release.published.v1": DefaultDataSchemaPrefix + "vcs.release.published.v1",
 	"vcs.branch.pushed.v1":     DefaultDataSchemaPrefix + "vcs.branch.pushed.v1",
 
+	// Infra events
+	"infra.update.requested.v1": DefaultDataSchemaPrefix + "infra.update.requested.v1",
+	"infra.update.started.v1":   DefaultDataSchemaPrefix + "infra.update.started.v1",
+	"infra.update.succeeded.v1": DefaultDataSchemaPrefix + "infra.update.succeeded.v1",
+	"infra.update.failed.v1":    DefaultDataSchemaPrefix + "infra.update.failed.v1",
+
 	// Liveness events
 	"artifact.builder.liveness.requested":   DefaultDataSchemaPrefix + "artifact.builder.liveness.requested",
 	"artifact.builder.liveness.passed":      DefaultDataSchemaPrefix + "artifact.builder.liveness.passed",
@@ -61,6 +67,9 @@ var canonicalEventDataSchemas = map[string]string{
 	"artifact.registry.liveness.requested":  DefaultDataSchemaPrefix + "artifact.registry.liveness.requested",
 	"artifact.registry.liveness.passed":     DefaultDataSchemaPrefix + "artifact.registry.liveness.passed",
 	"artifact.registry.liveness.failed":     DefaultDataSchemaPrefix + "artifact.registry.liveness.failed",
+	"infra.management.liveness.requested":   DefaultDataSchemaPrefix + "infra.management.liveness.requested",
+	"infra.management.liveness.passed":      DefaultDataSchemaPrefix + "infra.management.liveness.passed",
+	"infra.management.liveness.failed":      DefaultDataSchemaPrefix + "infra.management.liveness.failed",
 	"service.broker.liveness.requested":     DefaultDataSchemaPrefix + "service.broker.liveness.requested",
 	"service.broker.liveness.passed":        DefaultDataSchemaPrefix + "service.broker.liveness.passed",
 	"service.broker.liveness.failed":        DefaultDataSchemaPrefix + "service.broker.liveness.failed",

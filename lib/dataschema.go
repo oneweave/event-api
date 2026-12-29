@@ -28,18 +28,26 @@ var canonicalEventDataSchemas = map[string]string{
 	"artifact.build.failed.v1":    DefaultDataSchemaPrefix + "artifact.build.failed.v1",
 
 	// Broker events
-	"broker.update.requested.v1": DefaultDataSchemaPrefix + "broker.update.requested.v1",
-	"broker.update.succeeded.v1": DefaultDataSchemaPrefix + "broker.update.succeeded.v1",
-	"broker.update.failed.v1":    DefaultDataSchemaPrefix + "broker.update.failed.v1",
-	"broker.update.rejected.v1":  DefaultDataSchemaPrefix + "broker.update.rejected.v1",
+	"broker.update.requested.v1":  DefaultDataSchemaPrefix + "broker.update.requested.v1",
+	"broker.update.succeeded.v1":  DefaultDataSchemaPrefix + "broker.update.succeeded.v1",
+	"broker.update.failed.v1":     DefaultDataSchemaPrefix + "broker.update.failed.v1",
+	"broker.update.rejected.v1":   DefaultDataSchemaPrefix + "broker.update.rejected.v1",
+	"broker.removal.requested.v1": DefaultDataSchemaPrefix + "broker.removal.requested.v1",
+	"broker.removal.succeeded.v1": DefaultDataSchemaPrefix + "broker.removal.succeeded.v1",
+	"broker.removal.failed.v1":    DefaultDataSchemaPrefix + "broker.removal.failed.v1",
+	"broker.removal.rejected.v1":  DefaultDataSchemaPrefix + "broker.removal.rejected.v1",
 
 	// Controller events
-	"controller.deployment.requested.v1": DefaultDataSchemaPrefix + "controller.deployment.requested.v1",
-	"controller.deployment.started.v1":   DefaultDataSchemaPrefix + "controller.deployment.started.v1",
-	"controller.deployment.succeeded.v1": DefaultDataSchemaPrefix + "controller.deployment.succeeded.v1",
-	"controller.deployment.failed.v1":    DefaultDataSchemaPrefix + "controller.deployment.failed.v1",
-	"controller.deployment.retired.v1":   DefaultDataSchemaPrefix + "controller.deployment.retired.v1",
-	"controller.deployment.rejected.v1":  DefaultDataSchemaPrefix + "controller.deployment.rejected.v1",
+	"controller.deployment.requested.v1":         DefaultDataSchemaPrefix + "controller.deployment.requested.v1",
+	"controller.deployment.started.v1":           DefaultDataSchemaPrefix + "controller.deployment.started.v1",
+	"controller.deployment.succeeded.v1":         DefaultDataSchemaPrefix + "controller.deployment.succeeded.v1",
+	"controller.deployment.failed.v1":            DefaultDataSchemaPrefix + "controller.deployment.failed.v1",
+	"controller.deployment.retired.v1":           DefaultDataSchemaPrefix + "controller.deployment.retired.v1",
+	"controller.deployment.rejected.v1":          DefaultDataSchemaPrefix + "controller.deployment.rejected.v1",
+	"controller.deployment.removal.requested.v1": DefaultDataSchemaPrefix + "controller.deployment.removal.requested.v1",
+	"controller.deployment.removal.succeeded.v1": DefaultDataSchemaPrefix + "controller.deployment.removal.succeeded.v1",
+	"controller.deployment.removal.failed.v1":    DefaultDataSchemaPrefix + "controller.deployment.removal.failed.v1",
+	"controller.deployment.removal.rejected.v1":  DefaultDataSchemaPrefix + "controller.deployment.removal.rejected.v1",
 
 	// Tenant events
 	"tenant.registered.v1": DefaultDataSchemaPrefix + "tenant.registered.v1",

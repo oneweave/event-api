@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.17.0](https://github.com/oneweave/event-api/compare/v2.16.0...v2.17.0) (2026-12-29)
+
+
+### Features
+
+* add artifact.deleted.v1 event contract ([e084ba9](https://github.com/oneweave/event-api/commit/e084ba9e6d0acb1334013589fdbc7831acc1e9c2))
+* **release:** add artifact.deleted.v1 event contract ([7dc3dd0](https://github.com/oneweave/event-api/commit/7dc3dd0cd1e2945f20e66be067b496e2a8d0f0cb))
+
 ## [2.16.0](https://github.com/oneweave/event-api/compare/v2.15.0...v2.16.0) (2026-12-28)
 
 

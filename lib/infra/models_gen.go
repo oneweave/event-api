@@ -13,6 +13,10 @@ const (
 	InfraUpdateStartedV1Type             = "infra.update.started.v1"
 	InfraUpdateSucceededV1Type           = "infra.update.succeeded.v1"
 	InfraUpdateFailedV1Type              = "infra.update.failed.v1"
+	InfraRemovalRequestedV1Type          = "infra.removal.requested.v1"
+	InfraRemovalStartedV1Type            = "infra.removal.started.v1"
+	InfraRemovalSucceededV1Type          = "infra.removal.succeeded.v1"
+	InfraRemovalFailedV1Type             = "infra.removal.failed.v1"
 	InfraManagementLivenessRequestedType = "infra.management.liveness.requested"
 	InfraManagementLivenessPassedType    = "infra.management.liveness.passed"
 	InfraManagementLivenessFailedType    = "infra.management.liveness.failed"
@@ -119,6 +123,62 @@ func NewInfraUpdateFailedCloudEvent() InfraUpdateFailedCloudEvent {
 	}
 }
 
+type InfraRemovalRequestedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                    `json:"type" bson:"type" validate:"required,eq=infra.removal.requested.v1"`
+	Data         InfraRemovalRequestedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewInfraRemovalRequestedCloudEvent() InfraRemovalRequestedCloudEvent {
+	return InfraRemovalRequestedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     InfraRemovalRequestedV1Type,
+		Data:     NewInfraRemovalRequestedData(),
+	}
+}
+
+type InfraRemovalStartedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                  `json:"type" bson:"type" validate:"required,eq=infra.removal.started.v1"`
+	Data         InfraRemovalStartedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewInfraRemovalStartedCloudEvent() InfraRemovalStartedCloudEvent {
+	return InfraRemovalStartedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     InfraRemovalStartedV1Type,
+		Data:     NewInfraRemovalStartedData(),
+	}
+}
+
+type InfraRemovalSucceededCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                    `json:"type" bson:"type" validate:"required,eq=infra.removal.succeeded.v1"`
+	Data         InfraRemovalSucceededData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewInfraRemovalSucceededCloudEvent() InfraRemovalSucceededCloudEvent {
+	return InfraRemovalSucceededCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     InfraRemovalSucceededV1Type,
+		Data:     NewInfraRemovalSucceededData(),
+	}
+}
+
+type InfraRemovalFailedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                 `json:"type" bson:"type" validate:"required,eq=infra.removal.failed.v1"`
+	Data         InfraRemovalFailedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewInfraRemovalFailedCloudEvent() InfraRemovalFailedCloudEvent {
+	return InfraRemovalFailedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     InfraRemovalFailedV1Type,
+		Data:     NewInfraRemovalFailedData(),
+	}
+}
+
 type InfraPubSubTopicOperation struct {
 	Name   string                 `json:"name" bson:"name" validate:"required,min=1"`
 	Action InfraPubSubTopicAction `json:"action" bson:"action" validate:"required,oneof=upsert delete"`
@@ -193,6 +253,61 @@ func NewInfraUpdateFailedData() InfraUpdateFailedData {
 	return InfraUpdateFailedData{
 		InfraUpdateBaseData: InfraUpdateBaseData{},
 		EventFailure:        lib.NewEventFailure(),
+	}
+}
+
+type InfraRemovalBaseData struct {
+}
+
+type InfraRemovalRequestedData struct {
+	InfraRemovalBaseData `json:",inline" yaml:",inline"`
+	RemovalID            *string `json:"removalId,omitempty" bson:"removal_id,omitempty" validate:"omitempty,eventid"`
+	Reason               *string `json:"reason,omitempty" bson:"reason,omitempty"`
+}
+
+func NewInfraRemovalRequestedData() InfraRemovalRequestedData {
+	return InfraRemovalRequestedData{
+		InfraRemovalBaseData: InfraRemovalBaseData{},
+	}
+}
+
+type InfraRemovalStartedData struct {
+	InfraRemovalBaseData `json:",inline" yaml:",inline"`
+	RemovalID            string `json:"removalId" bson:"removal_id" validate:"required,eventid"`
+	StackName            string `json:"stackName" bson:"stack_name" validate:"required,min=1"`
+}
+
+func NewInfraRemovalStartedData() InfraRemovalStartedData {
+	return InfraRemovalStartedData{
+		InfraRemovalBaseData: InfraRemovalBaseData{},
+	}
+}
+
+type InfraRemovalSucceededData struct {
+	InfraRemovalBaseData `json:",inline" yaml:",inline"`
+	RemovalID            string   `json:"removalId" bson:"removal_id" validate:"required,eventid"`
+	StackName            string   `json:"stackName" bson:"stack_name" validate:"required,min=1"`
+	RemovedTopics        []string `json:"removedTopics,omitempty" bson:"removed_topics,omitempty" validate:"omitempty,dive"`
+	RemovedSecrets       []string `json:"removedSecrets,omitempty" bson:"removed_secrets,omitempty" validate:"omitempty,dive"`
+}
+
+func NewInfraRemovalSucceededData() InfraRemovalSucceededData {
+	return InfraRemovalSucceededData{
+		InfraRemovalBaseData: InfraRemovalBaseData{},
+	}
+}
+
+type InfraRemovalFailedData struct {
+	InfraRemovalBaseData `json:",inline" yaml:",inline"`
+	lib.EventFailure     `json:",inline" yaml:",inline"`
+	RemovalID            string  `json:"removalId" bson:"removal_id" validate:"required,eventid"`
+	StackName            *string `json:"stackName,omitempty" bson:"stack_name,omitempty"`
+}
+
+func NewInfraRemovalFailedData() InfraRemovalFailedData {
+	return InfraRemovalFailedData{
+		InfraRemovalBaseData: InfraRemovalBaseData{},
+		EventFailure:         lib.NewEventFailure(),
 	}
 }
 

@@ -122,6 +122,62 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 		assert.Equal(t, infra.InfraUpdateFailedV1Type, ev.Type)
 	})
 
+	removalID, err := eventid.New(infra.Prefix)
+	require.NoError(t, err)
+	removalReason := "tenant.deleted"
+
+	t.Run("InfraRemovalRequestedCloudEvent valid", func(t *testing.T) {
+		ev := infra.NewInfraRemovalRequestedCloudEvent()
+		ev.Envelope = testEnvelope(t, infra.InfraRemovalRequestedV1Type)
+		ev.Data.RemovalID = &removalID
+		ev.Data.Reason = &removalReason
+
+		require.NoError(t, lib.ValidateStruct(&ev))
+		assert.Equal(t, infra.InfraRemovalRequestedV1Type, ev.Type)
+	})
+
+	t.Run("InfraRemovalRequestedCloudEvent requires tenantid on envelope", func(t *testing.T) {
+		ev := infra.NewInfraRemovalRequestedCloudEvent()
+		ev.Envelope = testEnvelope(t, infra.InfraRemovalRequestedV1Type)
+		ev.TenantID = ""
+
+		require.Error(t, lib.ValidateStruct(&ev))
+	})
+
+	t.Run("InfraRemovalStartedCloudEvent valid", func(t *testing.T) {
+		ev := infra.NewInfraRemovalStartedCloudEvent()
+		ev.Envelope = testEnvelope(t, infra.InfraRemovalStartedV1Type)
+		ev.Data.RemovalID = removalID
+		ev.Data.StackName = stackName
+
+		require.NoError(t, lib.ValidateStruct(&ev))
+		assert.Equal(t, infra.InfraRemovalStartedV1Type, ev.Type)
+	})
+
+	t.Run("InfraRemovalSucceededCloudEvent valid", func(t *testing.T) {
+		ev := infra.NewInfraRemovalSucceededCloudEvent()
+		ev.Envelope = testEnvelope(t, infra.InfraRemovalSucceededV1Type)
+		ev.Data.RemovalID = removalID
+		ev.Data.StackName = stackName
+		ev.Data.RemovedTopics = []string{"oneweave-tnt-orders-events"}
+		ev.Data.RemovedSecrets = []string{"t12345678-api-key"}
+
+		require.NoError(t, lib.ValidateStruct(&ev))
+		assert.Equal(t, infra.InfraRemovalSucceededV1Type, ev.Type)
+	})
+
+	t.Run("InfraRemovalFailedCloudEvent valid", func(t *testing.T) {
+		ev := infra.NewInfraRemovalFailedCloudEvent()
+		ev.Envelope = testEnvelope(t, infra.InfraRemovalFailedV1Type)
+		ev.Data.RemovalID = removalID
+		ev.Data.StackName = &stackName
+		ev.Data.FailureCode = "DESTROY_FAILED"
+		ev.Data.FailureMessage = &failureMsg
+
+		require.NoError(t, lib.ValidateStruct(&ev))
+		assert.Equal(t, infra.InfraRemovalFailedV1Type, ev.Type)
+	})
+
 	t.Run("InfraManagement liveness events", func(t *testing.T) {
 		reqEv := infra.NewInfraManagementLivenessRequestedCloudEvent()
 		reqEv.Envelope = testEnvelope(t, infra.InfraManagementLivenessRequestedType)

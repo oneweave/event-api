@@ -55,10 +55,14 @@ var canonicalEventDataSchemas = map[string]string{
 	"vcs.branch.pushed.v1":     DefaultDataSchemaPrefix + "vcs.branch.pushed.v1",
 
 	// Infra events
-	"infra.update.requested.v1": DefaultDataSchemaPrefix + "infra.update.requested.v1",
-	"infra.update.started.v1":   DefaultDataSchemaPrefix + "infra.update.started.v1",
-	"infra.update.succeeded.v1": DefaultDataSchemaPrefix + "infra.update.succeeded.v1",
-	"infra.update.failed.v1":    DefaultDataSchemaPrefix + "infra.update.failed.v1",
+	"infra.update.requested.v1":  DefaultDataSchemaPrefix + "infra.update.requested.v1",
+	"infra.update.started.v1":    DefaultDataSchemaPrefix + "infra.update.started.v1",
+	"infra.update.succeeded.v1":  DefaultDataSchemaPrefix + "infra.update.succeeded.v1",
+	"infra.update.failed.v1":     DefaultDataSchemaPrefix + "infra.update.failed.v1",
+	"infra.removal.requested.v1": DefaultDataSchemaPrefix + "infra.removal.requested.v1",
+	"infra.removal.started.v1":   DefaultDataSchemaPrefix + "infra.removal.started.v1",
+	"infra.removal.succeeded.v1": DefaultDataSchemaPrefix + "infra.removal.succeeded.v1",
+	"infra.removal.failed.v1":    DefaultDataSchemaPrefix + "infra.removal.failed.v1",
 
 	// Liveness events
 	"artifact.builder.liveness.requested":   DefaultDataSchemaPrefix + "artifact.builder.liveness.requested",

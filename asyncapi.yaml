@@ -422,6 +422,34 @@ channels:
     messages:
       InfraUpdateFailedV1:
         $ref: "#/components/messages/InfraUpdateFailedV1"
+  infra.removal.requested.v1:
+    address: infra.removal.requested.v1
+    summary: Tenant infrastructure removal request submitted.
+    x-event-profile: restricted
+    messages:
+      InfraRemovalRequestedV1:
+        $ref: "#/components/messages/InfraRemovalRequestedV1"
+  infra.removal.started.v1:
+    address: infra.removal.started.v1
+    summary: Tenant infrastructure removal execution has started.
+    x-event-profile: restricted
+    messages:
+      InfraRemovalStartedV1:
+        $ref: "#/components/messages/InfraRemovalStartedV1"
+  infra.removal.succeeded.v1:
+    address: infra.removal.succeeded.v1
+    summary: Tenant infrastructure removal completed successfully.
+    x-event-profile: restricted
+    messages:
+      InfraRemovalSucceededV1:
+        $ref: "#/components/messages/InfraRemovalSucceededV1"
+  infra.removal.failed.v1:
+    address: infra.removal.failed.v1
+    summary: Tenant infrastructure removal failed.
+    x-event-profile: restricted
+    messages:
+      InfraRemovalFailedV1:
+        $ref: "#/components/messages/InfraRemovalFailedV1"
   infra.management.liveness.requested:
     address: infra.management.liveness.requested
     summary: Liveness check requested for infra-management.
@@ -868,6 +896,34 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/InfraUpdateFailedCloudEvent"
+    InfraRemovalRequestedV1:
+      name: InfraRemovalRequestedV1
+      title: infra.removal.requested.v1
+      summary: Tenant infrastructure removal request submitted.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/InfraRemovalRequestedCloudEvent"
+    InfraRemovalStartedV1:
+      name: InfraRemovalStartedV1
+      title: infra.removal.started.v1
+      summary: Tenant infrastructure removal execution has started.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/InfraRemovalStartedCloudEvent"
+    InfraRemovalSucceededV1:
+      name: InfraRemovalSucceededV1
+      title: infra.removal.succeeded.v1
+      summary: Tenant infrastructure removal completed successfully.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/InfraRemovalSucceededCloudEvent"
+    InfraRemovalFailedV1:
+      name: InfraRemovalFailedV1
+      title: infra.removal.failed.v1
+      summary: Tenant infrastructure removal failed.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/InfraRemovalFailedCloudEvent"
 
     InfraManagementLivenessRequested:
       name: InfraManagementLivenessRequested
@@ -1366,6 +1422,54 @@ components:
           enum: [infra.update.failed.v1]
         data:
           $ref: "#/components/schemas/InfraUpdateFailedData"
+
+    InfraRemovalRequestedCloudEvent:
+      x-go-package: infra
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [infra.removal.requested.v1]
+        data:
+          $ref: "#/components/schemas/InfraRemovalRequestedData"
+
+    InfraRemovalStartedCloudEvent:
+      x-go-package: infra
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [infra.removal.started.v1]
+        data:
+          $ref: "#/components/schemas/InfraRemovalStartedData"
+
+    InfraRemovalSucceededCloudEvent:
+      x-go-package: infra
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [infra.removal.succeeded.v1]
+        data:
+          $ref: "#/components/schemas/InfraRemovalSucceededData"
+
+    InfraRemovalFailedCloudEvent:
+      x-go-package: infra
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [infra.removal.failed.v1]
+        data:
+          $ref: "#/components/schemas/InfraRemovalFailedData"
 
 
 
@@ -3183,6 +3287,80 @@ components:
         - failureCode
       properties:
         updateId:
+          $ref: "#/components/schemas/EventID"
+        stackName:
+          type: string
+          nullable: true
+        failureCode:
+          type: string
+        failureMessage:
+          type: string
+          nullable: true
+
+    InfraRemovalBaseData:
+      x-go-package: infra
+      x-go-skip-constructor: true
+      type: object
+
+    InfraRemovalRequestedData:
+      x-go-package: infra
+      x-go-embed: [InfraRemovalBaseData]
+      type: object
+      properties:
+        removalId:
+          $ref: "#/components/schemas/EventID"
+          nullable: true
+        reason:
+          type: string
+          nullable: true
+
+    InfraRemovalStartedData:
+      x-go-package: infra
+      x-go-embed: [InfraRemovalBaseData]
+      type: object
+      required:
+        - removalId
+        - stackName
+      properties:
+        removalId:
+          $ref: "#/components/schemas/EventID"
+        stackName:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+
+    InfraRemovalSucceededData:
+      x-go-package: infra
+      x-go-embed: [InfraRemovalBaseData]
+      type: object
+      required:
+        - removalId
+        - stackName
+      properties:
+        removalId:
+          $ref: "#/components/schemas/EventID"
+        stackName:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        removedTopics:
+          type: array
+          items:
+            type: string
+        removedSecrets:
+          type: array
+          items:
+            type: string
+
+    InfraRemovalFailedData:
+      x-go-package: infra
+      x-go-embed: [InfraRemovalBaseData, lib.EventFailure]
+      type: object
+      required:
+        - removalId
+        - failureCode
+      properties:
+        removalId:
           $ref: "#/components/schemas/EventID"
         stackName:
           type: string

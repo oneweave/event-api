@@ -32,25 +32,12 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 	stackName := "infra-tnt-01j9x000000000000000000000"
 	failureMsg := "pulumi lock timeout"
 
-	t.Run("InfraUpdateRequestedCloudEvent valid with pubsub operations", func(t *testing.T) {
+	t.Run("InfraUpdateRequestedCloudEvent valid with pubsub topics", func(t *testing.T) {
 		ev := infra.NewInfraUpdateRequestedCloudEvent()
 		ev.Envelope = testEnvelope(t, infra.InfraUpdateRequestedV1Type)
 		ev.Data.UpdateID = &updateID
 		ev.Data.Reason = &reason
-		ev.Data.PubsubTopics = []infra.InfraPubSubTopicOperation{
-			{
-				Name:   "orders-events",
-				Action: infra.InfraPubSubTopicActionUpsert,
-			},
-		}
-		ev.Data.PubsubIamBindings = []infra.InfraPubSubIamBindingOperation{
-			{
-				TopicName: "orders-events",
-				Role:      infra.InfraPubSubIamRolePublisher,
-				Member:    "serviceAccount:orders@example.iam.gserviceaccount.com",
-				Action:    infra.InfraPubSubIamActionGrant,
-			},
-		}
+		ev.Data.PubsubTopics = []string{"orders-events"}
 
 		require.NoError(t, lib.ValidateStruct(&ev))
 		assert.Equal(t, infra.InfraUpdateRequestedV1Type, ev.Type)
@@ -63,29 +50,6 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 
 		err := lib.ValidateStruct(&ev)
 		require.Error(t, err)
-	})
-
-	t.Run("InfraUpdateRequestedCloudEvent rejects invalid pubsub action and role", func(t *testing.T) {
-		ev := infra.NewInfraUpdateRequestedCloudEvent()
-		ev.Envelope = testEnvelope(t, infra.InfraUpdateRequestedV1Type)
-		ev.Data.PubsubTopics = []infra.InfraPubSubTopicOperation{
-			{
-				Name:   "orders-events",
-				Action: infra.InfraPubSubTopicAction("invalid"),
-			},
-		}
-		require.Error(t, lib.ValidateStruct(&ev))
-
-		ev.Data.PubsubTopics = nil
-		ev.Data.PubsubIamBindings = []infra.InfraPubSubIamBindingOperation{
-			{
-				TopicName: "orders-events",
-				Role:      infra.InfraPubSubIamRole("admin"),
-				Member:    "serviceAccount:orders@example.iam.gserviceaccount.com",
-				Action:    infra.InfraPubSubIamActionGrant,
-			},
-		}
-		require.Error(t, lib.ValidateStruct(&ev))
 	})
 
 	t.Run("InfraUpdateStartedCloudEvent valid", func(t *testing.T) {
@@ -131,6 +95,7 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Envelope = testEnvelope(t, infra.InfraRemovalRequestedV1Type)
 		ev.Data.RemovalID = &removalID
 		ev.Data.Reason = &removalReason
+		ev.Data.PubsubTopics = []string{"orders-events"}
 
 		require.NoError(t, lib.ValidateStruct(&ev))
 		assert.Equal(t, infra.InfraRemovalRequestedV1Type, ev.Type)
@@ -194,8 +159,6 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 	})
 
 	t.Run("helper constructors", func(t *testing.T) {
-		_ = infra.NewInfraPubSubTopicOperation()
-		_ = infra.NewInfraPubSubIamBindingOperation()
 		_ = infra.NewLivenessRequestedData()
 		_ = infra.NewLivenessPassedData()
 		_ = infra.NewLivenessFailedData("err")

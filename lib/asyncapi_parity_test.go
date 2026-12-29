@@ -599,18 +599,16 @@ func registeredSchemas() map[string]reflect.Type {
 		"VcsBranchPushedData":     reflect.TypeOf(vcs.VcsBranchPushedData{}),
 
 		// Data Payloads - Infra
-		"InfraPubSubTopicOperation":      reflect.TypeOf(infra.InfraPubSubTopicOperation{}),
-		"InfraPubSubIamBindingOperation": reflect.TypeOf(infra.InfraPubSubIamBindingOperation{}),
-		"InfraUpdateBaseData":            reflect.TypeOf(infra.InfraUpdateBaseData{}),
-		"InfraUpdateRequestedData":       reflect.TypeOf(infra.InfraUpdateRequestedData{}),
-		"InfraUpdateStartedData":         reflect.TypeOf(infra.InfraUpdateStartedData{}),
-		"InfraUpdateSucceededData":       reflect.TypeOf(infra.InfraUpdateSucceededData{}),
-		"InfraUpdateFailedData":          reflect.TypeOf(infra.InfraUpdateFailedData{}),
-		"InfraRemovalBaseData":           reflect.TypeOf(infra.InfraRemovalBaseData{}),
-		"InfraRemovalRequestedData":      reflect.TypeOf(infra.InfraRemovalRequestedData{}),
-		"InfraRemovalStartedData":        reflect.TypeOf(infra.InfraRemovalStartedData{}),
-		"InfraRemovalSucceededData":      reflect.TypeOf(infra.InfraRemovalSucceededData{}),
-		"InfraRemovalFailedData":         reflect.TypeOf(infra.InfraRemovalFailedData{}),
+		"InfraUpdateBaseData":       reflect.TypeOf(infra.InfraUpdateBaseData{}),
+		"InfraUpdateRequestedData":  reflect.TypeOf(infra.InfraUpdateRequestedData{}),
+		"InfraUpdateStartedData":    reflect.TypeOf(infra.InfraUpdateStartedData{}),
+		"InfraUpdateSucceededData":  reflect.TypeOf(infra.InfraUpdateSucceededData{}),
+		"InfraUpdateFailedData":     reflect.TypeOf(infra.InfraUpdateFailedData{}),
+		"InfraRemovalBaseData":      reflect.TypeOf(infra.InfraRemovalBaseData{}),
+		"InfraRemovalRequestedData": reflect.TypeOf(infra.InfraRemovalRequestedData{}),
+		"InfraRemovalStartedData":   reflect.TypeOf(infra.InfraRemovalStartedData{}),
+		"InfraRemovalSucceededData": reflect.TypeOf(infra.InfraRemovalSucceededData{}),
+		"InfraRemovalFailedData":    reflect.TypeOf(infra.InfraRemovalFailedData{}),
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": reflect.TypeOf(build.LivenessRequestedData{}),
@@ -643,8 +641,7 @@ func TestAsyncAPISchemaParity(t *testing.T) {
 
 	// Verify every object schema in asyncapi.yaml is registered and matches its Go struct.
 	for schemaName, schema := range doc.Schemas {
-		if schemaName == "EventID" || schemaName == "ReleaseStatus" ||
-			schemaName == "InfraPubSubTopicAction" || schemaName == "InfraPubSubIamRole" || schemaName == "InfraPubSubIamAction" {
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
 			continue // primitive string schema
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {
@@ -1509,22 +1506,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	infraReason := "secret.created"
 	infraStackName := "infra-tnt-01j9x000000000000000000000"
 	infraFailMsg := "pulumi lock timeout"
-	infraTopicOp := infra.InfraPubSubTopicOperation{
-		Name:   "orders-events",
-		Action: infra.InfraPubSubTopicActionUpsert,
-	}
-	infraIamOp := infra.InfraPubSubIamBindingOperation{
-		TopicName: "orders-events",
-		Role:      infra.InfraPubSubIamRolePublisher,
-		Member:    "serviceAccount:orders@example.iam.gserviceaccount.com",
-		Action:    infra.InfraPubSubIamActionGrant,
-	}
 	infraBase := infra.InfraUpdateBaseData{}
 	infraReqData := infra.NewInfraUpdateRequestedData()
 	infraReqData.UpdateID = &infraUpdateID
 	infraReqData.Reason = &infraReason
-	infraReqData.PubsubTopics = []infra.InfraPubSubTopicOperation{infraTopicOp}
-	infraReqData.PubsubIamBindings = []infra.InfraPubSubIamBindingOperation{infraIamOp}
+	infraReqData.PubsubTopics = []string{"orders-events"}
 
 	infraReqEv := infra.NewInfraUpdateRequestedCloudEvent()
 	infraReqEv.Source = "https://oneweave.io/infra-management"
@@ -1576,6 +1562,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	infraRemovalReqData := infra.NewInfraRemovalRequestedData()
 	infraRemovalReqData.RemovalID = &infraRemovalID
 	infraRemovalReqData.Reason = &infraRemovalReason
+	infraRemovalReqData.PubsubTopics = []string{"orders-events"}
 
 	infraRemovalReqEv := infra.NewInfraRemovalRequestedCloudEvent()
 	infraRemovalReqEv.Source = "https://oneweave.io/infra-management"
@@ -1810,18 +1797,16 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		"VcsBranchPushedData":     vcsPushData,
 
 		// Data Payloads - Infra
-		"InfraPubSubTopicOperation":      infraTopicOp,
-		"InfraPubSubIamBindingOperation": infraIamOp,
-		"InfraUpdateBaseData":            infraBase,
-		"InfraUpdateRequestedData":       infraReqData,
-		"InfraUpdateStartedData":         infraStartData,
-		"InfraUpdateSucceededData":       infraSuccData,
-		"InfraUpdateFailedData":          infraFailData,
-		"InfraRemovalBaseData":           infraRemovalBase,
-		"InfraRemovalRequestedData":      infraRemovalReqData,
-		"InfraRemovalStartedData":        infraRemovalStartData,
-		"InfraRemovalSucceededData":      infraRemovalSuccData,
-		"InfraRemovalFailedData":         infraRemovalFailData,
+		"InfraUpdateBaseData":       infraBase,
+		"InfraUpdateRequestedData":  infraReqData,
+		"InfraUpdateStartedData":    infraStartData,
+		"InfraUpdateSucceededData":  infraSuccData,
+		"InfraUpdateFailedData":     infraFailData,
+		"InfraRemovalBaseData":      infraRemovalBase,
+		"InfraRemovalRequestedData": infraRemovalReqData,
+		"InfraRemovalStartedData":   infraRemovalStartData,
+		"InfraRemovalSucceededData": infraRemovalSuccData,
+		"InfraRemovalFailedData":    infraRemovalFailData,
 
 		// Data Payloads - Liveness
 		"LivenessRequestedData": liveReqData,
@@ -1858,8 +1843,7 @@ func TestAsyncAPIJSONSchemaFixtures(t *testing.T) {
 	})
 
 	for schemaName := range doc.Schemas {
-		if schemaName == "EventID" || schemaName == "ReleaseStatus" ||
-			schemaName == "InfraPubSubTopicAction" || schemaName == "InfraPubSubIamRole" || schemaName == "InfraPubSubIamAction" {
+		if schemaName == "EventID" || schemaName == "ReleaseStatus" {
 			continue
 		}
 		t.Run("schema/"+schemaName, func(t *testing.T) {

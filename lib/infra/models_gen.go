@@ -46,27 +46,6 @@ func NewLivenessFailedData(errStr string) LivenessFailedData {
 	return lib.NewLivenessFailedData(errStr)
 }
 
-type InfraPubSubTopicAction string
-
-const (
-	InfraPubSubTopicActionUpsert InfraPubSubTopicAction = "upsert"
-	InfraPubSubTopicActionDelete InfraPubSubTopicAction = "delete"
-)
-
-type InfraPubSubIamRole string
-
-const (
-	InfraPubSubIamRolePublisher  InfraPubSubIamRole = "publisher"
-	InfraPubSubIamRoleSubscriber InfraPubSubIamRole = "subscriber"
-)
-
-type InfraPubSubIamAction string
-
-const (
-	InfraPubSubIamActionGrant  InfraPubSubIamAction = "grant"
-	InfraPubSubIamActionRevoke InfraPubSubIamAction = "revoke"
-)
-
 type InfraUpdateRequestedCloudEvent struct {
 	lib.Envelope `json:",inline" yaml:",inline"`
 	Type         string                   `json:"type" bson:"type" validate:"required,eq=infra.update.requested.v1"`
@@ -179,35 +158,14 @@ func NewInfraRemovalFailedCloudEvent() InfraRemovalFailedCloudEvent {
 	}
 }
 
-type InfraPubSubTopicOperation struct {
-	Name   string                 `json:"name" bson:"name" validate:"required,min=1"`
-	Action InfraPubSubTopicAction `json:"action" bson:"action" validate:"required,oneof=upsert delete"`
-}
-
-func NewInfraPubSubTopicOperation() InfraPubSubTopicOperation {
-	return InfraPubSubTopicOperation{}
-}
-
-type InfraPubSubIamBindingOperation struct {
-	TopicName string               `json:"topicName" bson:"topic_name" validate:"required,min=1"`
-	Role      InfraPubSubIamRole   `json:"role" bson:"role" validate:"required,oneof=publisher subscriber"`
-	Member    string               `json:"member" bson:"member" validate:"required,min=1"`
-	Action    InfraPubSubIamAction `json:"action" bson:"action" validate:"required,oneof=grant revoke"`
-}
-
-func NewInfraPubSubIamBindingOperation() InfraPubSubIamBindingOperation {
-	return InfraPubSubIamBindingOperation{}
-}
-
 type InfraUpdateBaseData struct {
 }
 
 type InfraUpdateRequestedData struct {
 	InfraUpdateBaseData `json:",inline" yaml:",inline"`
-	UpdateID            *string                          `json:"updateId,omitempty" bson:"update_id,omitempty" validate:"omitempty,eventid"`
-	Reason              *string                          `json:"reason,omitempty" bson:"reason,omitempty"`
-	PubsubTopics        []InfraPubSubTopicOperation      `json:"pubsubTopics,omitempty" bson:"pubsub_topics,omitempty" validate:"omitempty,dive"`
-	PubsubIamBindings   []InfraPubSubIamBindingOperation `json:"pubsubIamBindings,omitempty" bson:"pubsub_iam_bindings,omitempty" validate:"omitempty,dive"`
+	UpdateID            *string  `json:"updateId,omitempty" bson:"update_id,omitempty" validate:"omitempty,eventid"`
+	Reason              *string  `json:"reason,omitempty" bson:"reason,omitempty"`
+	PubsubTopics        []string `json:"pubsubTopics,omitempty" bson:"pubsub_topics,omitempty" validate:"omitempty,dive"`
 }
 
 func NewInfraUpdateRequestedData() InfraUpdateRequestedData {
@@ -261,8 +219,9 @@ type InfraRemovalBaseData struct {
 
 type InfraRemovalRequestedData struct {
 	InfraRemovalBaseData `json:",inline" yaml:",inline"`
-	RemovalID            *string `json:"removalId,omitempty" bson:"removal_id,omitempty" validate:"omitempty,eventid"`
-	Reason               *string `json:"reason,omitempty" bson:"reason,omitempty"`
+	RemovalID            *string  `json:"removalId,omitempty" bson:"removal_id,omitempty" validate:"omitempty,eventid"`
+	Reason               *string  `json:"reason,omitempty" bson:"reason,omitempty"`
+	PubsubTopics         []string `json:"pubsubTopics,omitempty" bson:"pubsub_topics,omitempty" validate:"omitempty,dive"`
 }
 
 func NewInfraRemovalRequestedData() InfraRemovalRequestedData {

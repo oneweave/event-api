@@ -3158,63 +3158,6 @@ components:
         data:
           $ref: "#/components/schemas/LivenessFailedData"
 
-    InfraPubSubTopicAction:
-      x-go-package: infra
-      type: string
-      enum:
-        - upsert
-        - delete
-
-    InfraPubSubTopicOperation:
-      x-go-package: infra
-      type: object
-      required:
-        - name
-        - action
-      properties:
-        name:
-          type: string
-          minLength: 1
-          x-go-validate: min=1
-        action:
-          $ref: "#/components/schemas/InfraPubSubTopicAction"
-
-    InfraPubSubIamRole:
-      x-go-package: infra
-      type: string
-      enum:
-        - publisher
-        - subscriber
-
-    InfraPubSubIamAction:
-      x-go-package: infra
-      type: string
-      enum:
-        - grant
-        - revoke
-
-    InfraPubSubIamBindingOperation:
-      x-go-package: infra
-      type: object
-      required:
-        - topicName
-        - role
-        - member
-        - action
-      properties:
-        topicName:
-          type: string
-          minLength: 1
-          x-go-validate: min=1
-        role:
-          $ref: "#/components/schemas/InfraPubSubIamRole"
-        member:
-          type: string
-          minLength: 1
-          x-go-validate: min=1
-        action:
-          $ref: "#/components/schemas/InfraPubSubIamAction"
-
     InfraUpdateBaseData:
       x-go-package: infra
       x-go-skip-constructor: true
@@ -3234,11 +3177,7 @@ components:
         pubsubTopics:
           type: array
           items:
-            $ref: "#/components/schemas/InfraPubSubTopicOperation"
-        pubsubIamBindings:
-          type: array
-          items:
-            $ref: "#/components/schemas/InfraPubSubIamBindingOperation"
+            type: string
 
     InfraUpdateStartedData:
       x-go-package: infra
@@ -3313,6 +3252,10 @@ components:
         reason:
           type: string
           nullable: true
+        pubsubTopics:
+          type: array
+          items:
+            type: string
 
     InfraRemovalStartedData:
       x-go-package: infra

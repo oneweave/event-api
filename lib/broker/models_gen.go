@@ -13,6 +13,10 @@ const (
 	BrokerUpdateSucceededV1Type        = "broker.update.succeeded.v1"
 	BrokerUpdateFailedV1Type           = "broker.update.failed.v1"
 	BrokerUpdateRejectedV1Type         = "broker.update.rejected.v1"
+	BrokerRemovalRequestedV1Type       = "broker.removal.requested.v1"
+	BrokerRemovalSucceededV1Type       = "broker.removal.succeeded.v1"
+	BrokerRemovalFailedV1Type          = "broker.removal.failed.v1"
+	BrokerRemovalRejectedV1Type        = "broker.removal.rejected.v1"
 	ServiceBrokerLivenessRequestedType = "service.broker.liveness.requested"
 	ServiceBrokerLivenessPassedType    = "service.broker.liveness.passed"
 	ServiceBrokerLivenessFailedType    = "service.broker.liveness.failed"
@@ -98,6 +102,62 @@ func NewBrokerUpdateRejectedCloudEvent() BrokerUpdateRejectedCloudEvent {
 	}
 }
 
+type BrokerRemovalRequestedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=broker.removal.requested.v1"`
+	Data         BrokerRemovalRequestedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewBrokerRemovalRequestedCloudEvent() BrokerRemovalRequestedCloudEvent {
+	return BrokerRemovalRequestedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     BrokerRemovalRequestedV1Type,
+		Data:     NewBrokerRemovalRequestedData(),
+	}
+}
+
+type BrokerRemovalSucceededCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                     `json:"type" bson:"type" validate:"required,eq=broker.removal.succeeded.v1"`
+	Data         BrokerRemovalSucceededData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewBrokerRemovalSucceededCloudEvent() BrokerRemovalSucceededCloudEvent {
+	return BrokerRemovalSucceededCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     BrokerRemovalSucceededV1Type,
+		Data:     NewBrokerRemovalSucceededData(),
+	}
+}
+
+type BrokerRemovalFailedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                  `json:"type" bson:"type" validate:"required,eq=broker.removal.failed.v1"`
+	Data         BrokerRemovalFailedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewBrokerRemovalFailedCloudEvent() BrokerRemovalFailedCloudEvent {
+	return BrokerRemovalFailedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     BrokerRemovalFailedV1Type,
+		Data:     NewBrokerRemovalFailedData(),
+	}
+}
+
+type BrokerRemovalRejectedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                    `json:"type" bson:"type" validate:"required,eq=broker.removal.rejected.v1"`
+	Data         BrokerRemovalRejectedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewBrokerRemovalRejectedCloudEvent() BrokerRemovalRejectedCloudEvent {
+	return BrokerRemovalRejectedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     BrokerRemovalRejectedV1Type,
+		Data:     NewBrokerRemovalRejectedData(),
+	}
+}
+
 type BrokerUpdateBaseData struct {
 	ReleaseID string `json:"releaseId" bson:"release_id" validate:"required,eventid"`
 	ServiceID string `json:"serviceId" bson:"service_id" validate:"required,eventid"`
@@ -149,6 +209,60 @@ type BrokerUpdateRejectedData struct {
 func NewBrokerUpdateRejectedData() BrokerUpdateRejectedData {
 	return BrokerUpdateRejectedData{
 		Payload: NewBrokerUpdateBaseData(),
+	}
+}
+
+type BrokerRemovalBaseData struct {
+	ServiceID string  `json:"serviceId" bson:"service_id" validate:"required,eventid"`
+	ReleaseID *string `json:"releaseId,omitempty" bson:"release_id,omitempty" validate:"omitempty,eventid"`
+}
+
+func NewBrokerRemovalBaseData() BrokerRemovalBaseData {
+	return BrokerRemovalBaseData{}
+}
+
+type BrokerRemovalRequestedData struct {
+	BrokerRemovalBaseData `json:",inline" yaml:",inline"`
+}
+
+func NewBrokerRemovalRequestedData() BrokerRemovalRequestedData {
+	return BrokerRemovalRequestedData{
+		BrokerRemovalBaseData: NewBrokerRemovalBaseData(),
+	}
+}
+
+type BrokerRemovalSucceededData struct {
+	BrokerRemovalBaseData `json:",inline" yaml:",inline"`
+}
+
+func NewBrokerRemovalSucceededData() BrokerRemovalSucceededData {
+	return BrokerRemovalSucceededData{
+		BrokerRemovalBaseData: NewBrokerRemovalBaseData(),
+	}
+}
+
+type BrokerRemovalFailedData struct {
+	BrokerRemovalBaseData `json:",inline" yaml:",inline"`
+	lib.EventFailure      `json:",inline" yaml:",inline"`
+}
+
+func NewBrokerRemovalFailedData() BrokerRemovalFailedData {
+	return BrokerRemovalFailedData{
+		BrokerRemovalBaseData: NewBrokerRemovalBaseData(),
+		EventFailure:          lib.NewEventFailure(),
+	}
+}
+
+type BrokerRemovalRejectedData struct {
+	RequestID       string                `json:"requestId" bson:"request_id" validate:"required,eventid"`
+	RejectionReason *string               `json:"rejectionReason,omitempty" bson:"rejection_reason,omitempty"`
+	Details         *map[string]any       `json:"details,omitempty" bson:"details,omitempty"`
+	Payload         BrokerRemovalBaseData `json:"payload" bson:"payload" validate:"required"`
+}
+
+func NewBrokerRemovalRejectedData() BrokerRemovalRejectedData {
+	return BrokerRemovalRejectedData{
+		Payload: NewBrokerRemovalBaseData(),
 	}
 }
 

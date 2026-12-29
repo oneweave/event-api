@@ -9,15 +9,19 @@ import (
 const (
 	Prefix = "ctl"
 
-	ControllerDeploymentRequestedV1Type    = "controller.deployment.requested.v1"
-	ControllerDeploymentStartedV1Type      = "controller.deployment.started.v1"
-	ControllerDeploymentSucceededV1Type    = "controller.deployment.succeeded.v1"
-	ControllerDeploymentFailedV1Type       = "controller.deployment.failed.v1"
-	ControllerDeploymentRetiredV1Type      = "controller.deployment.retired.v1"
-	ControllerDeploymentRejectedV1Type     = "controller.deployment.rejected.v1"
-	ServiceControllerLivenessRequestedType = "service.controller.liveness.requested"
-	ServiceControllerLivenessPassedType    = "service.controller.liveness.passed"
-	ServiceControllerLivenessFailedType    = "service.controller.liveness.failed"
+	ControllerDeploymentRequestedV1Type        = "controller.deployment.requested.v1"
+	ControllerDeploymentStartedV1Type          = "controller.deployment.started.v1"
+	ControllerDeploymentSucceededV1Type        = "controller.deployment.succeeded.v1"
+	ControllerDeploymentFailedV1Type           = "controller.deployment.failed.v1"
+	ControllerDeploymentRetiredV1Type          = "controller.deployment.retired.v1"
+	ControllerDeploymentRejectedV1Type         = "controller.deployment.rejected.v1"
+	ControllerDeploymentRemovalRequestedV1Type = "controller.deployment.removal.requested.v1"
+	ControllerDeploymentRemovalSucceededV1Type = "controller.deployment.removal.succeeded.v1"
+	ControllerDeploymentRemovalFailedV1Type    = "controller.deployment.removal.failed.v1"
+	ControllerDeploymentRemovalRejectedV1Type  = "controller.deployment.removal.rejected.v1"
+	ServiceControllerLivenessRequestedType     = "service.controller.liveness.requested"
+	ServiceControllerLivenessPassedType        = "service.controller.liveness.passed"
+	ServiceControllerLivenessFailedType        = "service.controller.liveness.failed"
 )
 
 // LivenessRequestedData is the payload for liveness request events.
@@ -128,6 +132,62 @@ func NewControllerDeploymentRejectedCloudEvent() ControllerDeploymentRejectedClo
 	}
 }
 
+type ControllerDeploymentRemovalRequestedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                                   `json:"type" bson:"type" validate:"required,eq=controller.deployment.removal.requested.v1"`
+	Data         ControllerDeploymentRemovalRequestedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewControllerDeploymentRemovalRequestedCloudEvent() ControllerDeploymentRemovalRequestedCloudEvent {
+	return ControllerDeploymentRemovalRequestedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentRemovalRequestedV1Type,
+		Data:     NewControllerDeploymentRemovalRequestedData(),
+	}
+}
+
+type ControllerDeploymentRemovalSucceededCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                                   `json:"type" bson:"type" validate:"required,eq=controller.deployment.removal.succeeded.v1"`
+	Data         ControllerDeploymentRemovalSucceededData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewControllerDeploymentRemovalSucceededCloudEvent() ControllerDeploymentRemovalSucceededCloudEvent {
+	return ControllerDeploymentRemovalSucceededCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentRemovalSucceededV1Type,
+		Data:     NewControllerDeploymentRemovalSucceededData(),
+	}
+}
+
+type ControllerDeploymentRemovalFailedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                                `json:"type" bson:"type" validate:"required,eq=controller.deployment.removal.failed.v1"`
+	Data         ControllerDeploymentRemovalFailedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewControllerDeploymentRemovalFailedCloudEvent() ControllerDeploymentRemovalFailedCloudEvent {
+	return ControllerDeploymentRemovalFailedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentRemovalFailedV1Type,
+		Data:     NewControllerDeploymentRemovalFailedData(),
+	}
+}
+
+type ControllerDeploymentRemovalRejectedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string                                  `json:"type" bson:"type" validate:"required,eq=controller.deployment.removal.rejected.v1"`
+	Data         ControllerDeploymentRemovalRejectedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewControllerDeploymentRemovalRejectedCloudEvent() ControllerDeploymentRemovalRejectedCloudEvent {
+	return ControllerDeploymentRemovalRejectedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ControllerDeploymentRemovalRejectedV1Type,
+		Data:     NewControllerDeploymentRemovalRejectedData(),
+	}
+}
+
 type ControllerDeploymentBaseData struct {
 }
 
@@ -211,6 +271,59 @@ type ControllerDeploymentRejectedData struct {
 
 func NewControllerDeploymentRejectedData() ControllerDeploymentRejectedData {
 	return ControllerDeploymentRejectedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+	}
+}
+
+type ControllerDeploymentRemovalRequestedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ServiceName                  string              `json:"serviceName" bson:"service_name" validate:"required"`
+	Namespace                    string              `json:"namespace" bson:"namespace" validate:"required"`
+	Version                      *string             `json:"version,omitempty" bson:"version,omitempty"`
+	Manifest                     *lib.PluginManifest `json:"manifest,omitempty" bson:"manifest,omitempty" validate:"omitempty"`
+}
+
+func NewControllerDeploymentRemovalRequestedData() ControllerDeploymentRemovalRequestedData {
+	return ControllerDeploymentRemovalRequestedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+	}
+}
+
+type ControllerDeploymentRemovalSucceededData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string  `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+	ServiceName                  string  `json:"serviceName" bson:"service_name" validate:"required"`
+	Namespace                    string  `json:"namespace" bson:"namespace" validate:"required"`
+	Version                      *string `json:"version,omitempty" bson:"version,omitempty"`
+}
+
+func NewControllerDeploymentRemovalSucceededData() ControllerDeploymentRemovalSucceededData {
+	return ControllerDeploymentRemovalSucceededData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+	}
+}
+
+type ControllerDeploymentRemovalFailedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	lib.EventFailure             `json:",inline" yaml:",inline"`
+	ControllerID                 string `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+}
+
+func NewControllerDeploymentRemovalFailedData() ControllerDeploymentRemovalFailedData {
+	return ControllerDeploymentRemovalFailedData{
+		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
+		EventFailure:                 lib.NewEventFailure(),
+	}
+}
+
+type ControllerDeploymentRemovalRejectedData struct {
+	ControllerDeploymentBaseData `json:",inline" yaml:",inline"`
+	ControllerID                 string  `json:"controllerId" bson:"controller_id" validate:"required,eventid"`
+	RejectionReason              *string `json:"rejectionReason,omitempty" bson:"rejection_reason,omitempty"`
+}
+
+func NewControllerDeploymentRemovalRejectedData() ControllerDeploymentRemovalRejectedData {
+	return ControllerDeploymentRemovalRejectedData{
 		ControllerDeploymentBaseData: ControllerDeploymentBaseData{},
 	}
 }

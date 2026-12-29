@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.18.0](https://github.com/oneweave/event-api/compare/v2.17.0...v2.18.0) (2026-12-29)
+
+
+### Features
+
+* **infra-management:** add infra.update.v1, infra.removal.v1, and liveness event contracts ([d91588f](https://github.com/oneweave/event-api/commit/d91588faf139bd727d67868990d24d7352431520))
+* **infra:** add infra.removal.*.v1 event contracts ([17f8433](https://github.com/oneweave/event-api/commit/17f843384dffda4b72abd997eb5b5c314f423d52))
+* **infra:** add infra.update.*.v1 and infra-management liveness events ([aef76f7](https://github.com/oneweave/event-api/commit/aef76f7224ee98136a96b7881088af989ab4a63d))
+
 ## [2.17.0](https://github.com/oneweave/event-api/compare/v2.16.0...v2.17.0) (2026-12-29)
 
 

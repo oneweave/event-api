@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.19.0](https://github.com/oneweave/event-api/compare/v2.18.0...v2.19.0) (2026-12-29)
+
+
+### Features
+
+* add deployment removal event channels and schemas ([e4ba991](https://github.com/oneweave/event-api/commit/e4ba9918fa1e84b45f52bf2f58ca45d448ed04b6))
+* **infra:** simplify infra request pubsubTopics to string array ([c73748e](https://github.com/oneweave/event-api/commit/c73748ecc811e9507e6f64d3df215008eaaebc4a))
+* **infra:** simplify infra request pubsubTopics to string array ([2345f91](https://github.com/oneweave/event-api/commit/2345f9114ee1cbf2c8f2245be91979d7d2f8bf04))
+
 ## [2.18.0](https://github.com/oneweave/event-api/compare/v2.17.0...v2.18.0) (2026-12-29)
 
 

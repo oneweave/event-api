@@ -11,6 +11,7 @@ const (
 
 	ArtifactRegisteredV1Type              = "artifact.registered.v1"
 	ArtifactUpdatedV1Type                 = "artifact.updated.v1"
+	ArtifactDeletedV1Type                 = "artifact.deleted.v1"
 	ArtifactReleaseCreatedV1Type          = "artifact.release.created.v1"
 	ArtifactReleaseUpdatedV1Type          = "artifact.release.updated.v1"
 	ArtifactReleaseRequestedV1Type        = "artifact.release.requested.v1"
@@ -98,6 +99,20 @@ func NewArtifactUpdatedCloudEvent() ArtifactUpdatedCloudEvent {
 		Envelope: lib.NewEnvelope(),
 		Type:     ArtifactUpdatedV1Type,
 		Data:     NewArtifactUpdatedData(),
+	}
+}
+
+type ArtifactDeletedCloudEvent struct {
+	lib.Envelope `json:",inline" yaml:",inline"`
+	Type         string              `json:"type" bson:"type" validate:"required,eq=artifact.deleted.v1"`
+	Data         ArtifactDeletedData `json:"data" bson:"data" validate:"required"`
+}
+
+func NewArtifactDeletedCloudEvent() ArtifactDeletedCloudEvent {
+	return ArtifactDeletedCloudEvent{
+		Envelope: lib.NewEnvelope(),
+		Type:     ArtifactDeletedV1Type,
+		Data:     NewArtifactDeletedData(),
 	}
 }
 
@@ -223,6 +238,16 @@ func NewArtifactUpdatedData() ArtifactUpdatedData {
 	return ArtifactUpdatedData{
 		ArtifactSource: lib.NewReleaseSourceRepository(),
 	}
+}
+
+type ArtifactDeletedData struct {
+	TenantID   string `json:"tenantId" bson:"tenant_id" validate:"required,min=1"`
+	ArtifactID string `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	DeletedAt  string `json:"deletedAt" bson:"deleted_at" validate:"required,datetime=2006-01-02T15:04:05Z07:00"`
+}
+
+func NewArtifactDeletedData() ArtifactDeletedData {
+	return ArtifactDeletedData{}
 }
 
 type ArtifactReleaseCreatedData struct {

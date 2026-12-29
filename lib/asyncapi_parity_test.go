@@ -431,6 +431,7 @@ func registeredSchemas() map[string]reflect.Type {
 		// CloudEvent Envelopes - Release
 		"ArtifactRegisteredCloudEvent":        reflect.TypeOf(release.ArtifactRegisteredCloudEvent{}),
 		"ArtifactUpdatedCloudEvent":           reflect.TypeOf(release.ArtifactUpdatedCloudEvent{}),
+		"ArtifactDeletedCloudEvent":           reflect.TypeOf(release.ArtifactDeletedCloudEvent{}),
 		"ArtifactReleaseCreatedCloudEvent":    reflect.TypeOf(release.ArtifactReleaseCreatedCloudEvent{}),
 		"ArtifactReleaseUpdatedCloudEvent":    reflect.TypeOf(release.ArtifactReleaseUpdatedCloudEvent{}),
 		"ArtifactReleaseRequestedCloudEvent":  reflect.TypeOf(release.ArtifactReleaseRequestedCloudEvent{}),
@@ -499,6 +500,7 @@ func registeredSchemas() map[string]reflect.Type {
 		// Data Payloads - Release
 		"ArtifactRegisteredData":        reflect.TypeOf(release.ArtifactRegisteredData{}),
 		"ArtifactUpdatedData":           reflect.TypeOf(release.ArtifactUpdatedData{}),
+		"ArtifactDeletedData":           reflect.TypeOf(release.ArtifactDeletedData{}),
 		"ArtifactReleaseCreatedData":    reflect.TypeOf(release.ArtifactReleaseCreatedData{}),
 		"ArtifactReleaseUpdatedData":    reflect.TypeOf(release.ArtifactReleaseUpdatedData{}),
 		"ArtifactReleaseBaseData":       reflect.TypeOf(release.ArtifactReleaseBaseData{}),
@@ -998,6 +1000,11 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	artUpdData.Description = "Updated artifact description"
 	artUpdData.ArtifactSource = repo
 
+	artDelData := release.NewArtifactDeletedData()
+	artDelData.TenantID = tenantID
+	artDelData.ArtifactID = artifactID
+	artDelData.DeletedAt = "2026-12-29T12:00:00Z"
+
 	relCreatedData := release.NewArtifactReleaseCreatedData()
 	relCreatedData.ReleaseID = releaseID
 	relCreatedData.ArtifactID = artifactID
@@ -1028,6 +1035,14 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	artUpdEv.TenantID = tenantID
 	artUpdEv.Actor = "usr_01j9example"
 	artUpdEv.Data = artUpdData
+
+	artDelEv := release.NewArtifactDeletedCloudEvent()
+	artDelEv.Source = "https://oneweave.io/artifact-registry"
+	artDelEv.Subject = artifactID
+	artDelEv.Dataschema = "uri://oneweave/schemas/events/artifact.deleted.v1"
+	artDelEv.TenantID = tenantID
+	artDelEv.Actor = "usr_01j9example"
+	artDelEv.Data = artDelData
 
 	relCreatedEv := release.NewArtifactReleaseCreatedCloudEvent()
 	relCreatedEv.Source = "https://oneweave.io/artifact-registry"
@@ -1465,6 +1480,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		// CloudEvent Envelopes - Release
 		"ArtifactRegisteredCloudEvent":        artRegEv,
 		"ArtifactUpdatedCloudEvent":           artUpdEv,
+		"ArtifactDeletedCloudEvent":           artDelEv,
 		"ArtifactReleaseCreatedCloudEvent":    relCreatedEv,
 		"ArtifactReleaseUpdatedCloudEvent":    relUpdatedEv,
 		"ArtifactReleaseRequestedCloudEvent":  relReqEv,
@@ -1533,6 +1549,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 		// Data Payloads - Release
 		"ArtifactRegisteredData":        artRegData,
 		"ArtifactUpdatedData":           artUpdData,
+		"ArtifactDeletedData":           artDelData,
 		"ArtifactReleaseCreatedData":    relCreatedData,
 		"ArtifactReleaseUpdatedData":    relUpdatedData,
 		"ArtifactReleaseBaseData":       relBase,

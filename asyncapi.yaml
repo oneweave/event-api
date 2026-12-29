@@ -35,6 +35,13 @@ channels:
     messages:
       ArtifactUpdatedV1:
         $ref: "#/components/messages/ArtifactUpdatedV1"
+  artifact.deleted.v1:
+    address: artifact.deleted.v1
+    summary: An artifact and its rejected releases have been deleted from the artifact registry.
+    x-event-profile: restricted
+    messages:
+      ArtifactDeletedV1:
+        $ref: "#/components/messages/ArtifactDeletedV1"
   artifact.release.created.v1:
     address: artifact.release.created.v1
     summary: A new draft release record has been created in the artifact registry.
@@ -403,6 +410,13 @@ components:
       contentType: application/cloudevents+json; version=1.0
       payload:
         $ref: "#/components/schemas/ArtifactUpdatedCloudEvent"
+    ArtifactDeletedV1:
+      name: ArtifactDeletedV1
+      title: artifact.deleted.v1
+      summary: An artifact and its rejected releases have been deleted from the artifact registry.
+      contentType: application/cloudevents+json; version=1.0
+      payload:
+        $ref: "#/components/schemas/ArtifactDeletedCloudEvent"
     ArtifactReleaseCreatedV1:
       name: ArtifactReleaseCreatedV1
       title: artifact.release.created.v1
@@ -854,6 +868,18 @@ components:
         data:
           $ref: "#/components/schemas/ArtifactUpdatedData"
 
+    ArtifactDeletedCloudEvent:
+      x-go-package: release
+      type: object
+      required: *CloudEventRequired
+      properties:
+        <<: *CloudEventProperties
+        type:
+          type: string
+          enum: [artifact.deleted.v1]
+        data:
+          $ref: "#/components/schemas/ArtifactDeletedData"
+
     ArtifactReleaseCreatedCloudEvent:
       x-go-package: release
       type: object
@@ -1248,6 +1274,24 @@ components:
           x-go-validate: min=1
         artifactSource:
           $ref: "#/components/schemas/ReleaseSourceRepository"
+
+    ArtifactDeletedData:
+      x-go-package: release
+      type: object
+      required:
+        - tenantId
+        - artifactId
+        - deletedAt
+      properties:
+        tenantId:
+          type: string
+          minLength: 1
+          x-go-validate: min=1
+        artifactId:
+          $ref: "#/components/schemas/EventID"
+        deletedAt:
+          type: string
+          format: date-time
 
     ArtifactReleaseCreatedData:
       x-go-package: release

@@ -11,6 +11,7 @@ var canonicalEventDataSchemas = map[string]string{
 	// Release events
 	"artifact.registered.v1":         DefaultDataSchemaPrefix + "artifact.registered.v1",
 	"artifact.updated.v1":            DefaultDataSchemaPrefix + "artifact.updated.v1",
+	"artifact.deleted.v1":            DefaultDataSchemaPrefix + "artifact.deleted.v1",
 	"artifact.release.created.v1":    DefaultDataSchemaPrefix + "artifact.release.created.v1",
 	"artifact.release.updated.v1":    DefaultDataSchemaPrefix + "artifact.release.updated.v1",
 	"artifact.release.requested.v1":  DefaultDataSchemaPrefix + "artifact.release.requested.v1",

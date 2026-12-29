@@ -53,6 +53,7 @@ var (
 		".lan",
 		".intranet",
 		".private",
+		".svc",
 	}
 )
 

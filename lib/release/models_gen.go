@@ -251,11 +251,11 @@ func NewArtifactDeletedData() ArtifactDeletedData {
 }
 
 type ArtifactReleaseCreatedData struct {
-	ReleaseID     string `json:"releaseId" bson:"release_id" validate:"required,eventid"`
-	ArtifactID    string `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
-	PublicVersion string `json:"publicVersion" bson:"public_version" validate:"required,min=1"`
-	Status        string `json:"status" bson:"status" validate:"required,eq=draft"`
-	BuildID       string `json:"buildId" bson:"build_id" validate:"required,eventid"`
+	ReleaseID     string  `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ArtifactID    string  `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	PublicVersion string  `json:"publicVersion" bson:"public_version" validate:"required,min=1"`
+	Status        string  `json:"status" bson:"status" validate:"required,eq=draft"`
+	BuildID       *string `json:"buildId,omitempty" bson:"build_id,omitempty" validate:"omitempty,eventid"`
 }
 
 func NewArtifactReleaseCreatedData() ArtifactReleaseCreatedData {
@@ -269,7 +269,7 @@ type ArtifactReleaseUpdatedData struct {
 	ArtifactID    string        `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
 	PublicVersion string        `json:"publicVersion" bson:"public_version" validate:"required,min=1"`
 	Status        ReleaseStatus `json:"status" bson:"status" validate:"required,oneof=draft validated published rejected deprecated retired"`
-	BuildID       string        `json:"buildId" bson:"build_id" validate:"required,eventid"`
+	BuildID       *string       `json:"buildId,omitempty" bson:"build_id,omitempty" validate:"omitempty,eventid"`
 	FailureCode   *string       `json:"failureCode,omitempty" bson:"failure_code,omitempty"`
 	FailureReason *string       `json:"failureReason,omitempty" bson:"failure_reason,omitempty"`
 }

@@ -1052,14 +1052,14 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	relCreatedData.ReleaseID = releaseID
 	relCreatedData.ArtifactID = artifactID
 	relCreatedData.PublicVersion = "1.0.0"
-	relCreatedData.BuildID = buildID
+	relCreatedData.BuildID = &buildID
 
 	relUpdatedData := release.NewArtifactReleaseUpdatedData()
 	relUpdatedData.ReleaseID = releaseID
 	relUpdatedData.ArtifactID = artifactID
 	relUpdatedData.PublicVersion = "1.0.0"
 	relUpdatedData.Status = release.ReleaseStatusRejected
-	relUpdatedData.BuildID = buildID
+	relUpdatedData.BuildID = &buildID
 	relUpdatedData.FailureCode = ptr("BUILD_FAILED")
 	relUpdatedData.FailureReason = ptr("container build failed")
 

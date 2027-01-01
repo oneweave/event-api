@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.19.2](https://github.com/oneweave/event-api/compare/v2.19.1...v2.19.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* make buildId optional on artifact.release.{created,updated}.v1 ([4d87cac](https://github.com/oneweave/event-api/commit/4d87cacc509ee887acba6ec7ea3560f61da1530d))
+
 ## [2.19.1](https://github.com/oneweave/event-api/compare/v2.19.0...v2.19.1) (2027-01-01)
 
 

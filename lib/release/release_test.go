@@ -72,7 +72,6 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.release.requested.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.ReleaseSource = validReleaseSource()
 		ev.Data.ReleaseTarget = validReleaseTarget()

@@ -163,7 +163,6 @@ type InfraUpdateBaseData struct {
 
 type InfraUpdateRequestedData struct {
 	InfraUpdateBaseData `json:",inline" yaml:",inline"`
-	UpdateID            *string  `json:"updateId,omitempty" bson:"update_id,omitempty" validate:"omitempty,eventid"`
 	Reason              *string  `json:"reason,omitempty" bson:"reason,omitempty"`
 	PubsubTopics        []string `json:"pubsubTopics,omitempty" bson:"pubsub_topics,omitempty" validate:"omitempty,dive"`
 }
@@ -219,7 +218,6 @@ type InfraRemovalBaseData struct {
 
 type InfraRemovalRequestedData struct {
 	InfraRemovalBaseData `json:",inline" yaml:",inline"`
-	RemovalID            *string  `json:"removalId,omitempty" bson:"removal_id,omitempty" validate:"omitempty,eventid"`
 	Reason               *string  `json:"reason,omitempty" bson:"reason,omitempty"`
 	PubsubTopics         []string `json:"pubsubTopics,omitempty" bson:"pubsub_topics,omitempty" validate:"omitempty,dive"`
 }

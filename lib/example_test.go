@@ -17,7 +17,6 @@ func ExampleParseAndValidate() {
 	env.TenantID = "tnt_06bgm7733st2576nx5jht4ecjw"
 
 	payload := build.NewArtifactBuildRequestedData()
-	payload.BuildID = "bld_06bgm7733st2576nx5jht4ecjw"
 	payload.ReleaseID = "rel_06bgm7733st2576nx5jht4ecjw"
 	payload.ArtifactID = "art_06bgm7733st2576nx5jht4ecjw"
 	payload.ArtifactDisplayName = "Example Plugin"
@@ -43,12 +42,12 @@ func ExampleParseAndValidate() {
 			fmt.Printf("invalid build requested event: %v\n", err)
 			return
 		}
-		fmt.Printf("Valid build ID received: %s (release: %s)\n", data.BuildID, data.ReleaseID)
+		fmt.Printf("Valid build request received for release: %s (artifact: %s)\n", data.ReleaseID, data.ArtifactID)
 	}
 
 	handleEvent(*ce)
 	// Output:
-	// Valid build ID received: bld_06bgm7733st2576nx5jht4ecjw (release: rel_06bgm7733st2576nx5jht4ecjw)
+	// Valid build request received for release: rel_06bgm7733st2576nx5jht4ecjw (artifact: art_06bgm7733st2576nx5jht4ecjw)
 }
 
 func ExampleValidateStruct() {

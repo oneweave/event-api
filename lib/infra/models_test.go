@@ -35,7 +35,6 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 	t.Run("InfraUpdateRequestedCloudEvent valid with pubsub topics", func(t *testing.T) {
 		ev := infra.NewInfraUpdateRequestedCloudEvent()
 		ev.Envelope = testEnvelope(t, infra.InfraUpdateRequestedV1Type)
-		ev.Data.UpdateID = &updateID
 		ev.Data.Reason = &reason
 		ev.Data.PubsubTopics = []string{"orders-events"}
 
@@ -93,7 +92,6 @@ func TestInfraEvents_ConstructorsAndValidation(t *testing.T) {
 	t.Run("InfraRemovalRequestedCloudEvent valid", func(t *testing.T) {
 		ev := infra.NewInfraRemovalRequestedCloudEvent()
 		ev.Envelope = testEnvelope(t, infra.InfraRemovalRequestedV1Type)
-		ev.Data.RemovalID = &removalID
 		ev.Data.Reason = &removalReason
 		ev.Data.PubsubTopics = []string{"orders-events"}
 

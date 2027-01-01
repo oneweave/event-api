@@ -190,7 +190,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.PublicVersion = "1.0.0"
-		ev.Data.BuildID = buildID
+		ev.Data.BuildID = &buildID
 
 		assert.Equal("draft", ev.Data.Status)
 		assert.NoError(lib.ValidateStruct(&ev))
@@ -215,7 +215,7 @@ func TestReleaseEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Data.ArtifactID = artifactID
 		ev.Data.PublicVersion = "1.0.0"
 		ev.Data.Status = release.ReleaseStatusRejected
-		ev.Data.BuildID = buildID
+		ev.Data.BuildID = &buildID
 		ev.Data.FailureCode = &code
 		ev.Data.FailureReason = &reason
 

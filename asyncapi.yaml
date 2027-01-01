@@ -1764,7 +1764,6 @@ components:
         - artifactId
         - publicVersion
         - status
-        - buildId
       properties:
         releaseId:
           $ref: "#/components/schemas/EventID"
@@ -1788,7 +1787,6 @@ components:
         - artifactId
         - publicVersion
         - status
-        - buildId
       properties:
         releaseId:
           $ref: "#/components/schemas/EventID"

@@ -300,16 +300,15 @@ func NewArtifactReleaseValidatedData() ArtifactReleaseValidatedData {
 }
 
 type ArtifactReleaseRequestedData struct {
-	ArtifactReleaseBaseData `json:",inline" yaml:",inline"`
-	ReleaseSource           lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
-	ReleaseTarget           lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
+	ArtifactID    string            `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	ReleaseSource lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
+	ReleaseTarget lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
 }
 
 func NewArtifactReleaseRequestedData() ArtifactReleaseRequestedData {
 	return ArtifactReleaseRequestedData{
-		ArtifactReleaseBaseData: NewArtifactReleaseBaseData(),
-		ReleaseSource:           lib.NewReleaseSource(),
-		ReleaseTarget:           lib.NewReleaseTarget(),
+		ReleaseSource: lib.NewReleaseSource(),
+		ReleaseTarget: lib.NewReleaseTarget(),
 	}
 }
 

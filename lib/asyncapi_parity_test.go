@@ -968,7 +968,7 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	relBase.ArtifactID = artifactID
 
 	relReqData := release.NewArtifactReleaseRequestedData()
-	relReqData.ArtifactReleaseBaseData = relBase
+	relReqData.ArtifactID = artifactID
 	relReqData.ReleaseSource = relSource
 	relReqData.ReleaseTarget = relTarget
 
@@ -1114,7 +1114,6 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	buildBase.SourceInfo = &sourceInfo
 
 	buildReqData := build.NewArtifactBuildRequestedData()
-	buildReqData.BuildID = buildID
 	buildReqData.ReleaseID = releaseID
 	buildReqData.ArtifactID = artifactID
 	buildReqData.ArtifactDisplayName = "Demo Plugin"
@@ -1623,7 +1622,6 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	infraFailMsg := "pulumi lock timeout"
 	infraBase := infra.InfraUpdateBaseData{}
 	infraReqData := infra.NewInfraUpdateRequestedData()
-	infraReqData.UpdateID = &infraUpdateID
 	infraReqData.Reason = &infraReason
 	infraReqData.PubsubTopics = []string{"orders-events"}
 
@@ -1675,7 +1673,6 @@ func validSchemaFixtures(t *testing.T) map[string]any {
 	infraRemovalReason := "tenant.deleted"
 	infraRemovalBase := infra.InfraRemovalBaseData{}
 	infraRemovalReqData := infra.NewInfraRemovalRequestedData()
-	infraRemovalReqData.RemovalID = &infraRemovalID
 	infraRemovalReqData.Reason = &infraRemovalReason
 	infraRemovalReqData.PubsubTopics = []string{"orders-events"}
 

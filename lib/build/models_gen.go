@@ -118,18 +118,18 @@ func NewBuildSourceInfo() BuildSourceInfo {
 }
 
 type ArtifactBuildRequestedData struct {
-	ArtifactBuildBaseData `json:",inline" yaml:",inline"`
-	ArtifactID            string            `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
-	ArtifactDisplayName   string            `json:"artifactDisplayName" bson:"artifact_display_name" validate:"required,min=1,max=128"`
-	ReleaseSource         lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
-	ReleaseTarget         lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
+	ReleaseID           string            `json:"releaseId" bson:"release_id" validate:"required,eventid"`
+	ArtifactID          string            `json:"artifactId" bson:"artifact_id" validate:"required,eventid"`
+	ArtifactDisplayName string            `json:"artifactDisplayName" bson:"artifact_display_name" validate:"required,min=1,max=128"`
+	SourceInfo          *BuildSourceInfo  `json:"sourceInfo,omitempty" bson:"source_info,omitempty" validate:"omitempty"`
+	ReleaseSource       lib.ReleaseSource `json:"releaseSource" bson:"release_source" validate:"required"`
+	ReleaseTarget       lib.ReleaseTarget `json:"releaseTarget" bson:"release_target" validate:"required"`
 }
 
 func NewArtifactBuildRequestedData() ArtifactBuildRequestedData {
 	return ArtifactBuildRequestedData{
-		ArtifactBuildBaseData: NewArtifactBuildBaseData(),
-		ReleaseSource:         lib.NewReleaseSource(),
-		ReleaseTarget:         lib.NewReleaseTarget(),
+		ReleaseSource: lib.NewReleaseSource(),
+		ReleaseTarget: lib.NewReleaseTarget(),
 	}
 }
 

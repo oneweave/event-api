@@ -1839,16 +1839,12 @@ components:
 
     ArtifactReleaseRequestedData:
       x-go-package: release
-      x-go-embed: [ArtifactReleaseBaseData]
       type: object
       required:
-        - releaseId
         - artifactId
         - releaseSource
         - releaseTarget
       properties:
-        releaseId:
-          $ref: "#/components/schemas/EventID"
         artifactId:
           $ref: "#/components/schemas/EventID"
         releaseSource:
@@ -2133,18 +2129,14 @@ components:
 
     ArtifactBuildRequestedData:
       x-go-package: build
-      x-go-embed: [ArtifactBuildBaseData]
       type: object
       required:
-        - buildId
         - releaseId
         - artifactId
         - artifactDisplayName
         - releaseSource
         - releaseTarget
       properties:
-        buildId:
-          $ref: "#/components/schemas/EventID"
         releaseId:
           $ref: "#/components/schemas/EventID"
         artifactId:
@@ -3514,9 +3506,6 @@ components:
       x-go-embed: [InfraUpdateBaseData]
       type: object
       properties:
-        updateId:
-          $ref: "#/components/schemas/EventID"
-          nullable: true
         reason:
           type: string
           nullable: true
@@ -3592,9 +3581,6 @@ components:
       x-go-embed: [InfraRemovalBaseData]
       type: object
       properties:
-        removalId:
-          $ref: "#/components/schemas/EventID"
-          nullable: true
         reason:
           type: string
           nullable: true

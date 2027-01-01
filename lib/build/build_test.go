@@ -70,7 +70,6 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 		ev.Subject = releaseID
 		ev.Dataschema = "https://oneweave.io/schemas/artifact.build.requested.v1"
 		ev.TenantID = "tnt_test"
-		ev.Data.BuildID = buildID
 		ev.Data.ReleaseID = releaseID
 		ev.Data.ArtifactID = artifactID
 		ev.Data.ArtifactDisplayName = "Demo Plugin"
@@ -305,8 +304,6 @@ func TestBuildEvents_ConstructorsAndValidation(t *testing.T) {
 func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 	evtID, err := eventid.New("evt")
 	require.NoError(t, err)
-	buildID, err := eventid.New(build.Prefix)
-	require.NoError(t, err)
 	releaseID, err := eventid.New("rel")
 	require.NoError(t, err)
 	artifactID, err := eventid.New("art")
@@ -328,7 +325,6 @@ func TestArtifactBuildRequested_SourceContractValidation(t *testing.T) {
 
 	makeBaseData := func() build.ArtifactBuildRequestedData {
 		d := build.NewArtifactBuildRequestedData()
-		d.BuildID = buildID
 		d.ReleaseID = releaseID
 		d.ArtifactID = artifactID
 		d.ArtifactDisplayName = "Demo Plugin"

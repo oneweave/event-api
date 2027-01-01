@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.19.1](https://github.com/oneweave/event-api/compare/v2.19.0...v2.19.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* remove recipient-owned IDs from *.requested.v1 event payloads ([e049092](https://github.com/oneweave/event-api/commit/e049092210f74f8688e54c4773f165209119861e))
+* **validator:** block .svc repository host suffix for SSRF parity ([2fdba70](https://github.com/oneweave/event-api/commit/2fdba702272c3aa9e129bdefcde4639ed37d4694))
+
 ## [2.19.0](https://github.com/oneweave/event-api/compare/v2.18.0...v2.19.0) (2026-12-29)
 
 
